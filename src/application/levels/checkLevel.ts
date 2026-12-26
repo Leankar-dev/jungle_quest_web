@@ -24,6 +24,7 @@ function checkIds(layout: LevelLayout): LevelIssue[] {
     collectibles: layout.collectibles,
     enemies: layout.enemies,
     hazards: layout.hazards,
+    breakables: layout.breakables,
     checkpoints: layout.checkpoints,
   };
   const firstUse = new Map<string, string>();
@@ -93,6 +94,12 @@ function checkFirmGround(layout: LevelLayout): LevelIssue[] {
         [path, checkpointSpawn(checkpoint)],
       ] as const;
     }),
+    ...layout.enemies.map(
+      ({ position }, i) => [`enemies[${String(i)}].position`, position] as const,
+    ),
+    ...layout.breakables.map(
+      ({ position }, i) => [`breakables[${String(i)}].position`, position] as const,
+    ),
     ...(layout.exit ? [['exit.position', layout.exit.position] as const] : []),
   ];
   const bad = places.filter(([, position]) => !isOnFirmGround(surfaces, position, SPAWN_MARGIN));
@@ -110,6 +117,7 @@ function checkBounds(layout: LevelLayout): LevelIssue[] {
     collectibles: layout.collectibles,
     enemies: layout.enemies,
     hazards: layout.hazards,
+    breakables: layout.breakables,
   };
   const valley: LevelIssue[] =
     layout.terrain.valley < min.y

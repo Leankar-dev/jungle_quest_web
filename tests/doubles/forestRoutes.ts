@@ -70,21 +70,15 @@ export const FOREST_2: readonly Waypoint[] = [
 
 const RAFT = { id: 'raft', y: 1.5, z: -38 };
 export const FOREST_3: readonly Waypoint[] = [
-  at(0, -10),
+  at(0, -3, { clear: true }),
   at(2, -19),
   at(5, -25),
-  at(3, -33.5),
-  at(9.5, -39),
+  at(4, -31.5, { clear: true }),
   at(0, -38),
   at(-5.4, -38, { waitFor: { ...RAFT, x: -5.4 } }),
-  at(-17, -38, { waitFor: { ...RAFT, x: -11 } }),
-  at(-19, -36.8),
-  at(-24.5, -42),
+  at(-16.5, -38, { waitFor: { ...RAFT, x: -11 }, clear: true }),
   at(-22, -45),
   at(-22, -51),
   at(-18, -55.5),
-  at(-17, -61),
-  at(-18.2, -65.5),
-  at(-14, -71.5),
-  at(-10, -66),
+  at(-17, -61, { clear: true }),
 ];

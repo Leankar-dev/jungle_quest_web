@@ -77,10 +77,10 @@ describe('Animação do explorador', () => {
   it('o dano interrompe o ataque', () => {
     const { animation, play } = createAnimation();
     play({ ...RUNNING, attack: true });
-    expect(animation.isAttacking).toBe(true);
+    expect(animation.attack).not.toBeNull();
     animation.hurt();
     expect(play(RUNNING)).toEqual(['run', 'hurt']);
-    expect(animation.isAttacking).toBe(false);
+    expect(animation.attack).toBeNull();
   });
 
   it('a morte não sai sozinha: só ao renascer', () => {

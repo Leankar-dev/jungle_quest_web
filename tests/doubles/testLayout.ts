@@ -26,6 +26,7 @@ export function testLayout(
     collectibles: [],
     enemies: [],
     hazards: [],
+    breakables: [],
     checkpoints: [],
     exit: null,
     ...change,

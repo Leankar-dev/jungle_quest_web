@@ -473,45 +473,85 @@
     {
       "id": "crawler-1",
       "kind": "crawler",
-      "position": [0, 0, -10]
+      "position": [0, 0, -10],
+      "patrol": 3
     },
     {
       "id": "crawler-2",
       "kind": "crawler",
-      "position": [2.5, 1.5, -34]
+      "position": [2.5, 1.5, -34],
+      "patrol": 2.5
     },
     {
       "id": "crawler-3",
       "kind": "crawler",
-      "position": [10, 1.5, -39.5]
+      "position": [10, 1.5, -39.5],
+      "patrol": 2.5
     },
     {
       "id": "crawler-4",
       "kind": "crawler",
-      "position": [-19, 2, -36.5]
+      "position": [-24, 2, -36.2],
+      "patrol": 2
     },
     {
       "id": "crawler-5",
       "kind": "crawler",
-      "position": [-25, 2, -42.5]
+      "position": [-25, 2, -42.5],
+      "patrol": 2
     },
     {
       "id": "crawler-6",
       "kind": "crawler",
-      "position": [-18.4, 4.4, -66]
+      "position": [-18.4, 4.4, -66],
+      "patrol": 2.5
     },
     {
       "id": "crawler-7",
       "kind": "crawler",
-      "position": [-9.6, 4.4, -65.5]
+      "position": [-9.6, 4.4, -65.5],
+      "patrol": 2.5
     },
     {
       "id": "crawler-8",
       "kind": "crawler",
-      "position": [-14, 4.4, -72]
+      "position": [-14, 4.4, -72],
+      "patrol": 2.5
     }
   ],
   "hazards": [],
+  "breakables": [
+    {
+      "id": "barrel-1",
+      "kind": "barrel",
+      "position": [0, 1.5, -30.5]
+    },
+    {
+      "id": "barrel-2",
+      "kind": "barrel",
+      "position": [12.3, 1.5, -35]
+    },
+    {
+      "id": "barrel-3",
+      "kind": "barrel",
+      "position": [-26.5, 2, -39.5]
+    },
+    {
+      "id": "barrel-4",
+      "kind": "barrel",
+      "position": [-16.2, 2, -44]
+    },
+    {
+      "id": "barrel-5",
+      "kind": "barrel",
+      "position": [-6.5, 4.4, -60.5]
+    },
+    {
+      "id": "barrel-6",
+      "kind": "barrel",
+      "position": [-21.8, 4.4, -71.5]
+    }
+  ],
   "checkpoints": [
     {
       "id": "checkpoint-1",
@@ -520,12 +560,12 @@
     },
     {
       "id": "checkpoint-2",
-      "position": [-17, 2, -45.6],
+      "position": [-19.6, 2, -45.2],
       "turn": -90
     },
     {
       "id": "checkpoint-3",
-      "position": [-20.6, 4.4, -61.4],
+      "position": [-20.2, 4.4, -60.2],
       "turn": 90
     }
   ],

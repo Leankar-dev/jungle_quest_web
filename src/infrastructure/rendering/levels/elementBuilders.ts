@@ -12,12 +12,15 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type LevelLayout, type Platform } from '@application/levels/LevelLayout';
 import { groundSurface } from '@application/levels/surfaces';
+import { LAUNCHER } from '@application/systems/combat/combatConfig';
 import { platformPosition } from '@application/systems/player/PlatformPath';
 import { type Vec3 } from '@domain/shared/Vec3';
 import { type DecorationModel } from '@infrastructure/levels/decorationCatalog';
 import { placeDecoration } from '@infrastructure/levels/placeDecoration';
 import { valleyHeight } from '@infrastructure/levels/valleyHeight';
 import { cloneModel, modelOf, textureOf, type ThreeBundle } from '../assets/threeAssets';
+import { CrawlerView } from '../characters/CrawlerView';
+import { BarrelParts, BarrelView } from '../effects/BarrelView';
 import { createSurfaceMaterial, enableShadows, surfaceOf } from '../materials/surfaceMaterial';
 import { createTerrainMaterial } from '../materials/terrainMaterial';
 import { bakeMeshes } from '../scene/bakeMeshes';
@@ -26,7 +29,7 @@ import { createCliff } from '../scene/createCliff';
 import { type Stage } from '../scene/Stage';
 import { Terrain } from '../scene/Terrain';
 import { Vegetation } from '../scene/Vegetation';
-import { HEART, KEY, kitOf, NOISE, STAR, structureOf } from './levelAssets';
+import { BARRELS, crawlerOf, HEART, KEY, kitOf, NOISE, STAR, structureOf } from './levelAssets';
 import { type LevelView } from './LevelView';
 
 export interface BuildContext {
@@ -43,8 +46,6 @@ const METERS_PER_SEGMENT = 1.6;
 const STRUCTURE_TILE_METERS = 2;
 const SPIN_SPEED = 1.4;
 const FLOAT_HEIGHT = 0.08;
-/** Tamanho do alvo provisório, em relação à pedra brilhante do kit. */
-const TARGET_SCALE = 2.2;
 /** Maior que o real: a chave é o objetivo e precisa ser vista de longe. */
 const KEY_SCALE = 1.4;
 const RUNE_OFF_INTENSITY = 0.12;
@@ -58,8 +59,10 @@ export const ELEMENT_BUILDERS: Readonly<Record<string, (context: BuildContext) =
   decoration: buildDecoration,
   fragments: buildFragments,
   pickups: buildPickups,
-  enemies: buildTargets,
+  enemies: buildCrawlers,
   hazards: buildHazards,
+  launchers: buildLaunchers,
+  barrels: buildBarrels,
   checkpoints: buildCheckpoints,
   exit: buildExit,
 };
@@ -245,25 +248,100 @@ function buildPickups({ stage, bundle, layout, view }: BuildContext): void {
   addFloating(stage, view, pickups);
 }
 
-/** Provisórios: a fase 07 troca pelos rastejantes. */
-function buildTargets({ stage, bundle, layout, view }: BuildContext): void {
+function buildCrawlers({ stage, bundle, layout, view }: BuildContext): void {
+  if (view.combat.crawlers.length === 0) return;
+  const model = modelOf(bundle, crawlerOf(layout.world));
+  for (const crawler of view.combat.crawlers) {
+    stage.add(new CrawlerView(stage.scene, model, (alpha) => crawler.frameAt(alpha)));
+  }
+}
+
+function buildLaunchers({ stage, bundle, layout, view }: BuildContext): void {
+  const { launchers, projectiles } = view.combat;
+  if (launchers.length === 0) return;
+  const { size } = LAUNCHER;
+  addStructure(
+    stage,
+    bundle,
+    layout,
+    launchers.map(({ hazard: { position } }) => ({
+      size: { x: size, y: size, z: size },
+      center: new Vector3(position.x, position.y + size / 2, position.z),
+    })),
+  );
   const kit = modelOf(bundle, kitOf(layout.world)).scene;
-  const targets = layout.enemies.map(({ id, position }) => {
+  // A pedra cresce na boca do lançador: é o aviso do tiro.
+  const loaded = launchers.map((launcher) => {
     const piece = pieceOf(kit, 'projectile');
-    piece.scale.multiplyScalar(TARGET_SCALE);
-    return { id, position: { ...position, y: position.y + 0.8 }, piece };
+    piece.position.copy(launcher.muzzle);
+    return { launcher, piece, fullSize: piece.scale.x };
   });
-  addFloating(stage, view, targets);
+  const flying = projectiles.items.map((projectile) => ({
+    projectile,
+    piece: pieceOf(kit, 'projectile'),
+  }));
+  addPieces(
+    stage,
+    [...loaded, ...flying].map(({ piece }) => piece),
+  );
+  let seconds = 0;
+  stage.add({
+    update: (deltaSeconds, alpha) => {
+      seconds += deltaSeconds;
+      for (const { launcher, piece, fullSize } of loaded) {
+        piece.visible = launcher.warning > 0;
+        piece.scale.setScalar(fullSize * Math.max(0.01, launcher.warning));
+      }
+      for (const { projectile, piece } of flying) {
+        piece.visible = projectile.active;
+        if (!projectile.active) continue;
+        piece.position.lerpVectors(projectile.previous, projectile.position, alpha);
+        piece.rotation.set(seconds * 7, seconds * 4, 0);
+      }
+    },
+    dispose: () => undefined,
+  });
+}
+
+function buildBarrels({ stage, bundle, view }: BuildContext): void {
+  const { barrels } = view.combat;
+  if (barrels.length === 0) return;
+  const parts = new BarrelParts(modelOf(bundle, BARRELS).scene);
+  const hearts = barrels.map((barrel) => ({
+    barrel,
+    piece: cloneModel(modelOf(bundle, HEART)),
+  }));
+  for (const barrel of barrels) stage.add(new BarrelView(stage.scene, parts, barrel));
+  addPieces(
+    stage,
+    hearts.map(({ piece }) => piece),
+  );
+  let seconds = 0;
+  stage.add({
+    update: (deltaSeconds) => {
+      seconds += deltaSeconds;
+      for (const { barrel, piece } of hearts) {
+        const { x, y, z } = barrel.element.position;
+        piece.visible = barrel.hasHeart;
+        floatAt(piece.position, { x, y: y + 0.5, z }, seconds, 0);
+        piece.rotation.y = seconds * SPIN_SPEED;
+      }
+    },
+    dispose: () => {
+      parts.dispose();
+    },
+  });
 }
 
 function buildHazards({ stage, bundle, layout }: BuildContext): void {
   const kit = modelOf(bundle, kitOf(layout.world)).scene;
   addPieces(
     stage,
-    layout.hazards.map(({ position }) => {
+    layout.hazards.flatMap(({ kind, position }) => {
+      if (kind !== 'spikes') return [];
       const piece = pieceOf(kit, 'spikes');
       piece.position.copy(position);
-      return piece;
+      return [piece];
     }),
   );
 }

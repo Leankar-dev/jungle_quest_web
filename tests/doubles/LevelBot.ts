@@ -8,6 +8,8 @@ export interface Waypoint {
   readonly x: number;
   readonly z: number;
   readonly sprint?: boolean;
+  /** Ao chegar, vence todos os rastejantes deste piso antes de seguir. */
+  readonly clear?: boolean;
   /** Só parte quando a plataforma móvel estiver a até `reach` metros deste ponto. */
   readonly waitFor?: {
     readonly id: string;
@@ -20,6 +22,16 @@ export interface Waypoint {
 const STEP = 1 / 60;
 const ARRIVED = 0.45;
 const SECONDS_PER_WAYPOINT = 14;
+const SECONDS_PER_FIGHT = 45;
+/** Ao limpar um piso, procura longe; andando, só reage a quem está perto. */
+const CLEAR_RADIUS = 16;
+const ALERT_RADIUS = 4;
+/** Já deste lado da balsa: não há o que esperar. */
+const ALREADY_ACROSS = 4;
+/** A lâmina corta 0,20 s depois do botão: ataca antes de o inimigo chegar. */
+const SWING_DISTANCE = 2.6;
+/** Correndo, o pulo cai na cabeça de quem está a esta distância. */
+const STOMP_RUNUP = 2.6;
 
 /**
  * Joga como uma pessoa que já conhece o caminho: anda até o próximo ponto e pula quando falta chão
@@ -27,29 +39,107 @@ const SECONDS_PER_WAYPOINT = 14;
  */
 export class LevelBot {
   seconds = 0;
+  /** Como luta: machado ou só pulos na cabeça. */
+  style: 'axe' | 'stomp' = 'axe';
   private readonly firm: readonly Surface[];
 
   constructor(
     private readonly layout: LevelLayout,
     private readonly play: LevelPlay,
+    /** Avisa quando o jogador renasce ou volta de uma queda. */
+    private readonly onReturn: (listener: () => void) => () => void,
   ) {
     this.firm = firmSurfaces(layout);
   }
 
   follow(waypoints: readonly Waypoint[], isOver: () => boolean): void {
-    for (const [i, waypoint] of waypoints.entries()) {
-      for (let time = 0; !this.hasArrived(waypoint); time += STEP) {
-        if (isOver()) return;
-        if (time > SECONDS_PER_WAYPOINT) {
-          const { x, y, z } = this.play.player.motor.state.position;
-          const at = [x, y, z].map((value) => value.toFixed(2)).join(', ');
-          throw new Error(
-            `preso em (${at}), indo para o ponto ${String(i)} ${JSON.stringify(waypoint)}`,
-          );
-        }
+    let returns = 0;
+    let handled = 0;
+    const cancel = this.onReturn(() => {
+      returns++;
+    });
+    let index = 0;
+    let time = 0;
+    for (let waypoint = waypoints[0]; waypoint && !isOver(); waypoint = waypoints[index]) {
+      const { x, y, z } = this.play.player.motor.state.position;
+      if (returns !== handled) {
+        // Retoma a rota do ponto mais próximo de onde voltou.
+        const distances = waypoints.map((point) => Math.hypot(point.x - x, point.z - z));
+        index = Math.min(index, distances.indexOf(Math.min(...distances)));
+        handled = returns;
+        time = 0;
+      } else if (this.hasArrived(waypoint)) {
+        if (waypoint.clear) this.fight(isOver, CLEAR_RADIUS);
+        // Voltou ao checkpoint no meio da luta: ela ainda não terminou.
+        if (returns === handled) index++;
+        time = 0;
+      } else if (time > SECONDS_PER_WAYPOINT) {
+        const at = [x, y, z].map((value) => value.toFixed(2)).join(', ');
+        throw new Error(
+          `preso em (${at}), indo para o ponto ${String(index)} ${JSON.stringify(waypoint)}`,
+        );
+      } else {
+        // Sobre uma balsa não há espaço para lutar.
+        if (this.isOnFirmGround()) this.fight(isOver, ALERT_RADIUS);
         this.update(this.decide(waypoint));
+        time += STEP;
       }
     }
+    cancel();
+  }
+
+  /** Avança, golpeia e recua quando vê o aviso do bote, como quem já aprendeu a luta. */
+  private fight(isOver: () => boolean, radius: number): void {
+    for (let time = 0; !isOver(); time += STEP) {
+      const { position, grounded, velocity } = this.play.player.motor.state;
+      const enemy = this.play.combat.crawlers
+        .filter((crawler) => !crawler.isDefeated)
+        .filter((crawler) => Math.abs(crawler.position.y - position.y) < 1.9)
+        .map((crawler) => ({
+          crawler,
+          dx: crawler.position.x - position.x,
+          dz: crawler.position.z - position.z,
+        }))
+        .map((entry) => ({ ...entry, distance: Math.hypot(entry.dx, entry.dz) }))
+        .filter(({ distance }) => distance < radius)
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (!enemy) return;
+      if (time > SECONDS_PER_FIGHT) {
+        throw new Error(`a luta contra ${enemy.crawler.id} (${enemy.crawler.state}) não termina`);
+      }
+      const { crawler, dx, dz, distance } = enemy;
+      const threatened = crawler.state === 'windup' || crawler.state === 'lunge';
+      const stomping = this.style === 'stomp';
+      let push = distance < 0.2 ? 0 : 1;
+      if (stomping ? grounded && distance < STOMP_RUNUP - 0.4 : threatened && distance < 2.6) {
+        push = -1;
+      }
+      const length = Math.max(distance, 0.01);
+      const move = this.toStick((dx / length) * push, (dz / length) * push);
+      const ahead = this.heightAt(
+        position.x + (dx / length) * push * 0.5,
+        position.z + (dz / length) * push * 0.5,
+      );
+      const canWalk = !grounded || (ahead !== null && ahead > position.y - 0.4);
+      this.update({
+        ...NO_INTENT,
+        move: canWalk ? move : NO_INTENT.move,
+        // Solta o ataque a cada golpe; segurar também valeria.
+        attack: !stomping && distance < SWING_DISTANCE,
+        jump: stomping && (grounded ? distance < STOMP_RUNUP : velocity.y > 0),
+      });
+    }
+  }
+
+  private isOnFirmGround(): boolean {
+    const { x, z } = this.play.player.motor.state.position;
+    return this.firm.some((surface) => covers(surface, x, z));
+  }
+
+  private toStick(x: number, z: number): { readonly x: number; readonly y: number } {
+    const { yaw } = this.play.player.camera;
+    const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+    return { x: x * cos - z * sin, y: -x * sin - z * cos };
   }
 
   wait(seconds: number): void {
@@ -70,7 +160,8 @@ export class LevelBot {
     const { position, velocity, grounded } = this.play.player.motor.state;
     if (waitFor && grounded && !this.isPlatformNear(waitFor)) {
       const onFirmGround = this.firm.some((s) => covers(s, position.x, position.z));
-      if (onFirmGround || this.isRiding(waitFor.id)) return NO_INTENT;
+      const isAcross = Math.hypot(x - position.x, z - position.z) < ALREADY_ACROSS;
+      if ((onFirmGround && !isAcross) || this.isRiding(waitFor.id)) return NO_INTENT;
     }
     const distance = Math.hypot(x - position.x, z - position.z);
     const [dirX, dirZ] = [(x - position.x) / distance, (z - position.z) / distance];

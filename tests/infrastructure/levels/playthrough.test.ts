@@ -8,6 +8,7 @@ import { type LevelId } from '@domain/shared/ids';
 import { buildColliders } from '@infrastructure/levels/buildColliders';
 import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
 import { RapierPhysics } from '@infrastructure/physics/RapierPhysics';
+import { SeededRandom } from '@infrastructure/system/SeededRandom';
 import { createTestGame } from '../../doubles/createTestGame';
 import { FakeProgressRepository } from '../../doubles/FakeProgressRepository';
 import { FOREST_1, FOREST_2, FOREST_3 } from '../../doubles/forestRoutes';
@@ -26,7 +27,7 @@ async function loadLayout(id: LevelId): Promise<LevelLayout> {
 }
 
 /** Fase real, física real e casos de uso reais; só tela e salvamento são dublês. */
-async function open(id: LevelId, completed: readonly LevelId[] = []) {
+async function open(id: LevelId, completed: readonly LevelId[] = [], seed = 1) {
   const layout = await loadLayout(id);
   const done = new StarRating(true, false, false);
   const progress = new PlayerProgress({
@@ -44,13 +45,15 @@ async function open(id: LevelId, completed: readonly LevelId[] = []) {
     events: game.events,
     clock: game.clock,
     actions: game,
+    session: game.session,
+    random: new SeededRandom(seed),
   });
   cleanups.push(() => {
     play.dispose();
     physics.dispose();
   });
   await game.play(id);
-  const bot = new LevelBot(layout, play);
+  const bot = new LevelBot(layout, play, (listener) => game.events.on('PlayerRespawned', listener));
   const isOver = () => game.session.attempt === null;
   return { game, repository, play, isOver, bot };
 }
@@ -93,12 +96,23 @@ describe('Fases da floresta, jogadas do início ao fim', () => {
     expect(game.types()).not.toContain('ObjectiveCompleted');
   });
 
-  it('forest-3: desfazer os 8 alvos conclui a fase', async () => {
-    const { game, bot, isOver } = await open('forest-3', ['forest-1', 'forest-2']);
+  it.each([
+    ['axe', 1],
+    ['axe', 2],
+    ['stomp', 3],
+    ['stomp', 4],
+  ] as const)('forest-3: vence os 8 rastejantes (%s, sorteio %i)', async (style, seed) => {
+    const { game, bot, isOver } = await open('forest-3', ['forest-1', 'forest-2'], seed);
+    bot.style = style;
     bot.follow(FOREST_3, isOver);
     await game.settle();
-    expect(game.types().filter((type) => type === 'EnemyCounted')).toHaveLength(8);
-    expect(game.types()).not.toContain('PlayerHurt');
+    expect(game.errors).toEqual([]);
+    expect(game.types().filter((type) => type === 'EnemyDefeated')).toHaveLength(8);
+    // Dois golpes cada um, nem mais nem menos.
+    const hits = game.log.filter((event) => event.type === 'EnemyHurt');
+    expect(hits).toHaveLength(16);
+    if (style === 'stomp') expect(hits.every(({ source }) => source === 'stomp')).toBe(true);
+    expect(game.types()).not.toContain('GameOver');
     expect(game.state.current).toBe('level_completed');
   });
 });

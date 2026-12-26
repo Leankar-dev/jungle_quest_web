@@ -27,6 +27,8 @@ export interface PhysicsPort {
   moveCharacter(id: EntityId, displacement: Vec3): CharacterMovement;
   /** Coloca direto na posição, sem colidir no caminho. Usado ao renascer. */
   placeCharacter(id: EntityId, position: Vec3): void;
+  /** Tira do cenário um obstáculo que quebrou. */
+  removeSolid(id: EntityId): void;
   /** Itens e perigos que o personagem está tocando. */
   sensorsTouching(id: EntityId): readonly EntityId[];
   /** Quanto uma esfera anda de `from` até `to` antes de bater no cenário: 1 é o caminho todo. */

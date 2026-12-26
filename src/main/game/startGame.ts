@@ -1,5 +1,6 @@
 import { GameLoop } from '@application/loop/GameLoop';
 import { type LevelIssue } from '@application/levels/LevelLayout';
+import { COMBAT_SOUNDS, connectCombatSounds } from '@application/systems/CombatSounds';
 import { AttemptClock } from '@application/systems/AttemptClock';
 import { GameStateMachine } from '@application/systems/GameStateMachine';
 import { connectLevelFlow } from '@application/systems/LevelFlow';
@@ -19,6 +20,8 @@ import { isLevelUnlocked } from '@domain/progress/UnlockPolicy';
 import { type LevelId } from '@domain/shared/ids';
 import { BrowserInput } from '@infrastructure/input/BrowserInput';
 import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
+import { HowlerEffects } from '@infrastructure/audio/HowlerEffects';
+import { SystemRandom } from '@infrastructure/system/SystemRandom';
 import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
 import { Dialog } from '@presentation/components/Dialog';
@@ -73,6 +76,8 @@ export function startGame(root: HTMLElement, services: GameServices): void {
     },
     {
       events,
+      session,
+      random: new SystemRandom(),
       clock: new AttemptClock(session),
       actions: {
         collectItem: new CollectItem(deps),
@@ -84,6 +89,8 @@ export function startGame(root: HTMLElement, services: GameServices): void {
       },
     },
   );
+  connectCombatSounds(events, new HowlerEffects(COMBAT_SOUNDS, assetUrl, () => world.listener));
+  if (import.meta.env.DEV) listenForDebugKey(world);
   const startLevel = new StartLevel({ ...deps, scene: world });
   const abandonLevel = new AbandonLevel(deps);
 
@@ -256,6 +263,16 @@ export function startGame(root: HTMLElement, services: GameServices): void {
 
   state.moveTo('menu');
   state.moveTo('map');
+}
+
+/** F3 liga e desliga a vista de colisores, golpes e visão dos inimigos. */
+function listenForDebugKey(world: LevelWorld): void {
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'F3') return;
+    // No navegador, F3 abriria a busca na página.
+    event.preventDefault();
+    if (!event.repeat) world.debug = !world.debug;
+  });
 }
 
 /** Números de desempenho durante a fase: abra com /?dev (só em desenvolvimento). */

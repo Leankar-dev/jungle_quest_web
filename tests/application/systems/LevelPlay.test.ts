@@ -5,6 +5,7 @@ import { EXIT_ID, LevelPlay } from '@application/systems/LevelPlay';
 import { type Objective } from '@domain/level/Objective';
 import { entityId } from '@domain/shared/ids';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
+import { SeededRandom } from '@infrastructure/system/SeededRandom';
 import { createTestGame } from '../../doubles/createTestGame';
 import { ScriptedPhysics } from '../../doubles/ScriptedPhysics';
 import { testLayout } from '../../doubles/testLayout';
@@ -15,7 +16,6 @@ const KEY = entityId('key');
 const HEART = entityId('heart');
 const SPIKES = entityId('spikes');
 const SAVE = entityId('save');
-const TARGET = entityId('target');
 const FORWARD = { ...NO_INTENT, move: { x: 0, y: 1 } };
 
 async function open(
@@ -30,7 +30,6 @@ async function open(
         { id: KEY, kind: 'key', position: vec3(0, 1, 0) },
         { id: HEART, kind: 'heart', position: vec3(0, 1, 0) },
       ],
-      enemies: [{ id: TARGET, kind: 'crawler', position: vec3(0, 0, 0) }],
       hazards: [{ id: SPIKES, kind: 'spikes', position: vec3(0, 0, -8) }],
       checkpoints: [{ id: SAVE, position: vec3(5, 0, 5), turnDegrees: 90 }],
       exit: { kind: 'portal', position: vec3(0, 0, -5), turnDegrees: 0 },
@@ -45,6 +44,8 @@ async function open(
     events: game.events,
     clock: game.clock,
     actions: game,
+    session: game.session,
+    random: new SeededRandom(1),
   });
   await game.play('forest-1');
 
@@ -110,13 +111,6 @@ describe('Portal e objetivo', () => {
     run(0.5, FORWARD);
     expect(position().z).toBeCloseTo(z);
     expect(play.player.frameAt(1).pose.legs.state).toBe('victory');
-  });
-
-  it('o alvo some ao toque e conta para o objetivo', async () => {
-    const { touch, play, count } = await open({ type: 'defeat_enemies', required: 1 });
-    touch(TARGET);
-    expect(play.isTaken(TARGET)).toBe(true);
-    expect(count('ObjectiveCompleted')).toBe(1);
   });
 });
 

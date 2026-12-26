@@ -3,10 +3,15 @@ import { FIXED_STEP_SECONDS } from '@application/loop/GameLoop';
 import { type PlayerIntent } from '@application/ports/InputPort';
 import { type LevelScene } from '@application/ports/LevelScene';
 import { LevelPlay, type LevelPlayOptions } from '@application/systems/LevelPlay';
+import { type CameraView } from '@application/systems/player/CameraRig';
 import { buildColliders } from '@infrastructure/levels/buildColliders';
 import { RapierPhysics } from '@infrastructure/physics/RapierPhysics';
 import { createAssetLoader } from '@infrastructure/rendering/assets/threeAssets';
-import { createLevelStage } from '@infrastructure/rendering/levels/createLevelStage';
+import { CombatDebugView } from '@infrastructure/rendering/debug/CombatDebugView';
+import {
+  type DebugFactory,
+  createLevelStage,
+} from '@infrastructure/rendering/levels/createLevelStage';
 import { ThreeRenderer } from '@infrastructure/rendering/ThreeRenderer';
 import { assetUrl } from '@main/config';
 
@@ -22,11 +27,13 @@ interface Current {
   readonly play: LevelPlay;
 }
 
-type PlayParts = Pick<LevelPlayOptions, 'events' | 'clock' | 'actions'>;
+type PlayParts = Omit<LevelPlayOptions, 'layout' | 'physics'>;
 
 /** A fase aberta: física, regras e imagem, sempre criadas e descartadas juntas. */
 export class LevelWorld implements LevelScene {
   readonly renderer: ThreeRenderer;
+  /** Vista de raio X (F3, só em desenvolvimento). */
+  debug = false;
   private current: Current | null = null;
 
   constructor(
@@ -38,7 +45,8 @@ export class LevelWorld implements LevelScene {
       assets: createAssetLoader(assetUrl),
       createStage: (_id, context) => {
         if (!this.current) throw new Error('Nenhuma fase aberta');
-        return createLevelStage(context, this.current.layout, this.current.play);
+        const { layout, play } = this.current;
+        return createLevelStage(context, layout, play, parts.events, this.debugFactory());
       },
       onError: options.onError,
     });
@@ -59,6 +67,11 @@ export class LevelWorld implements LevelScene {
     }
   }
 
+  /** De onde se ouve a fase; nulo se não há fase aberta. */
+  get listener(): CameraView | null {
+    return this.current?.play.player.camera.view ?? null;
+  }
+
   update(deltaSeconds: number, intent: PlayerIntent): void {
     this.current?.play.update(deltaSeconds, intent);
   }
@@ -68,5 +81,17 @@ export class LevelWorld implements LevelScene {
     this.current?.play.dispose();
     this.current?.physics.dispose();
     this.current = null;
+  }
+
+  /** Na versão publicada, a condição é sempre falsa e a vista nem entra no arquivo final. */
+  private debugFactory(): DebugFactory | undefined {
+    const { current } = this;
+    if (!import.meta.env.DEV || !current) return undefined;
+    return (scene, view) =>
+      new CombatDebugView(scene, view, {
+        isOn: () => this.debug,
+        colliderLines: () => current.physics.debugLines(),
+        attackSeconds: () => current.play.player.attack?.seconds ?? null,
+      });
   }
 }

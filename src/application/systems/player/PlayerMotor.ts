@@ -53,6 +53,9 @@ export class PlayerMotor {
   private sinceJumpPressed = Infinity;
   /** Velocidade da plataforma sob os pés, herdada por quem pula dela. */
   private platformVelocity = vec3(0, 0, 0);
+  /** Deslocamento extra do próximo passo, pedido por `shove`. */
+  private shoveX = 0;
+  private shoveZ = 0;
 
   constructor(
     private readonly physics: PhysicsPort,
@@ -82,8 +85,9 @@ export class PlayerMotor {
     const wasGrounded = this.grounded;
     const result = this.physics.moveCharacter(
       this.id,
-      vec3(this.vx * deltaSeconds, dy, this.vz * deltaSeconds),
+      vec3(this.vx * deltaSeconds + this.shoveX, dy, this.vz * deltaSeconds + this.shoveZ),
     );
+    this.shoveX = this.shoveZ = 0;
     this.position = result.position;
     this.stepped = result.stepped;
 
@@ -111,8 +115,30 @@ export class PlayerMotor {
     this.vx = this.vy = this.vz = 0;
     this.grounded = this.jumped = this.rising = this.sprinting = false;
     this.sinceGrounded = this.sinceJumpPressed = Infinity;
-    this.stepped = 0;
+    this.stepped = this.shoveX = this.shoveZ = 0;
     this.platformVelocity = vec3(0, 0, 0);
+  }
+
+  /** Tira o corpo de dentro de outro no próximo passo, respeitando as paredes. */
+  shove(dx: number, dz: number): void {
+    this.shoveX += dx;
+    this.shoveZ += dz;
+  }
+
+  /** Lança para o alto e, se pedido, para o lado. A altura não depende do botão de pulo. */
+  launch(velocity: Vec3): void {
+    this.vx = velocity.x;
+    this.vy = velocity.y;
+    this.vz = velocity.z;
+    this.grounded = this.rising = this.sprinting = false;
+    // Sem isto, a tolerância da borda permitiria um pulo extra no ar.
+    this.sinceGrounded = Infinity;
+  }
+
+  /** Quica em um inimigo. Segurar o pulo leva mais alto. */
+  bounce(height: number, heldHeight: number): void {
+    const up = Math.sqrt(2 * this.config.gravity * (this.jumpHeld ? heldHeight : height));
+    this.launch(vec3(this.vx, up, this.vz));
   }
 
   private updateJump(deltaSeconds: number, held: boolean): void {

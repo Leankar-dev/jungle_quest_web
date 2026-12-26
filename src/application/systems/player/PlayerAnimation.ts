@@ -68,8 +68,11 @@ export class PlayerAnimation {
     return { legs: this.legs, torso: this.torso };
   }
 
-  get isAttacking(): boolean {
-    return this.action?.name === 'attack';
+  /** O golpe em andamento: qual é e há quantos segundos começou. */
+  get attack(): { readonly entry: number; readonly seconds: number } | null {
+    if (this.action?.name !== 'attack') return null;
+    const { entry, secondsLeft } = this.action;
+    return { entry, seconds: ACTION_SECONDS.attack - secondsLeft };
   }
 
   update(deltaSeconds: number, input: AnimationInput): void {

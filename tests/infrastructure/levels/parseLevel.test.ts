@@ -63,6 +63,45 @@ describe('Formato da fase', () => {
     expect(level.value.start.turnDegrees).toBe(0);
   });
 
+  it('lê patrulha, barris e lançadores', () => {
+    const level = parseLevel(
+      validLevel({
+        enemies: [
+          { id: 'e1', kind: 'crawler', position: [5, 0, -5], patrol: 1.5 },
+          { id: 'e2', kind: 'crawler', position: [-5, 0, -5] },
+        ],
+        hazards: [{ id: 'l', kind: 'launcher', position: [8, 0, 8], turn: 180, interval: 3 }],
+        breakables: [{ id: 'barrel', kind: 'barrel', position: [6, 0, 6] }],
+      }),
+    );
+    if (!level.ok) throw new Error(JSON.stringify(level.error));
+    expect(level.value.enemies.map(({ patrolRadius }) => patrolRadius)).toEqual([1.5, 3]);
+    expect(level.value.hazards[0]).toMatchObject({ turnDegrees: 180, intervalSeconds: 3 });
+    expect(level.value.breakables).toHaveLength(1);
+  });
+
+  it('recusa ritmo em espinhos, tiro rápido demais e elementos sem chão', () => {
+    const at = { position: [0, 0, 0] };
+    expect(
+      issuesOf(
+        validLevel({
+          hazards: [
+            { id: 's', kind: 'spikes', ...at, interval: 2 },
+            { id: 'l', kind: 'launcher', ...at, interval: 0.5 },
+          ],
+        }),
+      ).map((issue) => issue.split(':')[0]),
+    ).toEqual(['hazards[0].interval', 'hazards[1].interval']);
+    expect(
+      issuesOf(
+        validLevel({
+          enemies: [{ id: 'e', kind: 'crawler', position: [15, 0, 0] }],
+          breakables: [{ id: 'barrel', kind: 'barrel', position: [0, 3, 0] }],
+        }),
+      ).map((issue) => issue.split(':')[0]),
+    ).toEqual(['enemies[0].position', 'breakables[0].position']);
+  });
+
   it('indica o número exato que está errado', () => {
     const platforms = [
       { id: 'a', model: 'platform', position: [0, 0, 0] },

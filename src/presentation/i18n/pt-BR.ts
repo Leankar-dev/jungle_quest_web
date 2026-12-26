@@ -36,7 +36,7 @@ export const ptBR = {
         ? `Encontre as chaves: ${String(keys)} de ${String(required)}`
         : 'O portal abriu! Entre nele',
     defeat_enemies: (defeated: number, required: number) =>
-      `Desfaça os alvos: ${String(defeated)} de ${String(required)}`,
+      `Derrote os rastejantes: ${String(defeated)} de ${String(required)}`,
     survive: 'Resista até o tempo acabar',
     open_chest: 'Abra o baú',
     defeat_boss: 'Derrote o chefe',

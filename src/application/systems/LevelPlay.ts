@@ -8,6 +8,7 @@ import {
 import { firmSurfaces, isOnFirmGround, type Surface } from '@application/levels/surfaces';
 import { type PlayerIntent } from '@application/ports/InputPort';
 import { type PhysicsPort } from '@application/ports/PhysicsPort';
+import { type RandomSource } from '@application/ports/RandomSource';
 import { type ActivateCheckpoint } from '@application/use-cases/ActivateCheckpoint';
 import { type CollectItem } from '@application/use-cases/CollectItem';
 import { type DamagePlayer } from '@application/use-cases/DamagePlayer';
@@ -18,6 +19,10 @@ import { LevelRun } from '@domain/level/LevelRun';
 import { entityId, type EntityId } from '@domain/shared/ids';
 import { type Vec3 } from '@domain/shared/Vec3';
 import { type AttemptClock } from './AttemptClock';
+import { IMPACT, toRadians } from './combat/combatConfig';
+import { CombatSystem } from './combat/CombatSystem';
+import { groundHeight } from './combat/perception';
+import { type GameSession } from './GameSession';
 import { type PlatformPath, platformPosition } from './player/PlatformPath';
 import { PlayerController } from './player/PlayerController';
 import { lerp } from './player/smoothing';
@@ -41,8 +46,13 @@ export interface LevelPlayOptions {
   readonly events: GameEventBus;
   readonly clock: Pick<AttemptClock, 'advance'>;
   readonly actions: LevelActions;
+  readonly session: Pick<GameSession, 'attempt'>;
+  readonly random: RandomSource;
 }
 
+/** O coração de um barril não está na lista da fase; o caso de uso só precisa do tipo. */
+const DROPPED_HEART = entityId('dropped-heart');
+const MIN_DIRECTION = 0.05;
 /** Tempo para a animação de morte terminar. */
 const DEATH_SECONDS = 2;
 /** Longe da borda e de espinhos: devolver o jogador ali não pode custar outro coração. */
@@ -52,6 +62,7 @@ const SAFE_HAZARD_DISTANCE = 2.2;
 /** O que acontece dentro da fase: percebe toques e quedas, e aciona o caso de uso certo. */
 export class LevelPlay {
   readonly player: PlayerController;
+  readonly combat: CombatSystem;
   private readonly movingPlatforms: readonly (Platform & { readonly path: PlatformPath })[];
   private readonly firmSurfaces: readonly Surface[];
   /** O que fazer ao tocar cada elemento. */
@@ -66,12 +77,31 @@ export class LevelPlay {
   private checkpoint: EntityId | null = null;
   /** Caído ou comemorando: não anda até renascer. */
   private lockedPose: 'die' | 'celebrate' | null = null;
+  /** De onde veio o golpe que está sendo aplicado. */
+  private hitFrom: Vec3 | null = null;
+  private frozen = false;
+  /** Botões tocados durante a pausa do impacto: valem assim que o jogo voltar a andar. */
+  private heldBack = { jump: false, attack: false };
 
   constructor(private readonly options: LevelPlayOptions) {
     const { layout, physics, events } = options;
     const { position, turnDegrees } = layout.start;
     this.player = new PlayerController(physics, PLAYER_ID, position);
     this.player.respawn(position, toRadians(turnDegrees));
+    this.combat = new CombatSystem({
+      layout,
+      physics,
+      events,
+      random: options.random,
+      player: this.player,
+      onEnemyDefeated: (id) => {
+        options.actions.defeatEnemy.execute(id);
+      },
+      hurtPlayer: (from) => {
+        this.hurtPlayer(from);
+      },
+      healPlayer: () => options.actions.collectItem.execute({ kind: 'heart', id: DROPPED_HEART }),
+    });
     this.safePosition = position;
     this.firmSurfaces = firmSurfaces(layout);
     this.movingPlatforms = layout.platforms.flatMap((platform) =>
@@ -84,7 +114,10 @@ export class LevelPlay {
         // Quem caiu no vazio volta ao chão antes de tudo: a animação de morte precisa ser vista.
         if (source === 'fall') this.returnToSafeGround();
         else this.player.hurt();
-        if (heartsLeft > 0) return;
+        if (heartsLeft > 0) {
+          if (this.hitFrom) this.knockBack(this.hitFrom);
+          return;
+        }
         this.lockPlayer('die');
         this.secondsToRespawn = DEATH_SECONDS;
       }),
@@ -119,7 +152,16 @@ export class LevelPlay {
     return this.checkpoint;
   }
 
-  /** Item coletado ou alvo derrotado: não aparece mais. */
+  /** O instante parado do impacto. */
+  get isFrozen(): boolean {
+    return this.frozen;
+  }
+
+  get isInvincible(): boolean {
+    return this.options.session.attempt?.vitals.isInvincible ?? false;
+  }
+
+  /** Item coletado: não aparece mais. */
   isTaken(id: EntityId): boolean {
     return this.taken.has(id);
   }
@@ -132,12 +174,27 @@ export class LevelPlay {
   update(deltaSeconds: number, intent: PlayerIntent): void {
     const { physics, clock } = this.options;
     this.previousSeconds = this.seconds;
+    this.frozen = this.combat.takeFreeze(deltaSeconds);
+    if (this.frozen) {
+      this.player.hold(intent.look);
+      this.heldBack = {
+        jump: this.heldBack.jump || intent.jump,
+        attack: this.heldBack.attack || intent.attack,
+      };
+      return;
+    }
     this.seconds += deltaSeconds;
     for (const { id, path } of this.movingPlatforms) {
       physics.movePlatform(id, platformPosition(path, this.seconds));
     }
     physics.step(deltaSeconds);
-    this.player.update(deltaSeconds, intent);
+    this.player.update(deltaSeconds, {
+      ...intent,
+      jump: intent.jump || this.heldBack.jump,
+      attack: intent.attack || this.heldBack.attack,
+    });
+    this.heldBack = { jump: false, attack: false };
+    this.combat.update(deltaSeconds, this.lockedPose === null);
     clock.advance(deltaSeconds);
 
     for (const id of physics.sensorsTouching(PLAYER_ID)) {
@@ -165,22 +222,12 @@ export class LevelPlay {
             },
           ] as const,
       ),
-      ...layout.enemies.map(
-        ({ id }) =>
-          [
-            id,
-            () => {
-              this.taken.add(id);
-              actions.defeatEnemy.execute(id);
-            },
-          ] as const,
-      ),
       ...layout.hazards.map(
-        ({ id }) =>
+        ({ id, position }) =>
           [
             id,
             () => {
-              actions.damagePlayer.execute({ source: 'hit' });
+              this.hurtPlayer(position);
             },
           ] as const,
       ),
@@ -203,6 +250,26 @@ export class LevelPlay {
         },
       ],
     ]);
+  }
+
+  private hurtPlayer(from: Vec3): void {
+    this.hitFrom = from;
+    this.options.actions.damagePlayer.execute({ source: 'hit' });
+    this.hitFrom = null;
+  }
+
+  private knockBack(from: Vec3): void {
+    const { position, facing } = this.player.motor.state;
+    this.options.events.publish({ type: 'CombatCue', cue: 'player_hit', position });
+    const [dx, dz] = [position.x - from.x, position.z - from.z];
+    const distance = Math.hypot(dx, dz);
+    // Bem no centro do perigo, sai por onde entrou.
+    const x = distance > MIN_DIRECTION ? dx / distance : -Math.sin(facing);
+    const z = distance > MIN_DIRECTION ? dz / distance : -Math.cos(facing);
+    const reach = IMPACT.knockbackDistance;
+    const landing = { x: position.x + x * reach, y: position.y, z: position.z + z * reach };
+    const hasGround = groundHeight(this.options.physics, landing, 0.5, 1.5) !== null;
+    this.player.knockBack(hasGround ? x : 0, hasGround ? z : 0);
   }
 
   private rememberSafeGround(): void {
@@ -243,5 +310,3 @@ export class LevelPlay {
 
 const isNear = ({ position }: Hazard, { x, z }: Vec3): boolean =>
   Math.hypot(position.x - x, position.z - z) < SAFE_HAZARD_DISTANCE;
-
-const toRadians = (degrees: number): number => (degrees * Math.PI) / 180;

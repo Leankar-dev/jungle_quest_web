@@ -1,0 +1,180 @@
+import {
+  AdditiveBlending,
+  type Blending,
+  BufferAttribute,
+  BufferGeometry,
+  DynamicDrawUsage,
+  NormalBlending,
+  type Object3D,
+  type PerspectiveCamera,
+  Points,
+  ShaderMaterial,
+  type Texture,
+} from 'three';
+import { type CombatCue, type GameEventBus } from '@application/events/GameEvent';
+import { type AssetRequest } from '../assets/AssetLoader';
+import { textureOf, type ThreeBundle } from '../assets/threeAssets';
+import { type StageContent } from '../scene/Stage';
+import { type Burst, ParticlePool } from './ParticlePool';
+
+const SPARK = 'textures/particles/spark.webp';
+const SMOKE = 'textures/particles/smoke.webp';
+export const PARTICLE_ASSETS: readonly AssetRequest[] = [
+  { path: SPARK, type: 'color' },
+  { path: SMOKE, type: 'color' },
+];
+const CAPACITY = 128;
+
+interface CueBursts {
+  readonly spark?: Burst;
+  readonly smoke?: Burst;
+}
+
+/** Valores acima de 1 passam do branco e ganham brilho no pós-processamento. */
+const sparks = (count: number, color: Burst['color'], speed = 5): Burst => ({
+  count,
+  color,
+  speed,
+  lift: 1.5,
+  gravity: 12,
+  seconds: 0.4,
+  size: [0.22, 0.05],
+});
+const dust = (count: number, color: Burst['color'], size = 0.9): Burst => ({
+  count,
+  color,
+  speed: 1.4,
+  lift: 0.5,
+  gravity: 0,
+  seconds: 0.7,
+  size: [size * 0.4, size],
+});
+
+const BURSTS: Partial<Record<CombatCue, CueBursts>> = {
+  enemy_hit: { spark: sparks(14, [3, 2.2, 1]) },
+  enemy_defeated: { spark: sparks(10, [0.6, 2.4, 0.5], 3), smoke: dust(9, [0.3, 0.33, 0.26], 1.2) },
+  player_hit: { spark: sparks(10, [3, 0.5, 0.35]) },
+  // Altas e espalhadas: o corpo do jogador não pode esconder o aviso.
+  crawler_warning: { spark: { ...sparks(14, [3, 1, 0.2], 3.5), lift: 3.5, size: [0.35, 0.1] } },
+  launcher_warning: { spark: sparks(5, [0.8, 2.4, 0.6], 1.5) },
+  projectile_burst: {
+    spark: sparks(8, [0.8, 2.4, 0.6], 3),
+    smoke: dust(4, [0.3, 0.33, 0.26], 0.7),
+  },
+  barrel_broken: { smoke: dust(8, [0.35, 0.26, 0.17]) },
+};
+
+/** Escuta o combate e solta partículas. O combate não sabe que elas existem. */
+export class CombatParticles implements StageContent {
+  private readonly spark: ParticleCloud;
+  private readonly smoke: ParticleCloud;
+  private readonly cancel: () => void;
+
+  constructor(
+    scene: Object3D,
+    bundle: ThreeBundle,
+    camera: PerspectiveCamera,
+    events: GameEventBus,
+  ) {
+    this.spark = new ParticleCloud(scene, textureOf(bundle, SPARK), camera, AdditiveBlending);
+    this.smoke = new ParticleCloud(scene, textureOf(bundle, SMOKE), camera, NormalBlending);
+    this.cancel = events.on('CombatCue', ({ cue, position }) => {
+      const bursts = BURSTS[cue];
+      if (bursts?.spark) this.spark.pool.emit(bursts.spark, position);
+      if (bursts?.smoke) this.smoke.pool.emit(bursts.smoke, position);
+    });
+  }
+
+  update(deltaSeconds: number): void {
+    this.spark.update(deltaSeconds);
+    this.smoke.update(deltaSeconds);
+  }
+
+  dispose(): void {
+    this.cancel();
+    this.spark.dispose();
+    this.smoke.dispose();
+  }
+}
+
+/** Um desenho só para todas as partículas da mesma imagem. */
+class ParticleCloud {
+  readonly pool = new ParticlePool(CAPACITY);
+  private readonly geometry = new BufferGeometry();
+  private readonly material: ShaderMaterial;
+  private readonly points: Points;
+  private readonly pixelsPerMeter = { value: 1 };
+
+  constructor(
+    scene: Object3D,
+    map: Texture,
+    private readonly camera: PerspectiveCamera,
+    blending: Blending,
+  ) {
+    const { positions, colors, sizes } = this.pool;
+    this.geometry.setAttribute('position', dynamic(positions, 3));
+    this.geometry.setAttribute('tint', dynamic(colors, 4));
+    this.geometry.setAttribute('size', dynamic(sizes, 1));
+    this.material = new ShaderMaterial({
+      uniforms: { map: { value: map }, pixelsPerMeter: this.pixelsPerMeter },
+      vertexShader: VERTEX,
+      fragmentShader: FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      blending,
+    });
+    this.points = new Points(this.geometry, this.material);
+    // As posições mudam sempre: a caixa de recorte do início não valeria.
+    this.points.frustumCulled = false;
+    this.points.onBeforeRender = (renderer) => {
+      const target = renderer.getRenderTarget();
+      const height = target ? target.height : renderer.domElement.height;
+      const next = (height / 2) * this.camera.projectionMatrix.elements[5];
+      if (this.pixelsPerMeter.value === next) return;
+      this.pixelsPerMeter.value = next;
+      this.material.uniformsNeedUpdate = true;
+    };
+    scene.add(this.points);
+  }
+
+  update(deltaSeconds: number): void {
+    this.points.visible = this.pool.activeCount > 0;
+    if (!this.points.visible) return;
+    this.pool.update(deltaSeconds);
+    for (const name of ['position', 'tint', 'size']) {
+      this.geometry.getAttribute(name).needsUpdate = true;
+    }
+  }
+
+  dispose(): void {
+    this.points.removeFromParent();
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
+const dynamic = (values: Float32Array, itemSize: number): BufferAttribute =>
+  new BufferAttribute(values, itemSize).setUsage(DynamicDrawUsage);
+
+const VERTEX = /* glsl */ `
+  attribute vec4 tint;
+  attribute float size;
+  uniform float pixelsPerMeter;
+  varying vec4 vTint;
+  void main() {
+    vTint = tint;
+    vec4 view = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * view;
+    // Longe, a partícula ocupa menos pontos da tela.
+    gl_PointSize = size * pixelsPerMeter / max(0.1, -view.z);
+  }
+`;
+
+const FRAGMENT = /* glsl */ `
+  uniform sampler2D map;
+  varying vec4 vTint;
+  void main() {
+    vec4 texel = texture2D(map, gl_PointCoord);
+    gl_FragColor = vec4(texel.rgb * vTint.rgb, texel.a * vTint.a);
+  }
+`;

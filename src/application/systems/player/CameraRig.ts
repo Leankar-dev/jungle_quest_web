@@ -1,5 +1,6 @@
 import { type PhysicsPort } from '@application/ports/PhysicsPort';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
+import { CameraShake } from './CameraShake';
 import { lerp, smoothingFactor } from './smoothing';
 
 export interface CameraConfig {
@@ -12,6 +13,8 @@ export interface CameraConfig {
   readonly verticalFollowRate: number;
   readonly sensitivity: number;
   readonly invertY: boolean;
+  /** O tremor incomoda algumas pessoas: precisa poder ser desligado. */
+  readonly shakeEnabled: boolean;
 }
 
 export const DEFAULT_CAMERA: CameraConfig = {
@@ -21,6 +24,7 @@ export const DEFAULT_CAMERA: CameraConfig = {
   verticalFollowRate: 7,
   sensitivity: 1,
   invertY: false,
+  shakeEnabled: true,
 };
 
 export interface CameraView {
@@ -46,6 +50,7 @@ export class CameraRig {
   private followed: Vec3;
   private distance = DEFAULT_CAMERA.distance;
   private current: CameraView;
+  private readonly shaking = new CameraShake();
 
   constructor(
     private readonly physics: PhysicsPort,
@@ -72,6 +77,11 @@ export class CameraRig {
     this.pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, this.pitch - upward));
   }
 
+  /** `strength` de 0 a 1. */
+  shake(strength: number): void {
+    if (this.config.shakeEnabled) this.shaking.add(strength);
+  }
+
   update(deltaSeconds: number, player: Vec3): void {
     const { followRate, verticalFollowRate, distance } = this.config;
     const horizontal = smoothingFactor(followRate, deltaSeconds);
@@ -81,7 +91,11 @@ export class CameraRig {
       lerp(this.followed.z, player.z, horizontal),
     );
     this.distance = lerp(this.distance, distance, smoothingFactor(RETREAT_RATE, deltaSeconds));
-    this.current = this.place(player);
+    const { position, target } = this.place(player);
+    const shake = this.shaking.next(deltaSeconds);
+    this.current = shake
+      ? { position: plus(position, shake), target: plus(target, shake) }
+      : { position, target };
   }
 
   /** Sem atraso: ao renascer, a câmera não atravessa a fase inteira. */
@@ -90,6 +104,7 @@ export class CameraRig {
     this.yawAngle = yaw;
     this.pitch = INITIAL_PITCH;
     this.distance = this.config.distance;
+    this.shaking.stop();
     this.current = this.place(player);
   }
 
@@ -114,6 +129,8 @@ export class CameraRig {
     return between(from, to, this.physics.castSphere(from, to, COLLISION_RADIUS));
   }
 }
+
+const plus = (a: Vec3, b: Vec3): Vec3 => vec3(a.x + b.x, a.y + b.y, a.z + b.z);
 
 export const between = (from: Vec3, to: Vec3, fraction: number): Vec3 =>
   vec3(lerp(from.x, to.x, fraction), lerp(from.y, to.y, fraction), lerp(from.z, to.z, fraction));

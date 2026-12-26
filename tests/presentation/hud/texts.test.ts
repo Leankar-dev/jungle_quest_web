@@ -17,7 +17,7 @@ describe('Textos do HUD', () => {
     );
     expect(describeWith({ type: 'collect_keys', required: 3 }, 3)).toContain('O portal abriu');
     expect(describeWith({ type: 'defeat_enemies', required: 8 }, 5)).toBe(
-      'Desfaça os alvos: 5 de 8',
+      'Derrote os rastejantes: 5 de 8',
     );
     expect(describeWith({ type: 'reach_portal' })).toBe('Chegue ao portal');
   });

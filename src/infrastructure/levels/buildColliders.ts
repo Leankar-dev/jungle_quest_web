@@ -1,4 +1,5 @@
 import { type LevelLayout } from '@application/levels/LevelLayout';
+import { BARREL, LAUNCHER } from '@application/systems/combat/combatConfig';
 import { EXIT_ID, PLAYER_ID } from '@application/systems/LevelPlay';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
 import { type RapierPhysics } from '@infrastructure/physics/RapierPhysics';
@@ -9,7 +10,7 @@ const GROUND_THICKNESS = 3;
 /** Um pouco além dos braços: coletar deve ser generoso. */
 const ITEM_RADIUS = 0.6;
 const CHECKPOINT_RADIUS = 2.6;
-const ENEMY_RADIUS = 0.8;
+/** Menor que os 1,8 m da peça: raspar nas pontas não fere. */
 const HAZARD_RADIUS = 0.8;
 const PORTAL_RADIUS = 0.8;
 /** Os pés do arco ficam a esta distância do centro. */
@@ -53,18 +54,23 @@ const BUILDERS: Readonly<Record<string, Builder>> = {
       physics.addSensor(id, { kind: 'item', position, radius: ITEM_RADIUS });
     }
   },
-  enemies: (physics, { enemies }) => {
-    for (const { id, position } of enemies) {
-      physics.addSensor(id, { kind: 'item', position: above(position, 0.8), radius: ENEMY_RADIUS });
-    }
-  },
   hazards: (physics, { hazards }) => {
-    for (const { id, position } of hazards) {
+    for (const { id, kind, position } of hazards) {
+      if (kind === 'launcher') {
+        const { size } = LAUNCHER;
+        physics.addSolid({ size: vec3(size, size, size), position: above(position, size / 2) });
+        continue;
+      }
       physics.addSensor(id, {
         kind: 'hazard',
         position: above(position, 0.1),
         radius: HAZARD_RADIUS,
       });
+    }
+  },
+  breakables: (physics, { breakables }) => {
+    for (const { id, position } of breakables) {
+      physics.addCylinder(position, BARREL.radius, BARREL.height, id);
     }
   },
   checkpoints: (physics, { checkpoints }) => {

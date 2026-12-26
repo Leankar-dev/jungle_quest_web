@@ -30,6 +30,14 @@ const AXE_GRIP = { position: [9, 3, 0], rotation: [Math.PI / 2, Math.PI / 2, 0] 
 /** Mais perto que isto, o corpo taparia a tela. */
 const HIDE_DISTANCE = 0.9;
 const HEAD_HEIGHT = 1.5;
+/** Invencível, some e volta neste ritmo. Fica mais tempo visível que escondido. */
+const BLINK_SECONDS = 0.16;
+const BLINK_HIDDEN = 0.35;
+
+export interface ExplorerStatus {
+  readonly isFrozen: boolean;
+  readonly isInvincible: boolean;
+}
 
 /** Desenha o explorador. Só lê o `PlayerFrame`; nunca decide movimento. */
 export class ExplorerView implements StageContent {
@@ -37,6 +45,7 @@ export class ExplorerView implements StageContent {
   private readonly mixer: AnimationMixer;
   private readonly legs: AnimationLayerPlayer;
   private readonly torso: AnimationLayerPlayer;
+  private blinkSeconds = 0;
 
   constructor(
     scene: Object3D,
@@ -45,6 +54,7 @@ export class ExplorerView implements StageContent {
     /** Ponto que a sombra do sol acompanha. */
     private readonly focus: Vector3,
     private readonly frameAt: (alpha: number) => PlayerFrame,
+    private readonly status: ExplorerStatus = { isFrozen: false, isInvincible: false },
   ) {
     const asset = modelOf(bundle, EXPLORER);
     this.model = cloneModel(asset);
@@ -69,7 +79,10 @@ export class ExplorerView implements StageContent {
     scene.add(this.model);
   }
 
-  update(deltaSeconds: number, alpha: number): void {
+  update(realSeconds: number, alpha: number): void {
+    const deltaSeconds = this.status.isFrozen ? 0 : realSeconds;
+    this.blinkSeconds = this.status.isInvincible ? this.blinkSeconds + realSeconds : 0;
+    const blinkedOut = (this.blinkSeconds / BLINK_SECONDS) % 1 > 1 - BLINK_HIDDEN;
     const { position, facing, speed, pose, camera } = this.frameAt(alpha);
     this.model.position.copy(position);
     this.model.rotation.y = facing;
@@ -83,6 +96,7 @@ export class ExplorerView implements StageContent {
 
     const { x, y, z } = camera.position;
     this.model.visible =
+      !blinkedOut &&
       Math.hypot(x - position.x, y - position.y - HEAD_HEIGHT, z - position.z) > HIDE_DISTANCE;
   }
 

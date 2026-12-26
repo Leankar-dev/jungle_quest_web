@@ -2,6 +2,7 @@ import { NO_INTENT, type PlayerIntent } from '@application/ports/InputPort';
 import { type PhysicsPort } from '@application/ports/PhysicsPort';
 import { type EntityId } from '@domain/shared/ids';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
+import { IMPACT } from '../combat/combatConfig';
 import { between, CameraRig, type CameraView } from './CameraRig';
 import { PlayerAnimation, type PlayerPose } from './PlayerAnimation';
 import { PlayerMotor } from './PlayerMotor';
@@ -25,6 +26,8 @@ export class PlayerController {
   readonly camera: CameraRig;
   private readonly animation = new PlayerAnimation();
   private controllable = true;
+  /** Empurrado por um golpe, fica um instante sem controle. */
+  private secondsStunned = 0;
   /** A física vence o degrau de uma vez; o desenho parte da altura antiga e chega aos poucos. */
   private stepOffset = 0;
   private previous: PlayerFrame;
@@ -37,12 +40,18 @@ export class PlayerController {
     this.previous = this.current;
   }
 
+  get attack(): PlayerAnimation['attack'] {
+    return this.animation.attack;
+  }
+
   update(deltaSeconds: number, intent: PlayerIntent): void {
     this.previous = this.current;
     this.camera.turn(intent.look);
 
     // Caído ou comemorando, ainda dá para olhar em volta, mas não para andar.
-    const { move, jump, sprint, attack } = this.controllable ? intent : NO_INTENT;
+    const { move, jump, sprint, attack } =
+      this.controllable && this.secondsStunned <= 0 ? intent : NO_INTENT;
+    this.secondsStunned -= deltaSeconds;
     const [sin, cos] = [Math.sin(this.camera.yaw), Math.cos(this.camera.yaw)];
     this.motor.update(deltaSeconds, {
       x: move.x * cos - move.y * sin,
@@ -78,8 +87,26 @@ export class PlayerController {
     };
   }
 
+  /** Congelado pelo impacto: nada anda, mas a câmera não perde o movimento do mouse. */
+  hold(look: PlayerIntent['look']): void {
+    this.camera.turn(look);
+    this.previous = this.current;
+  }
+
   hurt(): void {
     this.animation.hurt();
+    this.camera.shake(IMPACT.hurtShake);
+  }
+
+  /** Direção de tamanho 1, ou zero para só saltar no lugar. */
+  knockBack(x: number, z: number): void {
+    const { knockbackSpeed: speed, knockbackLift, knockbackSeconds } = IMPACT;
+    this.motor.launch(vec3(x * speed, knockbackLift, z * speed));
+    this.secondsStunned = knockbackSeconds;
+  }
+
+  bounce(): void {
+    this.motor.bounce(IMPACT.bounceHeight, IMPACT.heldBounceHeight);
   }
 
   die(): void {
@@ -95,6 +122,7 @@ export class PlayerController {
   /** `cameraYaw` zero deixa a câmera olhando para -Z, atrás do jogador. */
   respawn(position: Vec3, cameraYaw = 0): void {
     this.controllable = true;
+    this.secondsStunned = 0;
     this.stepOffset = 0;
     this.motor.teleport(position, cameraYaw + Math.PI);
     this.camera.snapTo(position, cameraYaw);

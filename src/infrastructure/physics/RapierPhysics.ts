@@ -98,6 +98,8 @@ export class RapierPhysics implements PhysicsPort {
   private readonly characters = new Map<EntityId, Character>();
   private readonly platforms = new Map<EntityId, Platform>();
   private readonly platformByCollider = new Map<number, Platform>();
+  /** Obstáculos que podem quebrar. */
+  private readonly breakables = new Map<EntityId, RAPIER.Collider>();
   private readonly sensorByCollider = new Map<number, EntityId>();
   private readonly footShape = new RAPIER.Ball(CHARACTER_RADIUS);
   private readonly bodyShape = new RAPIER.Capsule(HALF_SEGMENT, CHARACTER_RADIUS);
@@ -122,11 +124,15 @@ export class RapierPhysics implements PhysicsPort {
     );
   }
 
-  /** Cilindro em pé, apoiado em `base`: troncos, pedras e pilares. */
-  addCylinder({ x, y, z }: Vec3, radius: number, height: number): void {
-    this.world.createCollider(
+  /**
+   * Cilindro em pé, apoiado em `base`: troncos, pedras e pilares. Só o que pode quebrar precisa
+   * de `id`.
+   */
+  addCylinder({ x, y, z }: Vec3, radius: number, height: number, id?: EntityId): void {
+    const collider = this.world.createCollider(
       solid(RAPIER.ColliderDesc.cylinder(height / 2, radius)).setTranslation(x, y + height / 2, z),
     );
+    if (id) this.breakables.set(id, collider);
   }
 
   /** `centerY`: onde fica o centro da caixa em relação à posição usada em `movePlatform`. */
@@ -234,6 +240,16 @@ export class RapierPhysics implements PhysicsPort {
     character.platform = null;
     character.ledge = null;
     this.world.propagateModifiedBodyPositionsToColliders();
+  }
+
+  removeSolid(id: EntityId): void {
+    this.world.removeCollider(known(this.breakables, id), true);
+    this.breakables.delete(id);
+  }
+
+  /** Pares de pontos (x, y, z) com o contorno de todos os colisores. Só para depuração. */
+  debugLines(): Float32Array {
+    return this.world.debugRender().vertices;
   }
 
   sensorsTouching(id: EntityId): readonly EntityId[] {

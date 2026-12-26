@@ -516,6 +516,18 @@
       "position": [3.2, 1, -53.5]
     }
   ],
+  "breakables": [
+    {
+      "id": "barrel-1",
+      "kind": "barrel",
+      "position": [-3.6, 0, -9]
+    },
+    {
+      "id": "barrel-2",
+      "kind": "barrel",
+      "position": [4.4, 0, -15]
+    }
+  ],
   "checkpoints": [
     {
       "id": "checkpoint-1",

@@ -483,6 +483,13 @@
       "id": "spikes-9",
       "kind": "spikes",
       "position": [8.2, 0, -47.5]
+    },
+    {
+      "id": "launcher-1",
+      "kind": "launcher",
+      "position": [5, 0, -53],
+      "turn": 0,
+      "interval": 3.5
     }
   ],
   "checkpoints": [

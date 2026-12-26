@@ -1,5 +1,6 @@
 import { checkLevel } from '@application/levels/checkLevel';
 import {
+  type Hazard,
   type LevelIssue,
   type LevelLayout,
   type Platform,
@@ -20,6 +21,9 @@ const KIT_SIZES: Readonly<Record<Exclude<PlatformModel, 'block'>, Vec3>> = {
   platform_small: vec3(2, 0.55, 2),
 };
 const MIN_PLATFORM_SECONDS = 1;
+const DEFAULT_PATROL_RADIUS = 3;
+/** Com menos, o aviso de um tiro começaria antes do tiro anterior. */
+const MIN_LAUNCHER_SECONDS = 1.5;
 
 /** Única porta de entrada de uma fase. Formato em docs/formato-de-fases.md. */
 export function parseLevel(data: unknown): Result<LevelLayout, readonly LevelIssue[]> {
@@ -47,6 +51,7 @@ function readLevel(root: JsonReader): LevelLayout {
     'collectibles',
     'enemies',
     'hazards',
+    'breakables',
     'checkpoints',
     'exit',
   ]);
@@ -63,6 +68,7 @@ function readLevel(root: JsonReader): LevelLayout {
   const decoration = field('decoration').object(['props', 'scatter']);
   const terrain = field('terrain').object(['valley', 'hills', 'seed', 'grounds', 'walls']);
   const exit = field('exit');
+  const breakables = field('breakables');
 
   return {
     id,
@@ -127,21 +133,27 @@ function readLevel(root: JsonReader): LevelLayout {
       };
     }),
     enemies: field('enemies').list((item) => {
-      const enemy = item.object(['id', 'kind', 'position']);
+      const enemy = item.object(['id', 'kind', 'position', 'patrol']);
+      const patrol = enemy('patrol');
       return {
         id: readId(enemy('id')),
         kind: enemy('kind').oneOf(['crawler']),
         position: readVec3(enemy('position')),
+        patrolRadius: patrol.isMissing ? DEFAULT_PATROL_RADIUS : patrol.number(0, 20),
       };
     }),
-    hazards: field('hazards').list((item) => {
-      const hazard = item.object(['id', 'kind', 'position']);
-      return {
-        id: readId(hazard('id')),
-        kind: hazard('kind').oneOf(['spikes']),
-        position: readVec3(hazard('position')),
-      };
-    }),
+    hazards: field('hazards').list(readHazard),
+    // Opcional: as fases sem barris não precisam da lista vazia.
+    breakables: breakables.isMissing
+      ? []
+      : breakables.list((item) => {
+          const breakable = item.object(['id', 'kind', 'position']);
+          return {
+            id: readId(breakable('id')),
+            kind: breakable('kind').oneOf(['barrel']),
+            position: readVec3(breakable('position')),
+          };
+        }),
     checkpoints: field('checkpoints').list((item) => {
       const checkpoint = item.object(['id', 'position', 'turn']);
       return {
@@ -171,6 +183,19 @@ function readPlatform(item: JsonReader): Platform {
     size: model === 'block' ? readSize(size) : KIT_SIZES[model],
     path,
   };
+}
+
+function readHazard(item: JsonReader): Hazard {
+  const hazard = item.object(['id', 'kind', 'position', 'turn', 'interval']);
+  const kind = hazard('kind').oneOf(['spikes', 'launcher']);
+  const base = { id: readId(hazard('id')), position: readVec3(hazard('position')) };
+  const [turn, interval] = [hazard('turn'), hazard('interval')];
+  if (kind === 'launcher') {
+    const intervalSeconds = interval.number(MIN_LAUNCHER_SECONDS);
+    return { ...base, kind, turnDegrees: readTurn(turn), intervalSeconds };
+  }
+  for (const extra of [turn, interval]) if (!extra.isMissing) extra.fail('só vale para launcher');
+  return { ...base, kind };
 }
 
 function readMove(reader: JsonReader) {

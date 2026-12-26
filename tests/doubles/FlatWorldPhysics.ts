@@ -43,6 +43,11 @@ export class FlatWorldPhysics implements PhysicsPort {
     this.feet = position;
   }
 
+  readonly removed: EntityId[] = [];
+  removeSolid(id: EntityId): void {
+    this.removed.push(id);
+  }
+
   sensorsTouching(): readonly EntityId[] {
     return [];
   }

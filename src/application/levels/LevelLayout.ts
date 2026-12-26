@@ -19,6 +19,7 @@ export interface LevelLayout extends LevelDefinition {
   readonly collectibles: readonly Collectible[];
   readonly enemies: readonly EnemySpawn[];
   readonly hazards: readonly Hazard[];
+  readonly breakables: readonly Breakable[];
   readonly checkpoints: readonly CheckpointElement[];
   readonly exit: LevelExit | null;
 }
@@ -89,11 +90,30 @@ export interface EnemySpawn {
   readonly id: EntityId;
   readonly kind: 'crawler';
   readonly position: Vec3;
+  /** Até onde passeia em volta da posição. */
+  readonly patrolRadius: number;
 }
 
-export interface Hazard {
+export interface SpikesHazard {
   readonly id: EntityId;
   readonly kind: 'spikes';
+  readonly position: Vec3;
+}
+
+/** Bloco que atira uma pedra a cada `intervalSeconds`. */
+export interface LauncherHazard {
+  readonly id: EntityId;
+  readonly kind: 'launcher';
+  readonly position: Vec3;
+  readonly turnDegrees: number;
+  readonly intervalSeconds: number;
+}
+
+export type Hazard = SpikesHazard | LauncherHazard;
+
+export interface Breakable {
+  readonly id: EntityId;
+  readonly kind: 'barrel';
   readonly position: Vec3;
 }
 

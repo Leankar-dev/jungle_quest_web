@@ -11,6 +11,17 @@ import { type GameState } from './GameState';
 
 export type LevelFailure = 'no_lives' | 'time_up';
 
+/** Momentos do combate que pedem som ou partículas. Só avisa; nenhuma regra depende disto. */
+export type CombatCue =
+  | 'swing'
+  | 'enemy_hit'
+  | 'enemy_defeated'
+  | 'player_hit'
+  | 'crawler_warning'
+  | 'launcher_warning'
+  | 'projectile_burst'
+  | 'barrel_broken';
+
 type ApplicationEvent =
   | { readonly type: 'GameStateChanged'; readonly from: GameState; readonly to: GameState }
   | { readonly type: 'LevelStarted'; readonly levelId: LevelId }
@@ -20,6 +31,7 @@ type ApplicationEvent =
   | { readonly type: 'CheckpointActivated'; readonly checkpoint: Checkpoint }
   /** `position` nula: não há checkpoint, volte ao início da fase. */
   | { readonly type: 'PlayerRespawned'; readonly position: Vec3 | null }
+  | { readonly type: 'CombatCue'; readonly cue: CombatCue; readonly position: Vec3 }
   | { readonly type: 'EnemyCounted'; readonly id: EntityId; readonly defeated: number }
   | { readonly type: 'ObjectiveCompleted' }
   | { readonly type: 'TimeExpired' }
