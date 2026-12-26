@@ -36,8 +36,8 @@ const BUILDERS: Readonly<Record<string, Builder>> = {
     }
   },
   platforms: (physics, { platforms }) => {
-    for (const { id, position, size, path } of platforms) {
-      if (path) physics.addPlatform(id, size, position, -size.y / 2);
+    for (const { id, position, size, path, collapses } of platforms) {
+      if (path || collapses) physics.addPlatform(id, size, position, -size.y / 2);
       else physics.addSolid({ size, position: above(position, -size.y / 2) });
     }
   },
@@ -56,6 +56,8 @@ const BUILDERS: Readonly<Record<string, Builder>> = {
   },
   hazards: (physics, { hazards }) => {
     for (const { id, kind, position } of hazards) {
+      // Quem mede a queda da estalactite é a regra dela.
+      if (kind === 'icicle') continue;
       if (kind === 'launcher') {
         const { size } = LAUNCHER;
         physics.addSolid({ size: vec3(size, size, size), position: above(position, size / 2) });

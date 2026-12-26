@@ -198,7 +198,16 @@ describe('Cenário', () => {
     const raft = entityId('raft');
     const path = { from: vec3(0, 0, 0), to: vec3(4, 0, 0), periodSeconds: 2 };
     const { run, physics, play } = await open(undefined, {
-      platforms: [{ id: raft, model: 'platform', position: path.from, size: vec3(4, 1, 4), path }],
+      platforms: [
+        {
+          id: raft,
+          model: 'platform',
+          position: path.from,
+          size: vec3(4, 1, 4),
+          path,
+          collapses: false,
+        },
+      ],
     });
     run(1);
     expect(physics.platforms.get(raft)?.x).toBeCloseTo(4);
@@ -213,5 +222,128 @@ describe('Cenário', () => {
       { type: 'CheckpointActivated', checkpoint: { id: SAVE, position: vec3(0, 0, 0) } },
     ]);
     expect(play.activeCheckpoint).toBeNull();
+  });
+});
+
+describe('Mecânicas dos mundos', () => {
+  const REACH = { type: 'reach_portal' } as const;
+  const { terrain } = testLayout({ id: 'forest-1', objective: REACH, targetSeconds: 60 });
+  const zone = (surface: 'ice' | 'quicksand' | 'lava') => ({
+    id: entityId(surface),
+    surface,
+    position: vec3(0, 0, 6),
+    width: 4,
+    depth: 4,
+  });
+
+  it('a rajada empurra depois do aviso; caído, ninguém é levado', async () => {
+    const wind = { turnDegrees: 90, speed: 3, calmSeconds: 2, gustSeconds: 2 };
+    const { run, position, game } = await open(REACH, { wind });
+    run(2.9);
+    expect(position().x).toBeCloseTo(0);
+    expect(game.log).toContainEqual(
+      expect.objectContaining({ type: 'WorldCue', cue: 'wind_warning' }),
+    );
+    run(1.5);
+    expect(position().x).toBeGreaterThan(1);
+  });
+
+  it('areia movediça engole quem fica parado e o devolve ao último chão seguro', async () => {
+    const { run, walkTo, position, count, game } = await open(REACH, {
+      terrain: { ...terrain, zones: [zone('quicksand')] },
+    });
+    walkTo(vec3(4, 0, 2));
+    walkTo(vec3(0, 0, 6));
+    run(3);
+    expect(count('PlayerHurt')).toBe(1);
+    expect(game.session.attempt?.vitals.hearts.current).toBe(2);
+    expect(position()).toEqual(vec3(4, 0, 2));
+  });
+
+  it('lava no chão queima ao primeiro toque', async () => {
+    const { walkTo, position, count } = await open(REACH, {
+      terrain: { ...terrain, zones: [zone('lava')] },
+    });
+    walkTo(vec3(4, 0, 2));
+    walkTo(vec3(0, 0, 6));
+    expect(count('PlayerHurt')).toBe(1);
+    expect(position()).toEqual(vec3(4, 0, 2));
+  });
+
+  it('a lava que sobe alcança quem espera e recua para ele tentar de novo', async () => {
+    const lava = { level: -4, rise: { to: 5, speed: 2, delaySeconds: 1 } };
+    const { run, play, count, game } = await open(REACH, { lava });
+    run(2.9);
+    expect(count('PlayerHurt')).toBe(0);
+    run(0.3);
+    expect(count('PlayerHurt')).toBe(1);
+    expect(play.world.lavaHeightAt(1)).toBeLessThan(-3);
+    expect(game.log).toContainEqual(
+      expect.objectContaining({ type: 'WorldCue', cue: 'lava_burn' }),
+    );
+  });
+
+  it('a plataforma tocada some da física por 4 s', async () => {
+    const id = entityId('slab');
+    const { run, physics } = await open(REACH, {
+      platforms: [
+        {
+          id,
+          model: 'platform',
+          position: vec3(0, 0, 0),
+          size: vec3(4, 1, 4),
+          path: null,
+          collapses: true,
+        },
+      ],
+    });
+    run(0.7);
+    expect(physics.hidden.has(id)).toBe(false);
+    run(0.3);
+    expect(physics.hidden.has(id)).toBe(true);
+    run(4);
+    expect(physics.hidden.has(id)).toBe(false);
+  });
+
+  it('a estalactite fere o jogador e também o rastejante, uma vez cada', async () => {
+    const { run, count } = await open(REACH, {
+      hazards: [{ id: entityId('icicle'), kind: 'icicle', position: vec3(0, 6, 0) }],
+      enemies: [
+        {
+          id: entityId('crawler'),
+          kind: 'crawler',
+          position: vec3(0.9, 0, 0),
+          patrolRadius: 0,
+          appearsAt: null,
+        },
+      ],
+      bounds: { min: vec3(-50, 0, -50), max: vec3(50, 20, 50) },
+    });
+    run(1.4);
+    expect(count('PlayerHurt')).toBe(1);
+    expect(count('EnemyHurt')).toBe(1);
+  });
+
+  it('o rastejante de uma onda só existe a partir do segundo dele', async () => {
+    const { run, play, count } = await open(REACH, {
+      enemies: [
+        {
+          id: entityId('wave'),
+          kind: 'crawler',
+          position: vec3(0, 0, 8),
+          patrolRadius: 3,
+          appearsAt: 2,
+        },
+      ],
+    });
+    const [crawler] = play.combat.crawlers;
+    run(1.9);
+    expect(crawler?.isAway).toBe(true);
+    run(0.3);
+    expect(count('WorldCue')).toBe(1);
+    run(2);
+    expect(crawler?.isAway).toBe(false);
+    // Veio atrás do jogador, sem precisar vê-lo.
+    expect(crawler?.state).not.toBe('patrol');
   });
 });

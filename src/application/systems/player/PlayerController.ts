@@ -133,9 +133,9 @@ export class PlayerController {
   }
 
   private capture(): PlayerFrame {
-    const { position, facing, velocity } = this.motor.state;
+    const { position, facing, velocity, sunk } = this.motor.state;
     return {
-      position: vec3(position.x, position.y + this.stepOffset, position.z),
+      position: vec3(position.x, position.y + this.stepOffset - sunk, position.z),
       facing,
       speed: Math.hypot(velocity.x, velocity.z),
       pose: this.animation.pose,

@@ -11,13 +11,14 @@ import { CRAWLER } from '@application/systems/combat/combatConfig';
 import { type CrawlerFrame } from '@application/systems/combat/CrawlerActor';
 import { cloneModel, type ModelAsset } from '../assets/threeAssets';
 import { type StageContent } from '../scene/Stage';
+import { type WorldTheme } from '../themes/WorldTheme';
 import { crawlerPose, type CrawlerClip } from './crawlerPose';
 
 const CLIPS: readonly CrawlerClip[] = ['idle', 'walk', 'attack', 'death'];
 const FADE_SECONDS = 0.12;
-/** Laranja destoa do verde da mata: o aviso aparece mesmo no canto da tela. */
-const WARNING_COLOR = new Color('#ff5a14');
 const WARNING_INTENSITY = 7;
+/** De onde sobe quem sai do chão. */
+const BURIED_DEPTH = 0.9;
 const HURT_COLOR = new Color('#ffffff');
 const HURT_SECONDS = 0.12;
 
@@ -28,14 +29,17 @@ export class CrawlerView implements StageContent {
   private readonly actions: ReadonlyMap<CrawlerClip, AnimationAction>;
   private readonly glow: MeshStandardMaterial;
   private readonly calmColor: Color;
+  private readonly warningColor: Color;
   private readonly calmIntensity: number;
 
   constructor(
     scene: Object3D,
     asset: ModelAsset,
     private readonly frameAt: (alpha: number) => CrawlerFrame,
+    warning: WorldTheme['warning'],
   ) {
     this.model = cloneModel(asset);
+    this.warningColor = new Color(warning.light);
     this.glow = ownGlow(this.model);
     this.calmColor = this.glow.emissive.clone();
     this.calmIntensity = this.glow.emissiveIntensity;
@@ -54,9 +58,11 @@ export class CrawlerView implements StageContent {
 
   update(deltaSeconds: number, alpha: number): void {
     const frame = this.frameAt(alpha);
-    this.model.visible = frame.state !== 'dead' || frame.secondsInState < CRAWLER.corpseSeconds;
+    const isCorpse = frame.state === 'dead' && frame.secondsInState >= CRAWLER.corpseSeconds;
+    this.model.visible = !isCorpse && frame.emerged > 0;
     if (!this.model.visible) return;
     this.model.position.copy(frame.position);
+    this.model.position.y -= (1 - frame.emerged) * BURIED_DEPTH;
     this.model.rotation.y = frame.facing;
     this.light(frame);
 
@@ -83,7 +89,7 @@ export class CrawlerView implements StageContent {
     const { glow } = this;
     const warning = state === 'windup' || state === 'lunge';
     const struck = (state === 'hurt' || state === 'dead') && secondsInState < HURT_SECONDS;
-    glow.emissive.copy(struck ? HURT_COLOR : warning ? WARNING_COLOR : this.calmColor);
+    glow.emissive.copy(struck ? HURT_COLOR : warning ? this.warningColor : this.calmColor);
     glow.emissiveIntensity = warning || struck ? WARNING_INTENSITY : this.calmIntensity;
     // Morto, a luz se apaga.
     if (state === 'dead' && !struck) {

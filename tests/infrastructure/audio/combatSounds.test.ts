@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@application/events/EventBus';
 import { type GameEventMap } from '@application/events/GameEvent';
-import { COMBAT_SOUNDS, connectCombatSounds } from '@application/systems/CombatSounds';
+import { COMBAT_SOUNDS, connectCombatSounds, WIND_SOUND } from '@application/systems/CombatSounds';
 import { vec3 } from '@domain/shared/Vec3';
 import { hearAt } from '@infrastructure/audio/hearAt';
 
-const FILES = Object.keys(import.meta.glob('/assets/audio/sfx/*.mp3'));
+const FILES = Object.keys(import.meta.glob('/assets/audio/{sfx,ambience}/*.mp3'));
 /** Olhando para -Z: a direita é +X. */
 const listener = { position: vec3(0, 0, 0), target: vec3(0, 0, -1) };
 
 describe('Sons do combate', () => {
   it('todos os arquivos existem em assets/', () => {
-    for (const name of COMBAT_SOUNDS) expect(FILES).toContain(`/assets/audio/sfx/${name}.mp3`);
+    for (const name of COMBAT_SOUNDS) {
+      const path = name === WIND_SOUND ? 'ambience/desert' : `sfx/${name}`;
+      expect(FILES).toContain(`/assets/audio/${path}.mp3`);
+    }
   });
 
   it('o aviso do bote toca de onde o rastejante está; a cura toca sem lugar', () => {

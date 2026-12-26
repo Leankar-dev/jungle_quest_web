@@ -34,7 +34,7 @@ describe('ParticlePool', () => {
 
 describe('crawlerPose', () => {
   const pose = (state: CrawlerState, secondsInState: number, speed = 0) =>
-    crawlerPose({ position: vec3(0, 0, 0), facing: 0, state, secondsInState, speed });
+    crawlerPose({ position: vec3(0, 0, 0), facing: 0, state, secondsInState, speed, emerged: 1 });
 
   it('o clipe do bote segue a simulação: recolhe até 0,28 s e acerta em 0,40 s', () => {
     expect(pose('windup', 0.14)).toMatchObject({ clip: 'attack', timeScale: 0 });

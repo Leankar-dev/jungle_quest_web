@@ -1,4 +1,5 @@
 import { Mesh, PlaneGeometry, type Scene, type Texture } from 'three';
+import { applyLayers, type SurfaceLayers } from '../materials/surfaceLayers';
 import { createTerrainMaterial, type SurfaceTextures } from '../materials/terrainMaterial';
 
 export interface TerrainOptions {
@@ -10,6 +11,7 @@ export interface TerrainOptions {
   readonly ground: SurfaceTextures;
   readonly rock: SurfaceTextures;
   readonly noise: Texture;
+  readonly layers?: SurfaceLayers;
 }
 
 export class Terrain {
@@ -29,10 +31,9 @@ export class Terrain {
     }
     geometry.computeVertexNormals();
 
-    this.mesh = new Mesh(
-      geometry,
-      createTerrainMaterial(options.ground, options.rock, options.noise),
-    );
+    const material = createTerrainMaterial(options.ground, options.rock, options.noise);
+    applyLayers(material, options.layers ?? {});
+    this.mesh = new Mesh(geometry, material);
     this.mesh.receiveShadow = true;
     scene.add(this.mesh);
   }

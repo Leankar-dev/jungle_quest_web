@@ -1,10 +1,19 @@
 import { FRAGMENTS_PER_LEVEL } from '@domain/level/LevelDefinition';
 import { type Vec3 } from '@domain/shared/Vec3';
 import { checkpointSpawn, type LevelIssue, type LevelLayout } from './LevelLayout';
-import { firmSurfaces, isOnFirmGround } from './surfaces';
+import {
+  covers,
+  firmSurfaces,
+  groundSurface,
+  isOnFirmGround,
+  platformSurface,
+  zoneSurface,
+} from './surfaces';
+import { SURFACES } from '@application/systems/world/surfaceProfiles';
 
 /** Distância mínima da borda para um lugar onde se aparece de repente. */
 const SPAWN_MARGIN = 0.5;
+const ROUNDING_SLACK = 1e-6;
 
 /** Regras de sentido: cada campo pode estar certo sozinho, e a fase ainda assim não funcionar. */
 export function checkLevel(layout: LevelLayout): readonly LevelIssue[] {
@@ -14,12 +23,16 @@ export function checkLevel(layout: LevelLayout): readonly LevelIssue[] {
     ...checkObjective(layout),
     ...checkFirmGround(layout),
     ...checkBounds(layout),
+    ...checkCliffs(layout),
+    ...checkZones(layout),
+    ...checkLava(layout),
   ];
 }
 
 function checkIds(layout: LevelLayout): LevelIssue[] {
   const lists = {
     'terrain.grounds': layout.terrain.grounds,
+    'terrain.zones': layout.terrain.zones,
     platforms: layout.platforms,
     collectibles: layout.collectibles,
     enemies: layout.enemies,
@@ -85,7 +98,89 @@ function checkObjective({ objective, collectibles, enemies, exit }: LevelLayout)
 
 function checkFirmGround(layout: LevelLayout): LevelIssue[] {
   const surfaces = firmSurfaces(layout);
-  const places: readonly (readonly [string, Vec3])[] = [
+  const bad = placesToStand(layout).filter(
+    ([, position]) => !isOnFirmGround(surfaces, position, SPAWN_MARGIN),
+  );
+  return [...new Set(bad.map(([path]) => path))].map((path) => ({
+    path,
+    message: 'não está sobre chão firme (ou está perto demais da borda)',
+  }));
+}
+
+/** O chão é desenhado como penhasco até o vale: por cima de outro piso, viraria parede sem colisão. */
+function checkCliffs({ terrain, platforms }: LevelLayout): LevelIssue[] {
+  const floors = [
+    ...terrain.grounds.map((ground) => ({ id: ground.id, area: groundSurface(ground) })),
+    ...platforms.map((platform) => ({
+      id: platform.id,
+      area: platformSurface(platform, platform.position),
+    })),
+  ];
+  return terrain.grounds.flatMap((ground, i) => {
+    const top = groundSurface(ground);
+    return floors
+      .filter(
+        ({ area }) =>
+          area.y < top.y &&
+          Math.abs(area.x - top.x) < (area.width + top.width) / 2 - ROUNDING_SLACK &&
+          Math.abs(area.z - top.z) < (area.depth + top.depth) / 2 - ROUNDING_SLACK,
+      )
+      .map(({ id }) => ({
+        path: `terrain.grounds[${String(i)}]`,
+        message: `passa por cima de ${id}; no alto, use uma plataforma block`,
+      }));
+  });
+}
+
+/** Uma zona é um pedaço de um chão, e ninguém pode nascer em areia movediça ou lava. */
+function checkZones(layout: LevelLayout): LevelIssue[] {
+  const { grounds, zones } = layout.terrain;
+  return zones.flatMap((zone, i): LevelIssue[] => {
+    const path = `terrain.zones[${String(i)}]`;
+    const area = zoneSurface(zone);
+    const isInside = grounds
+      .map(groundSurface)
+      .some(
+        (ground) =>
+          ground.y === area.y &&
+          Math.abs(area.x - ground.x) <= (ground.width - area.width) / 2 + ROUNDING_SLACK &&
+          Math.abs(area.z - ground.z) <= (ground.depth - area.depth) / 2 + ROUNDING_SLACK,
+      );
+    const outside = isInside
+      ? []
+      : [{ path, message: 'precisa caber inteira em um só bloco de chão, na mesma altura' }];
+    const { burns, sinkSpeed } = SURFACES[zone.surface];
+    if (!burns && sinkSpeed === 0) return outside;
+    const caught = placesToStand(layout).filter(
+      ([, { x, y, z }]) => Math.abs(y - area.y) < 1 && covers(area, x, z, -SPAWN_MARGIN),
+    );
+    return [
+      ...outside,
+      ...caught.map(([place]) => ({ path: place, message: `está sobre ${zone.id}` })),
+    ];
+  });
+}
+
+/** A lava começa abaixo de tudo em que se pisa; senão, a fase já nasceria perdida. */
+function checkLava({ lava, terrain, platforms }: LevelLayout): LevelIssue[] {
+  if (!lava) return [];
+  const lowest = Math.min(...[...terrain.grounds, ...platforms].map(({ position }) => position.y));
+  const issues: LevelIssue[] = [];
+  if (lava.level >= lowest) {
+    issues.push({ path: 'lava.level', message: `cobre um piso, a ${String(lowest)} m` });
+  }
+  if (lava.level <= terrain.valley) {
+    issues.push({ path: 'lava.level', message: 'precisa ficar acima de terrain.valley' });
+  }
+  if (lava.rise && lava.rise.to <= lava.level) {
+    issues.push({ path: 'lava.rise.to', message: 'precisa ficar acima de lava.level' });
+  }
+  return issues;
+}
+
+/** Onde alguém ou algo aparece parado, com o endereço no arquivo. */
+function placesToStand(layout: LevelLayout): readonly (readonly [string, Vec3])[] {
+  return [
     ['start.position', layout.start.position],
     ...layout.checkpoints.flatMap((checkpoint, i) => {
       const path = `checkpoints[${String(i)}].position`;
@@ -102,11 +197,6 @@ function checkFirmGround(layout: LevelLayout): LevelIssue[] {
     ),
     ...(layout.exit ? [['exit.position', layout.exit.position] as const] : []),
   ];
-  const bad = places.filter(([, position]) => !isOnFirmGround(surfaces, position, SPAWN_MARGIN));
-  return [...new Set(bad.map(([path]) => path))].map((path) => ({
-    path,
-    message: 'não está sobre chão firme (ou está perto demais da borda)',
-  }));
 }
 
 function checkBounds(layout: LevelLayout): LevelIssue[] {

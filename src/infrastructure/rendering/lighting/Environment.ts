@@ -44,7 +44,7 @@ export class Environment {
     );
 
     this.fog = new FogExp2(new Color(theme.fog.color), theme.fog.density);
-    scene.background = hdri;
+    scene.background = theme.hidesSky ? this.fog.color : hdri;
     scene.backgroundIntensity = theme.backgroundIntensity;
     scene.backgroundRotation.y = skyRotation;
     scene.environment = this.lightMap.texture;

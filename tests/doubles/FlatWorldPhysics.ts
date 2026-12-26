@@ -39,6 +39,12 @@ export class FlatWorldPhysics implements PhysicsPort {
     };
   }
 
+  readonly hidden = new Set<EntityId>();
+  setPlatformSolid(id: EntityId, isSolid: boolean): void {
+    if (isSolid) this.hidden.delete(id);
+    else this.hidden.add(id);
+  }
+
   placeCharacter(_id: EntityId, position: Vec3): void {
     this.feet = position;
   }

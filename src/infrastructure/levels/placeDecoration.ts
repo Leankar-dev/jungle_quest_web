@@ -1,5 +1,5 @@
 import { type LevelLayout, type Scatter } from '@application/levels/LevelLayout';
-import { covers, groundSurface, type Surface } from '@application/levels/surfaces';
+import { covers, groundSurface, type Surface, zoneSurface } from '@application/levels/surfaces';
 import { SeededRandom } from '@infrastructure/system/SeededRandom';
 import { DECORATION, type DecorationModel } from './decorationCatalog';
 import { valleyHeight } from './valleyHeight';
@@ -35,6 +35,7 @@ const SOLID_CLEARANCE = 2.6;
 export function placeDecoration(layout: LevelLayout): readonly PlacedDecoration[] {
   const heightAt = valleyHeight(layout);
   const grounds = layout.terrain.grounds.map(groundSurface);
+  const zones = layout.terrain.zones.map(zoneSurface);
   const important = importantPlaces(layout);
 
   const props = layout.decoration.props.map(({ model, position, turnDegrees, scale }, i) => {
@@ -60,6 +61,8 @@ export function placeDecoration(layout: LevelLayout): readonly PlacedDecoration[
           : heightAt(x, z);
       }
       if (important.some((place) => Math.hypot(place.x - x, place.z - z) < clearance)) return null;
+      // Uma pedra sobre a lava pareceria um lugar seguro para pisar.
+      if (zones.some((zone) => covers(zone, x, z, -EDGE_MARGIN))) return null;
       return highestAt(grounds, x, z);
     };
     return scatterPoints(scatter, random, surfaceAt).map((point): PlacedDecoration => {

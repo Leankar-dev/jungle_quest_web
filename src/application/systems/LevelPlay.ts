@@ -6,7 +6,7 @@ import {
   type Platform,
 } from '@application/levels/LevelLayout';
 import { firmSurfaces, isOnFirmGround, type Surface } from '@application/levels/surfaces';
-import { type PlayerIntent } from '@application/ports/InputPort';
+import { NO_INTENT, type PlayerIntent } from '@application/ports/InputPort';
 import { type PhysicsPort } from '@application/ports/PhysicsPort';
 import { type RandomSource } from '@application/ports/RandomSource';
 import { type ActivateCheckpoint } from '@application/use-cases/ActivateCheckpoint';
@@ -26,6 +26,7 @@ import { type GameSession } from './GameSession';
 import { type PlatformPath, platformPosition } from './player/PlatformPath';
 import { PlayerController } from './player/PlayerController';
 import { lerp } from './player/smoothing';
+import { WorldMechanics } from './world/WorldMechanics';
 
 export const PLAYER_ID = entityId('player');
 export const EXIT_ID = entityId('exit');
@@ -57,12 +58,18 @@ const MIN_DIRECTION = 0.05;
 const DEATH_SECONDS = 2;
 /** Longe da borda e de espinhos: devolver o jogador ali não pode custar outro coração. */
 const SAFE_MARGIN = 0.7;
+/**
+ * Depois de uma queda, os comandos esperam um instante. Sem isto, quem segura o direcional anda de
+ * volta para a lava antes de perceber que voltou, e perde os três corações de uma vez.
+ */
+const RETURN_PAUSE_SECONDS = 0.5;
 const SAFE_HAZARD_DISTANCE = 2.2;
 
 /** O que acontece dentro da fase: percebe toques e quedas, e aciona o caso de uso certo. */
 export class LevelPlay {
   readonly player: PlayerController;
   readonly combat: CombatSystem;
+  readonly world: WorldMechanics;
   private readonly movingPlatforms: readonly (Platform & { readonly path: PlatformPath })[];
   private readonly firmSurfaces: readonly Surface[];
   /** O que fazer ao tocar cada elemento. */
@@ -72,6 +79,7 @@ export class LevelPlay {
   private previousSeconds = 0;
   private seconds = 0;
   private safePosition: Vec3;
+  private returnPause = 0;
   private secondsToRespawn: number | null = null;
   private portalOpen: boolean;
   private checkpoint: EntityId | null = null;
@@ -102,6 +110,18 @@ export class LevelPlay {
       },
       healPlayer: () => options.actions.collectItem.execute({ kind: 'heart', id: DROPPED_HEART }),
     });
+    this.world = new WorldMechanics({
+      layout,
+      physics,
+      events,
+      player: this.player,
+      hurtPlayer: (from) => {
+        this.hurtPlayer(from);
+      },
+      hurtEnemies: (from, isHit) => {
+        this.combat.strikeFromAbove(from, isHit);
+      },
+    });
     this.safePosition = position;
     this.firmSurfaces = firmSurfaces(layout);
     this.movingPlatforms = layout.platforms.flatMap((platform) =>
@@ -124,6 +144,7 @@ export class LevelPlay {
       events.on('PlayerRespawned', ({ position: checkpoint }) => {
         this.safePosition = checkpoint ?? position;
         this.lockedPose = null;
+        this.world.forgive(this.safePosition);
         this.player.respawn(
           this.safePosition,
           checkpoint ? this.player.camera.yaw : toRadians(turnDegrees),
@@ -187,9 +208,11 @@ export class LevelPlay {
     for (const { id, path } of this.movingPlatforms) {
       physics.movePlatform(id, platformPosition(path, this.seconds));
     }
+    this.world.update(deltaSeconds, this.lockedPose === null);
     physics.step(deltaSeconds);
+    this.returnPause = Math.max(0, this.returnPause - deltaSeconds);
     this.player.update(deltaSeconds, {
-      ...intent,
+      ...(this.returnPause > 0 ? { ...NO_INTENT, look: intent.look } : intent),
       jump: intent.jump || this.heldBack.jump,
       attack: intent.attack || this.heldBack.attack,
     });
@@ -275,20 +298,28 @@ export class LevelPlay {
   private rememberSafeGround(): void {
     const { position, grounded } = this.player.motor.state;
     if (!grounded || !isOnFirmGround(this.firmSurfaces, position, SAFE_MARGIN)) return;
+    if (!this.world.isSafe(position)) return;
     if (this.options.layout.hazards.some((hazard) => isNear(hazard, position))) return;
     this.safePosition = position;
   }
 
   private checkFall(): void {
-    const { layout, actions } = this.options;
-    const hasFallen = () => this.player.motor.state.position.y < layout.bounds.min.y;
+    const { layout, actions, events } = this.options;
+    const hasFallen = () =>
+      this.player.motor.state.position.y < layout.bounds.min.y || this.world.takenBy !== null;
     if (!hasFallen()) return;
+    if (this.world.takenBy === 'lava') {
+      const { position } = this.player.motor.state;
+      events.publish({ type: 'WorldCue', cue: 'lava_burn', position });
+    }
     actions.damagePlayer.execute({ source: 'fall' });
     // Fase já encerrada: ninguém perde coração, mas também não cai para sempre.
     if (hasFallen()) this.returnToSafeGround();
   }
 
   private returnToSafeGround(): void {
+    this.returnPause = RETURN_PAUSE_SECONDS;
+    this.world.forgive(this.safePosition);
     this.player.respawn(this.safePosition, this.player.camera.yaw);
     // Voltar ao chão devolve o controle; quem já estava caído continua caído.
     if (this.lockedPose) this.player[this.lockedPose]();

@@ -1,10 +1,10 @@
 import {
+  type BufferGeometry,
   Group,
   InstancedMesh,
   type Material,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
   type Object3D,
   Quaternion,
   Vector3,
@@ -21,16 +21,19 @@ import { valleyHeight } from '@infrastructure/levels/valleyHeight';
 import { cloneModel, modelOf, textureOf, type ThreeBundle } from '../assets/threeAssets';
 import { CrawlerView } from '../characters/CrawlerView';
 import { BarrelParts, BarrelView } from '../effects/BarrelView';
+import { applyLayers, type SurfaceLayers } from '../materials/surfaceLayers';
 import { createSurfaceMaterial, enableShadows, surfaceOf } from '../materials/surfaceMaterial';
 import { createTerrainMaterial } from '../materials/terrainMaterial';
 import { bakeMeshes } from '../scene/bakeMeshes';
 import { createBoxGeometry } from '../scene/createBox';
+import { createRockGeometry } from '../scene/createRock';
 import { createCliff } from '../scene/createCliff';
 import { type Stage } from '../scene/Stage';
 import { Terrain } from '../scene/Terrain';
 import { Vegetation } from '../scene/Vegetation';
 import { BARRELS, crawlerOf, HEART, KEY, kitOf, NOISE, STAR, structureOf } from './levelAssets';
 import { type LevelView } from './LevelView';
+import { addPieces, floatAt, meshWithMaterial, ownMaterial, pieceOf, placeAt } from './pieces';
 
 export interface BuildContext {
   readonly stage: Stage;
@@ -38,6 +41,8 @@ export interface BuildContext {
   readonly layout: LevelLayout;
   readonly view: LevelView;
   readonly camera: { readonly position: Vector3 };
+  /** Neve e brilho da lava, conforme o mundo. */
+  readonly layers: SurfaceLayers;
 }
 
 /** Paisagem além da área da fase, em metros. */
@@ -45,7 +50,6 @@ const LANDSCAPE_MARGIN = 45;
 const METERS_PER_SEGMENT = 1.6;
 const STRUCTURE_TILE_METERS = 2;
 const SPIN_SPEED = 1.4;
-const FLOAT_HEIGHT = 0.08;
 /** Maior que o real: a chave é o objetivo e precisa ser vista de longe. */
 const KEY_SCALE = 1.4;
 const RUNE_OFF_INTENSITY = 0.12;
@@ -67,7 +71,7 @@ export const ELEMENT_BUILDERS: Readonly<Record<string, (context: BuildContext) =
   exit: buildExit,
 };
 
-function buildLandscape({ stage, bundle, layout }: BuildContext): void {
+function buildLandscape({ stage, bundle, layout, layers }: BuildContext): void {
   const { ground, rock, tileMeters } = stage.theme.terrain;
   const { min, max } = layout.bounds;
   const size = Math.max(max.x - min.x, max.z - min.z) + LANDSCAPE_MARGIN * 2;
@@ -84,6 +88,7 @@ function buildLandscape({ stage, bundle, layout }: BuildContext): void {
       segments: Math.round(size / METERS_PER_SEGMENT),
       heightAt: valleyHeight(layout),
       tileMeters,
+      layers,
     }),
   );
 
@@ -95,6 +100,7 @@ function buildLandscape({ stage, bundle, layout }: BuildContext): void {
   for (const cliff of cliffs) cliff.dispose();
   if (!geometry) throw new Error('Fase sem chão');
   const material = createTerrainMaterial(surfaces.ground, surfaces.rock, surfaces.noise);
+  applyLayers(material, layers);
   const mesh = new Mesh(geometry, material);
   mesh.castShadow = mesh.receiveShadow = true;
   stage.scene.add(mesh);
@@ -107,21 +113,24 @@ function buildLandscape({ stage, bundle, layout }: BuildContext): void {
   });
 }
 
-function buildWalls({ stage, bundle, layout }: BuildContext): void {
-  const boxes = layout.terrain.walls.map(({ position, size }) => ({
-    size,
-    center: new Vector3(position.x, position.y + size.y / 2, position.z),
-  }));
-  addStructure(stage, bundle, layout, boxes);
+function buildWalls(context: BuildContext): void {
+  const { walls } = context.layout.terrain;
+  const boxes = (isRock: boolean) =>
+    walls
+      .filter((wall) => wall.isRock === isRock)
+      .map(({ position, size }) => ({
+        size,
+        center: new Vector3(position.x, position.y + size.y / 2, position.z),
+      }));
+  addStructure(context, boxes(false));
+  addBoxes(context, boxes(true), context.stage.theme.terrain.rock, createRockGeometry);
 }
 
 function buildPlatforms(context: BuildContext): void {
   const { stage, bundle, layout, view } = context;
   const blocks = layout.platforms.filter(({ model }) => model === 'block');
   addStructure(
-    stage,
-    bundle,
-    layout,
+    context,
     blocks
       .filter(({ path }) => path === null)
       .map(({ position, size }) => ({
@@ -134,7 +143,8 @@ function buildPlatforms(context: BuildContext): void {
   const pieces = new Group();
   const moving: { platform: Platform; piece: Object3D }[] = [];
   for (const platform of layout.platforms) {
-    if (platform.model === 'block') continue;
+    // As que desabam têm um construtor próprio.
+    if (platform.model === 'block' || platform.collapses) continue;
     const piece = pieceOf(kit, platform.model);
     piece.position.copy(platform.position);
     pieces.add(piece);
@@ -155,7 +165,7 @@ function buildPlatforms(context: BuildContext): void {
   });
 }
 
-function buildDecoration({ stage, bundle, layout, camera }: BuildContext): void {
+function buildDecoration({ stage, bundle, layout, camera, layers }: BuildContext): void {
   const vegetation = new Vegetation(stage.scene);
   const time = { value: 0 };
   const groups = new Map<
@@ -182,6 +192,8 @@ function buildDecoration({ stage, bundle, layout, camera }: BuildContext): void 
       castShadow: model.castShadow,
       essential: model.collider !== undefined,
       maxDistance: model.maxDistance,
+      isGlass: model.isGlass === true,
+      layers: { ...layers, snow: model.takesSnow ? layers.snow : undefined },
       ...(model.wind === undefined ? {} : { wind: { time, strength: model.wind } }),
     });
   }
@@ -252,18 +264,19 @@ function buildCrawlers({ stage, bundle, layout, view }: BuildContext): void {
   if (view.combat.crawlers.length === 0) return;
   const model = modelOf(bundle, crawlerOf(layout.world));
   for (const crawler of view.combat.crawlers) {
-    stage.add(new CrawlerView(stage.scene, model, (alpha) => crawler.frameAt(alpha)));
+    stage.add(
+      new CrawlerView(stage.scene, model, (alpha) => crawler.frameAt(alpha), stage.theme.warning),
+    );
   }
 }
 
-function buildLaunchers({ stage, bundle, layout, view }: BuildContext): void {
+function buildLaunchers(context: BuildContext): void {
+  const { stage, bundle, layout, view } = context;
   const { launchers, projectiles } = view.combat;
   if (launchers.length === 0) return;
   const { size } = LAUNCHER;
   addStructure(
-    stage,
-    bundle,
-    layout,
+    context,
     launchers.map(({ hazard: { position } }) => ({
       size: { x: size, y: size, z: size },
       center: new Vector3(position.x, position.y + size / 2, position.z),
@@ -394,20 +407,27 @@ interface Box {
   readonly center: Vector3;
 }
 
-/** Todas as caixas de pedra viram uma malha só. */
-function addStructure(
-  stage: Stage,
-  bundle: ThreeBundle,
-  { world }: LevelLayout,
+const addStructure = (context: BuildContext, boxes: readonly Box[]): void => {
+  addBoxes(context, boxes, structureOf(context.layout.world), (size, tile) =>
+    createBoxGeometry(size, tile),
+  );
+};
+
+/** Todas as caixas de um mesmo material viram uma malha só. */
+function addBoxes(
+  { stage, bundle, layers }: BuildContext,
   boxes: readonly Box[],
+  texture: string,
+  createGeometry: (size: Vec3, tileMeters: number, center: Vector3) => BufferGeometry,
 ): void {
   if (boxes.length === 0) return;
   const geometries = boxes.map(({ size, center }) =>
-    createBoxGeometry(size, STRUCTURE_TILE_METERS).translate(center.x, center.y, center.z),
+    createGeometry(size, STRUCTURE_TILE_METERS, center).translate(center.x, center.y, center.z),
   );
   const geometry = mergeGeometries(geometries);
   for (const box of geometries) box.dispose();
-  const material = createSurfaceMaterial(surfaceOf(bundle, structureOf(world)));
+  const material = createSurfaceMaterial(surfaceOf(bundle, texture));
+  applyLayers(material, layers);
   const mesh = new Mesh(geometry, material);
   mesh.castShadow = mesh.receiveShadow = true;
   stage.scene.add(mesh);
@@ -444,62 +464,4 @@ function addFloating(stage: Stage, view: LevelView, items: readonly FloatingPiec
     },
     dispose: () => undefined,
   });
-}
-
-/** Geometria é do AssetLoader; aqui só se liberam os materiais clonados. */
-function addPieces(
-  stage: Stage,
-  pieces: readonly Object3D[],
-  ownMaterials: readonly Material[] = [],
-): void {
-  if (pieces.length === 0) return;
-  const group = new Group();
-  group.add(...pieces);
-  enableShadows(group);
-  stage.scene.add(group);
-  stage.add({
-    dispose: () => {
-      group.removeFromParent();
-      for (const material of ownMaterials) material.dispose();
-    },
-  });
-}
-
-function floatAt(target: Vector3, { x, y, z }: Vec3, seconds: number, index: number): void {
-  target.set(x, y + Math.sin(seconds * 2 + index) * FLOAT_HEIGHT, z);
-}
-
-function placeAt(piece: Object3D, position: Vec3, turnDegrees: number): void {
-  piece.position.copy(position);
-  piece.rotation.y = (turnDegrees * Math.PI) / 180;
-}
-
-/** Cópia de uma peça do kit; geometria e materiais continuam compartilhados. */
-function pieceOf(kit: Object3D, name: string): Object3D {
-  const piece = kit.getObjectByName(name);
-  if (!piece) throw new Error(`Peça ${name} não existe no kit`);
-  return piece.clone();
-}
-
-function meshWithMaterial(piece: Object3D, name: string): Mesh {
-  const found: Mesh[] = [];
-  piece.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    const mesh = object as Mesh;
-    if ((mesh.material as Material).name === name) found.push(mesh);
-  });
-  const [mesh] = found;
-  if (!mesh) throw new Error(`Material ${name} não existe na peça ${piece.name}`);
-  return mesh;
-}
-
-/** Troca o material por uma cópia, para acender uma peça sem acender as outras. */
-function ownMaterial(piece: Object3D, name: string): MeshStandardMaterial {
-  const mesh = meshWithMaterial(piece, name);
-  if (!(mesh.material instanceof MeshStandardMaterial)) {
-    throw new TypeError(`Material ${name} não emite luz`);
-  }
-  const material = mesh.material.clone();
-  mesh.material = material;
-  return material;
 }

@@ -1,5 +1,5 @@
 import { type Vec3 } from '@domain/shared/Vec3';
-import { type Ground, type LevelLayout, type Platform } from './LevelLayout';
+import { type Ground, type LevelLayout, type Platform, type SurfaceZone } from './LevelLayout';
 
 /** Retângulo em que se pisa. `y` é a altura. */
 export interface Surface {
@@ -16,6 +16,12 @@ export const groundSurface = ({ position, width, depth }: Ground): Surface => ({
   depth,
 });
 
+export const zoneSurface = ({ position, width, depth }: SurfaceZone): Surface => ({
+  ...position,
+  width,
+  depth,
+});
+
 export const platformSurface = ({ size }: Platform, position: Vec3): Surface => ({
   x: position.x,
   y: position.y,
@@ -24,12 +30,12 @@ export const platformSurface = ({ size }: Platform, position: Vec3): Surface => 
   depth: size.z,
 });
 
-/** Chão que não sai do lugar: onde vale pôr um checkpoint ou devolver quem caiu. */
+/** Chão que não sai do lugar nem desaba: onde vale pôr um checkpoint ou devolver quem caiu. */
 export function firmSurfaces({ terrain, platforms }: LevelLayout): readonly Surface[] {
   return [
     ...terrain.grounds.map(groundSurface),
     ...platforms
-      .filter(({ path }) => path === null)
+      .filter(({ path, collapses }) => path === null && !collapses)
       .map((platform) => platformSurface(platform, platform.position)),
   ];
 }

@@ -79,6 +79,12 @@ export class JsonReader {
     return value;
   }
 
+  boolean(): boolean {
+    if (typeof this.value === 'boolean') return this.value;
+    this.fail(`esperava true ou false, recebeu ${describe(this.value)}`);
+    return false;
+  }
+
   text(): string {
     if (typeof this.value === 'string' && this.value.trim() !== '') return this.value;
     this.fail(`esperava um texto, recebeu ${describe(this.value)}`);

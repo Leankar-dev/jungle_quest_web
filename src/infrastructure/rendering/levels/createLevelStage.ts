@@ -1,18 +1,15 @@
 import { Scene } from 'three';
 import { type GameEventBus } from '@application/events/GameEvent';
 import { type LevelLayout } from '@application/levels/LevelLayout';
-import { type WorldId } from '@domain/shared/ids';
 import { CombatParticles } from '../effects/CombatParticles';
 import { ExplorerView } from '../characters/ExplorerView';
 import { Stage, type StageContent, type StageContext } from '../scene/Stage';
-import { forestTheme } from '../themes/forest';
-import { type WorldTheme } from '../themes/WorldTheme';
+import { type SurfaceLayers } from '../materials/surfaceLayers';
+import { themeOf } from '../themes/themes';
 import { ELEMENT_BUILDERS } from './elementBuilders';
 import { levelRequests } from './levelAssets';
+import { WORLD_BUILDERS } from './worldBuilders';
 import { type LevelView } from './LevelView';
-
-/** Os outros mundos entram com as fases deles. */
-const THEMES: Partial<Record<WorldId, WorldTheme>> = { forest: forestTheme };
 
 /** Peça extra que só existe em desenvolvimento. */
 export type DebugFactory = (scene: Scene, view: LevelView) => StageContent;
@@ -25,8 +22,7 @@ export async function createLevelStage(
   events: GameEventBus,
   createDebug?: DebugFactory,
 ): Promise<Stage> {
-  const theme = THEMES[layout.world];
-  if (!theme) throw new Error(`O mundo ${layout.world} ainda não tem tema visual`);
+  const theme = themeOf(layout.world, layout.storm);
   const bundle = await assets.loadAll(levelRequests(layout, theme), onProgress);
   const stage = new Stage(renderer, new Scene(), theme, bundle);
   // Antes do cenário: as plantas distantes são escondidas pela câmera deste quadro.
@@ -40,10 +36,14 @@ export async function createLevelStage(
       view,
     ),
   );
-  for (const build of Object.values(ELEMENT_BUILDERS)) {
-    build({ stage, bundle, layout, view, camera });
-  }
-  stage.add(new CombatParticles(stage.scene, bundle, camera, events));
+  const layers: SurfaceLayers = {
+    snow: theme.snow,
+    lavaHeight: layout.lava ? { value: layout.lava.level } : undefined,
+  };
+  const context = { stage, bundle, layout, view, camera, layers };
+  for (const build of Object.values(ELEMENT_BUILDERS)) build(context);
+  for (const build of Object.values(WORLD_BUILDERS)) build(context);
+  stage.add(new CombatParticles(stage.scene, bundle, camera, events, theme));
   if (createDebug) stage.add(createDebug(stage.scene, view));
   return stage;
 }

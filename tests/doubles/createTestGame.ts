@@ -49,6 +49,7 @@ const EVENT_TYPES: readonly GameEvent['type'][] = [
   'KeyCollected',
   'PortalOpened',
   'CheckpointActivated',
+  'WorldCue',
   'EnemyCounted',
   'EnemyHurt',
   'EnemyDefeated',

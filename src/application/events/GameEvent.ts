@@ -22,6 +22,18 @@ export type CombatCue =
   | 'projectile_burst'
   | 'barrel_broken';
 
+/** Momentos do cenário que pedem som ou partículas, como os do combate. */
+export type WorldCue =
+  | 'wind_warning'
+  | 'icicle_crack'
+  | 'icicle_shatter'
+  | 'platform_shake'
+  | 'platform_fall'
+  | 'quicksand_step'
+  | 'ice_step'
+  | 'lava_burn'
+  | 'crawler_emerge';
+
 type ApplicationEvent =
   | { readonly type: 'GameStateChanged'; readonly from: GameState; readonly to: GameState }
   | { readonly type: 'LevelStarted'; readonly levelId: LevelId }
@@ -34,6 +46,7 @@ type ApplicationEvent =
   /** `position` nula: não há checkpoint, volte ao início da fase. */
   | { readonly type: 'PlayerRespawned'; readonly position: Vec3 | null }
   | { readonly type: 'CombatCue'; readonly cue: CombatCue; readonly position: Vec3 }
+  | { readonly type: 'WorldCue'; readonly cue: WorldCue; readonly position: Vec3 }
   | { readonly type: 'EnemyCounted'; readonly id: EntityId; readonly defeated: number }
   | { readonly type: 'ObjectiveCompleted' }
   | { readonly type: 'TimeExpired' }

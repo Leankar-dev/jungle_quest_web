@@ -23,6 +23,8 @@ export interface PhysicsPort {
   step(deltaSeconds: number): void;
   /** Leva a plataforma até a posição no próximo `step`. Quem estiver em cima vai junto. */
   movePlatform(id: EntityId, position: Vec3): void;
+  /** Uma plataforma que desabou deixa de barrar até voltar. */
+  setPlatformSolid(id: EntityId, isSolid: boolean): void;
   /** Tenta deslocar; a posição devolvida já considera paredes, degraus e chão. */
   moveCharacter(id: EntityId, displacement: Vec3): CharacterMovement;
   /** Coloca direto na posição, sem colidir no caminho. Usado ao renascer. */

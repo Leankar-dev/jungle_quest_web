@@ -19,6 +19,13 @@ export interface Waypoint {
   };
 }
 
+/** Um ponto do caminho, em poucas letras: as rotas são listas longas. */
+export const at = (x: number, z: number, more: Partial<Waypoint> = {}): Waypoint => ({
+  x,
+  z,
+  ...more,
+});
+
 const STEP = 1 / 60;
 const ARRIVED = 0.45;
 const SECONDS_PER_WAYPOINT = 14;
@@ -32,6 +39,10 @@ const ALREADY_ACROSS = 4;
 const SWING_DISTANCE = 2.6;
 /** Correndo, o pulo cai na cabeça de quem está a esta distância. */
 const STOMP_RUNUP = 2.6;
+/** Metros afundados na areia que já pedem um pulo. */
+const SINK_ALERT = 0.35;
+const ICE_SPEED = 4.2;
+const HEAD_ROOM = 2.2;
 
 /**
  * Joga como uma pessoa que já conhece o caminho: anda até o próximo ponto e pula quando falta chão
@@ -63,9 +74,11 @@ export class LevelBot {
     for (let waypoint = waypoints[0]; waypoint && !isOver(); waypoint = waypoints[index]) {
       const { x, y, z } = this.play.player.motor.state.position;
       if (returns !== handled) {
-        // Retoma a rota do ponto mais próximo de onde voltou.
-        const distances = waypoints.map((point) => Math.hypot(point.x - x, point.z - z));
-        index = Math.min(index, distances.indexOf(Math.min(...distances)));
+        // Retoma a rota do ponto já visitado mais próximo de onde voltou.
+        const distances = waypoints
+          .slice(0, index + 1)
+          .map((point) => Math.hypot(point.x - x, point.z - z));
+        index = distances.lastIndexOf(Math.min(...distances));
         handled = returns;
         time = 0;
       } else if (this.hasArrived(waypoint)) {
@@ -90,10 +103,11 @@ export class LevelBot {
 
   /** Avança, golpeia e recua quando vê o aviso do bote, como quem já aprendeu a luta. */
   private fight(isOver: () => boolean, radius: number): void {
+    let target: unknown = null;
     for (let time = 0; !isOver(); time += STEP) {
       const { position, grounded, velocity } = this.play.player.motor.state;
       const enemy = this.play.combat.crawlers
-        .filter((crawler) => !crawler.isDefeated)
+        .filter((crawler) => !crawler.isAway)
         .filter((crawler) => Math.abs(crawler.position.y - position.y) < 1.9)
         .map((crawler) => ({
           crawler,
@@ -104,6 +118,10 @@ export class LevelBot {
         .filter(({ distance }) => distance < radius)
         .sort((a, b) => a.distance - b.distance)[0];
       if (!enemy) return;
+      if (enemy.crawler !== target) {
+        target = enemy.crawler;
+        time = 0;
+      }
       if (time > SECONDS_PER_FIGHT) {
         throw new Error(`a luta contra ${enemy.crawler.id} (${enemy.crawler.state}) não termina`);
       }
@@ -126,7 +144,8 @@ export class LevelBot {
         move: canWalk ? move : NO_INTENT.move,
         // Solta o ataque a cada golpe; segurar também valeria.
         attack: !stomping && distance < SWING_DISTANCE,
-        jump: stomping && (grounded ? distance < STOMP_RUNUP : velocity.y > 0),
+        jump:
+          this.isSinking() || (stomping && (grounded ? distance < STOMP_RUNUP : velocity.y > 0)),
       });
     }
   }
@@ -140,6 +159,22 @@ export class LevelBot {
     const { yaw } = this.play.player.camera;
     const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
     return { x: x * cos - z * sin, y: -x * sin - z * cos };
+  }
+
+  /** Fica por este tempo, vencendo quem aparecer. */
+  survive(seconds: number, isOver: () => boolean): void {
+    const end = this.seconds + seconds;
+    const isDone = (): boolean => isOver() || this.seconds >= end;
+    while (!isDone()) {
+      this.fight(isDone, 40);
+      if (!isDone()) this.wait(0.1);
+    }
+  }
+
+  /** Afundou a ponto de precisar pular para se soltar? */
+  private isSinking(): boolean {
+    const { sunk, grounded, velocity } = this.play.player.motor.state;
+    return grounded ? sunk > SINK_ALERT : sunk > 0 && velocity.y > 0;
   }
 
   wait(seconds: number): void {
@@ -172,20 +207,37 @@ export class LevelBot {
     const heightFurther = this.heightAt(position.x + dirX * 0.9, position.z + dirZ * 0.9);
     const isEdge = heightAhead === null || heightAhead < position.y - 0.4;
     const isWall = heightFurther !== null && heightFurther > position.y + 0.4;
-    const jump = grounded ? isEdge || isWall : velocity.y > 0;
+    const jump = this.isSinking() || (grounded ? isEdge || isWall : velocity.y > 0);
     // Perto do alvo, no ar, solta o direcional para não passar do ponto.
     const push = distance < 0.3 ? 0 : 1;
+    const [wantX, wantZ] = this.isOnIce() ? this.counterSlide(dirX, dirZ, distance) : [dirX, dirZ];
     return {
       ...NO_INTENT,
-      move: { x: (dirX * cos - dirZ * sin) * push, y: (-dirX * sin - dirZ * cos) * push },
+      move: { x: (wantX * cos - wantZ * sin) * push, y: (-wantX * sin - wantZ * cos) * push },
       jump,
       sprint,
     };
   }
 
+  private isOnIce(): boolean {
+    const { surface, state } = this.play.player.motor;
+    return state.grounded && surface.braking < 0.5;
+  }
+
+  /** No gelo, empurra contra o que falta corrigir, e não direto para o alvo. */
+  private counterSlide(dirX: number, dirZ: number, distance: number): readonly [number, number] {
+    const { velocity } = this.play.player.motor.state;
+    const speed = Math.min(ICE_SPEED, 1 + distance * 1.5);
+    const [x, z] = [dirX * speed - velocity.x, dirZ * speed - velocity.z];
+    const length = Math.max(1, Math.hypot(x, z));
+    return [x / length, z / length];
+  }
+
   private heightAt(x: number, z: number): number | null {
+    // Um piso mais alto que a cabeça é teto, e não degrau.
+    const ceiling = this.play.player.motor.state.position.y + HEAD_ROOM;
     const heights = this.surfaces()
-      .filter((surface) => covers(surface, x, z))
+      .filter((surface) => surface.y < ceiling && covers(surface, x, z))
       .map(({ y }) => y);
     return heights.length > 0 ? Math.max(...heights) : null;
   }
@@ -196,7 +248,10 @@ export class LevelBot {
         ? [platformSurface(platform, platformPosition(platform.path, this.seconds))]
         : [],
     );
-    return [...this.firm, ...moving];
+    const collapsing = this.play.world.collapsing
+      .filter(({ phase }) => phase !== 'gone')
+      .map(({ platform }) => platformSurface(platform, platform.position));
+    return [...this.firm, ...moving, ...collapsing];
   }
 
   private isPlatformNear({ id, x, y, z }: NonNullable<Waypoint['waitFor']>): boolean {

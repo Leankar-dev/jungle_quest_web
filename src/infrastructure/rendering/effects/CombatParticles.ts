@@ -11,10 +11,12 @@ import {
   ShaderMaterial,
   type Texture,
 } from 'three';
-import { type CombatCue, type GameEventBus } from '@application/events/GameEvent';
+import { type CombatCue, type GameEventBus, type WorldCue } from '@application/events/GameEvent';
+import { type Vec3 } from '@domain/shared/Vec3';
 import { type AssetRequest } from '../assets/AssetLoader';
 import { textureOf, type ThreeBundle } from '../assets/threeAssets';
 import { type StageContent } from '../scene/Stage';
+import { type WorldTheme } from '../themes/WorldTheme';
 import { type Burst, ParticlePool } from './ParticlePool';
 
 const SPARK = 'textures/particles/spark.webp';
@@ -50,39 +52,51 @@ const dust = (count: number, color: Burst['color'], size = 0.9): Burst => ({
   size: [size * 0.4, size],
 });
 
-const BURSTS: Partial<Record<CombatCue, CueBursts>> = {
+type AnyCue = CombatCue | WorldCue;
+
+const burstsOf = ({ energy, warning }: WorldTheme): Partial<Record<AnyCue, CueBursts>> => ({
   enemy_hit: { spark: sparks(14, [3, 2.2, 1]) },
-  enemy_defeated: { spark: sparks(10, [0.6, 2.4, 0.5], 3), smoke: dust(9, [0.3, 0.33, 0.26], 1.2) },
+  enemy_defeated: { spark: sparks(10, energy, 3), smoke: dust(9, [0.3, 0.33, 0.26], 1.2) },
   player_hit: { spark: sparks(10, [3, 0.5, 0.35]) },
   // Altas e espalhadas: o corpo do jogador não pode esconder o aviso.
-  crawler_warning: { spark: { ...sparks(14, [3, 1, 0.2], 3.5), lift: 3.5, size: [0.35, 0.1] } },
-  launcher_warning: { spark: sparks(5, [0.8, 2.4, 0.6], 1.5) },
+  crawler_warning: { spark: { ...sparks(14, warning.spark, 3.5), lift: 3.5, size: [0.35, 0.1] } },
+  launcher_warning: { spark: sparks(5, energy, 1.5) },
   projectile_burst: {
-    spark: sparks(8, [0.8, 2.4, 0.6], 3),
+    spark: sparks(8, energy, 3),
     smoke: dust(4, [0.3, 0.33, 0.26], 0.7),
   },
   barrel_broken: { smoke: dust(8, [0.35, 0.26, 0.17]) },
-};
+  icicle_crack: { smoke: dust(4, [0.7, 0.8, 0.9], 0.6) },
+  icicle_shatter: { spark: sparks(16, [0.7, 1.3, 1.8], 4), smoke: dust(7, [0.7, 0.8, 0.9], 1.2) },
+  platform_shake: { smoke: dust(6, [0.3, 0.25, 0.22], 1) },
+  platform_fall: { smoke: dust(10, [0.3, 0.25, 0.22], 1.8) },
+  quicksand_step: { smoke: dust(4, [0.55, 0.4, 0.26], 0.8) },
+  lava_burn: { spark: sparks(22, [3.4, 1.1, 0.25], 5), smoke: dust(6, [0.12, 0.1, 0.1], 1.4) },
+  crawler_emerge: { smoke: dust(12, [0.5, 0.42, 0.34], 1.6) },
+});
 
 /** Escuta o combate e solta partículas. O combate não sabe que elas existem. */
 export class CombatParticles implements StageContent {
   private readonly spark: ParticleCloud;
   private readonly smoke: ParticleCloud;
-  private readonly cancel: () => void;
+  private readonly cancels: readonly (() => void)[];
 
   constructor(
     scene: Object3D,
     bundle: ThreeBundle,
     camera: PerspectiveCamera,
     events: GameEventBus,
+    theme: WorldTheme,
   ) {
     this.spark = new ParticleCloud(scene, textureOf(bundle, SPARK), camera, AdditiveBlending);
     this.smoke = new ParticleCloud(scene, textureOf(bundle, SMOKE), camera, NormalBlending);
-    this.cancel = events.on('CombatCue', ({ cue, position }) => {
-      const bursts = BURSTS[cue];
+    const table = burstsOf(theme);
+    const react = ({ cue, position }: { readonly cue: AnyCue; readonly position: Vec3 }) => {
+      const bursts = table[cue];
       if (bursts?.spark) this.spark.pool.emit(bursts.spark, position);
       if (bursts?.smoke) this.smoke.pool.emit(bursts.smoke, position);
-    });
+    };
+    this.cancels = [events.on('CombatCue', react), events.on('WorldCue', react)];
   }
 
   update(deltaSeconds: number): void {
@@ -91,7 +105,7 @@ export class CombatParticles implements StageContent {
   }
 
   dispose(): void {
-    this.cancel();
+    for (const cancel of this.cancels) cancel();
     this.spark.dispose();
     this.smoke.dispose();
   }

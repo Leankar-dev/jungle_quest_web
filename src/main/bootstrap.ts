@@ -20,6 +20,7 @@ import { SystemClock } from '@infrastructure/system/SystemClock';
 import { assetUrl } from '@main/config';
 // `import type`, e não `{ type Game }`: esse ainda carregaria o módulo, e o Three.js com ele.
 import type { Game } from '@main/game/Game';
+import { createFreePlay } from '@main/freePlay';
 import { type GameServices } from '@main/game/GameServices';
 import { GameUi } from '@main/ui/GameUi';
 import { showNotice } from '@presentation/components/Notice';
@@ -43,13 +44,15 @@ function createServices(): GameServices {
     events,
     session: new GameSession(events),
     state: new GameStateMachine(events),
-    repository: new ResilientProgressRepository(
-      new IndexedDbProgressRepository(() => window.indexedDB, new SystemClock()),
-      new MemoryProgressRepository(),
-      (cause) => {
-        console.warn('Sem armazenamento; usando a memória:', cause);
-      },
-    ),
+    repository:
+      createFreePlay() ??
+      new ResilientProgressRepository(
+        new IndexedDbProgressRepository(() => window.indexedDB, new SystemClock()),
+        new MemoryProgressRepository(),
+        (cause) => {
+          console.warn('Sem armazenamento; usando a memória:', cause);
+        },
+      ),
     settings: new SettingsStore(new LocalSettingsRepository(() => window.localStorage), (cause) => {
       console.warn('As opções valem só até fechar a página:', cause);
     }),

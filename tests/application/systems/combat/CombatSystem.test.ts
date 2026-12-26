@@ -23,6 +23,7 @@ const crawler = (name: string, x: number, z: number) => ({
   kind: 'crawler' as const,
   position: vec3(x, 0, z),
   patrolRadius: 3,
+  appearsAt: null,
 });
 
 /** Piso de 20 × 20 m com física real. O jogador começa em (0, 0, 0), olhando para -Z. */
@@ -231,7 +232,7 @@ describe('Bote', () => {
   });
 
   it('sem ver o jogador atrás da ruína, desiste e volta para casa', async () => {
-    const wall = { position: vec3(0, 0, -2), size: vec3(12, 3, 0.5) };
+    const wall = { position: vec3(0, 0, -2), size: vec3(12, 3, 0.5), isRock: false };
     const { until, run, place, enemy } = await open(
       {
         enemies: [crawler('c', 0, -6)],

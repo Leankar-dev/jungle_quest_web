@@ -9,4 +9,9 @@ export const forestTheme: WorldTheme = {
   fog: { color: 0xaebf96, density: 0.013 },
   terrain: { ground: 'textures/forest/ground', rock: 'textures/forest/rock', tileMeters: 4 },
   wind: 0.05,
+  weather: [],
+  snow: 0,
+  energy: [0.8, 2.4, 0.6],
+  // Laranja destoa do verde da mata: o aviso aparece mesmo no canto da tela.
+  warning: { light: '#ff5a14', spark: [3, 1, 0.2] },
 };

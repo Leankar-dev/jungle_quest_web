@@ -1,6 +1,7 @@
 import { type PhysicsPort } from '@application/ports/PhysicsPort';
 import { type EntityId } from '@domain/shared/ids';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
+import { SINKING, type SurfaceProfile, SURFACES } from '../world/surfaceProfiles';
 import { DEFAULT_MOVEMENT, type MovementConfig } from './MovementConfig';
 import { lerpAngle, smoothingFactor } from './smoothing';
 
@@ -24,6 +25,8 @@ export interface MotorState {
   readonly airborne: boolean;
   /** Altura do degrau vencido neste passo; zero na maioria deles. */
   readonly stepped: number;
+  /** Quanto os pés afundaram na areia. A posição continua na superfície. */
+  readonly sunk: number;
 }
 
 /** 6 × (1/60) não dá exatamente 0,1 no computador; sem folga, um passo se perderia. */
@@ -36,6 +39,8 @@ const MIN_SPRINT_INPUT = 0.7;
 /** Transforma intenção em movimento. Não conhece animação, câmera nem a biblioteca de física. */
 export class PlayerMotor {
   config: MovementConfig = DEFAULT_MOVEMENT;
+  /** O chão sob os pés. Quem conhece a fase o atualiza; no ar, vale o último. */
+  surface: SurfaceProfile = SURFACES.firm;
 
   private position: Vec3;
   private vx = 0;
@@ -48,6 +53,7 @@ export class PlayerMotor {
   private rising = false;
   private sprinting = false;
   private stepped = 0;
+  private sunk = 0;
   private jumpHeld = false;
   private sinceGrounded = Infinity;
   private sinceJumpPressed = Infinity;
@@ -73,8 +79,14 @@ export class PlayerMotor {
       grounded: this.grounded,
       jumped: this.jumped,
       stepped: this.stepped,
+      sunk: this.sunk,
       airborne: !this.grounded && this.sinceGrounded > this.config.coyoteSeconds + ROUNDING_SLACK,
     };
+  }
+
+  /** Afundou demais para sair sozinho. */
+  get isSwallowed(): boolean {
+    return this.sunk >= SINKING.maxDepth;
   }
 
   update(deltaSeconds: number, command: MotorCommand): void {
@@ -95,6 +107,7 @@ export class PlayerMotor {
     if (result.hitCeiling) this.vy = Math.min(this.vy, 0);
 
     this.grounded = result.grounded && this.vy <= 0;
+    this.sink(deltaSeconds);
     if (this.grounded) {
       this.vy = 0;
       this.rising = false;
@@ -115,7 +128,8 @@ export class PlayerMotor {
     this.vx = this.vy = this.vz = 0;
     this.grounded = this.jumped = this.rising = this.sprinting = false;
     this.sinceGrounded = this.sinceJumpPressed = Infinity;
-    this.stepped = this.shoveX = this.shoveZ = 0;
+    this.stepped = this.shoveX = this.shoveZ = this.sunk = 0;
+    this.surface = SURFACES.firm;
     this.platformVelocity = vec3(0, 0, 0);
   }
 
@@ -152,7 +166,9 @@ export class PlayerMotor {
     this.jumped = remembered && nearGround;
     if (!this.jumped) return;
 
-    this.vy = Math.sqrt(2 * gravity * jumpHeight);
+    const heldBySand = (this.sunk / SINKING.maxDepth) * SINKING.jumpLoss;
+    this.vy = Math.sqrt(2 * gravity * jumpHeight * (1 - heldBySand));
+    this.sunk = Math.max(0, this.sunk - SINKING.escapePerJump);
     this.grounded = false;
     this.rising = true;
     // Gasta as duas tolerâncias: sem isto, o mesmo toque pularia de novo no ar.
@@ -166,7 +182,8 @@ export class PlayerMotor {
     if (this.grounded || !sprint) this.sprinting = sprint && input >= MIN_SPRINT_INPUT;
 
     const { runSpeed, sprintSpeed, turnRate } = this.config;
-    const topSpeed = this.sprinting ? sprintSpeed : runSpeed;
+    const grip = this.grounded ? this.surface.speedFactor : 1;
+    const topSpeed = (this.sprinting ? sprintSpeed : runSpeed) * grip;
     const [dx, dz] = [x * topSpeed - this.vx, z * topSpeed - this.vz];
     const difference = Math.hypot(dx, dz);
     const limit = this.accelerationFor(input) * deltaSeconds;
@@ -182,7 +199,10 @@ export class PlayerMotor {
 
   private accelerationFor(input: number): number {
     const { groundAcceleration, groundBraking, airAcceleration, airBraking } = this.config;
-    if (this.grounded) return input > 0 ? groundAcceleration : groundBraking;
+    if (this.grounded) {
+      const { acceleration, braking } = this.surface;
+      return input > 0 ? groundAcceleration * acceleration : groundBraking * braking;
+    }
     return input > 0 ? airAcceleration : airBraking;
   }
 
@@ -210,6 +230,14 @@ export class PlayerMotor {
       this.vy = Math.max(-maxFallSpeed, before - gravity * fallGravityScale * remaining);
     }
     return distance + ((before + this.vy) / 2) * remaining;
+  }
+
+  /** Parado na areia, afunda; no ar ou em chão firme, o corpo se solta aos poucos. */
+  private sink(deltaSeconds: number): void {
+    const { airRelease, firmRelease, maxDepth } = SINKING;
+    const { sinkSpeed } = this.surface;
+    const rate = !this.grounded ? -airRelease : sinkSpeed > 0 ? sinkSpeed : -firmRelease;
+    this.sunk = Math.min(maxDepth, Math.max(0, this.sunk + rate * deltaSeconds));
   }
 
   /** Tira só a parte da velocidade que empurra a parede: o resto desliza ao longo dela. */

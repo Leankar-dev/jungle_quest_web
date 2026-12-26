@@ -82,9 +82,61 @@ describe('Regras de sentido', () => {
       position: vec3(20, 0, 0),
       size: vec3(4, 1, 4),
       path: { from: vec3(20, 0, 0), to: vec3(25, 0, 0), periodSeconds: 6 },
+      collapses: false,
     };
     const checkpoints = [{ id: entityId('c'), position: vec3(20, 0, 0), turnDegrees: 0 }];
     expect(paths(level({ platforms: [raft], checkpoints }))).toEqual(['checkpoints[0].position']);
+  });
+
+  it('laje que desaba também não é chão firme', () => {
+    const slab: Platform = {
+      id: entityId('slab'),
+      model: 'platform_small',
+      position: vec3(0, 0, -20),
+      size: vec3(2, 0.55, 2),
+      path: null,
+      collapses: true,
+    };
+    const exit = { ...portal, position: vec3(0, 0, -20) };
+    expect(paths(level({ platforms: [slab], exit }))).toEqual(['exit.position']);
+  });
+
+  it('um chão não passa por cima de outro piso: o penhasco dele o atravessaria', () => {
+    const { terrain } = level();
+    const roof = { id: entityId('roof'), position: vec3(8, 9, 8), width: 6, depth: 6 };
+    const layout = level({ terrain: { ...terrain, grounds: [...terrain.grounds, roof] } });
+    expect(paths(layout)).toEqual(['terrain.grounds[1]']);
+  });
+
+  it('a zona cabe em um só chão, e ninguém nasce em areia movediça nem em lava', () => {
+    const { terrain } = level();
+    const withZone = (surface: 'ice' | 'lava' | 'quicksand', x: number, y = 0) =>
+      level({
+        terrain: {
+          ...terrain,
+          zones: [{ id: entityId('zone'), surface, position: vec3(x, y, -6), width: 3, depth: 3 }],
+        },
+      });
+    expect(paths(withZone('ice', 0))).toEqual([]);
+    expect(paths(withZone('lava', 4))).toEqual([]);
+    expect(paths(withZone('quicksand', 0))).toEqual(['exit.position']);
+    expect(paths(withZone('lava', 0))).toEqual(['exit.position']);
+    expect(paths(withZone('ice', 60))).toEqual(['terrain.zones[0]']);
+    expect(paths(withZone('ice', 0, 1))).toEqual(['terrain.zones[0]']);
+  });
+
+  it('a lava começa entre o vale e o piso mais baixo, e só sobe', () => {
+    const lava = (at: number, to?: number) =>
+      paths(
+        level({
+          lava: { level: at, rise: to === undefined ? null : { to, speed: 1, delaySeconds: 0 } },
+        }),
+      );
+    expect(lava(-3)).toEqual([]);
+    expect(lava(-3, 5)).toEqual([]);
+    expect(lava(0)).toEqual(['lava.level']);
+    expect(lava(-900)).toEqual(['lava.level']);
+    expect(lava(-3, -4)).toEqual(['lava.rise.to']);
   });
 
   it('acusa elementos fora dos limites e vale alto demais', () => {
@@ -104,6 +156,7 @@ describe('Alcance dos pulos', () => {
     position: vec3(x, y, z),
     size: vec3(4, 1, 4),
     path: null,
+    collapses: false,
   });
   // O chão de teste termina em z = -10; a plataforma tem 2 m para cada lado.
   const gap = (meters: number, y = 0) => box('p', 0, y, -12 - meters);
@@ -142,6 +195,7 @@ describe('Alcance dos pulos', () => {
     const raft = {
       ...box('raft', 0, 0, -14),
       path: { from: vec3(0, 0, -14), to: vec3(0, 0, -22), periodSeconds: 6 },
+      collapses: false,
     };
     expect(check([far]).issues).toHaveLength(1);
     expect(check([far, raft]).issues).toEqual([]);

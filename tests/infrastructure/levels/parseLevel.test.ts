@@ -102,6 +102,47 @@ describe('Formato da fase', () => {
     ).toEqual(['enemies[0].position', 'breakables[0].position']);
   });
 
+  it('lê zonas, vento, lava, ondas, tempestade e lajes que desabam', () => {
+    const base = validLevel();
+    const level = parseLevel({
+      ...base,
+      terrain: {
+        ...(base.terrain as Json),
+        walls: [{ position: [0, 5, 0], size: [2, 2, 2], rock: true }],
+        zones: [{ id: 'ice', surface: 'ice', position: [5, 0, 5], size: [4, 3] }],
+      },
+      platforms: [{ id: 'a', model: 'platform_small', position: [0, 0.8, -12], collapses: true }],
+      enemies: [{ id: 'e', kind: 'crawler', position: [2, 0, 2], appearsAt: 12 }],
+      hazards: [{ id: 'i', kind: 'icicle', position: [0, 6, 0] }],
+      wind: { turn: 90, speed: 2, calm: 6, gust: 2 },
+      lava: { level: -6, rise: { to: 4, speed: 0.3, delay: 5 } },
+      storm: true,
+    });
+    if (!level.ok) throw new Error(JSON.stringify(level.error));
+    const { terrain, platforms, enemies, hazards, wind, lava, storm } = level.value;
+    expect(terrain.walls[0]?.isRock).toBe(true);
+    expect(terrain.zones[0]).toMatchObject({ surface: 'ice', width: 4, depth: 3 });
+    expect(platforms[0]?.collapses).toBe(true);
+    expect(enemies[0]?.appearsAt).toBe(12);
+    expect(hazards[0]?.kind).toBe('icicle');
+    expect(wind).toEqual({ turnDegrees: 90, speed: 2, calmSeconds: 6, gustSeconds: 2 });
+    expect(lava).toEqual({ level: -6, rise: { to: 4, speed: 0.3, delaySeconds: 5 } });
+    expect(storm).toBe(true);
+  });
+
+  it('só a laje pequena e parada pode desabar; vento forte demais e bandeira torta são erro', () => {
+    const slab = { id: 'a', model: 'platform', position: [0, 0.8, -13], collapses: true };
+    expect(issuesOf(validLevel({ platforms: [slab] }))[0]).toContain('platforms[0].collapses');
+    const move = { to: [4, 0.8, -13], seconds: 5 };
+    const moving = { ...slab, model: 'platform_small', move };
+    expect(issuesOf(validLevel({ platforms: [moving] }))[0]).toContain('platforms[0].collapses');
+    expect(issuesOf(validLevel({ wind: { speed: 9, calm: 6, gust: 2 } }))[0]).toContain(
+      'wind.speed',
+    );
+    expect(issuesOf(validLevel({ storm: 'sim' }))[0]).toContain('storm: esperava true ou false');
+    expect(issuesOf(validLevel({ lava: { level: -6 } }))).toEqual([]);
+  });
+
   it('indica o número exato que está errado', () => {
     const platforms = [
       { id: 'a', model: 'platform', position: [0, 0, 0] },
@@ -230,11 +271,13 @@ describe('JsonLevelRepository', () => {
     ]);
   });
 
-  it('o jogo traz as três fases da floresta', () => {
-    expect(new JsonLevelRepository(vi.fn()).available).toEqual([
-      'forest-1',
-      'forest-2',
-      'forest-3',
-    ]);
+  it('o jogo traz três fases em cada um dos quatro mundos, todas válidas', async () => {
+    const levels = new JsonLevelRepository(vi.fn());
+    expect([...levels.available].sort()).toEqual(
+      ['desert', 'forest', 'ice', 'volcano'].flatMap((world) =>
+        ['1', '2', '3'].map((slot) => `${world}-${slot}`),
+      ),
+    );
+    for (const id of levels.available) expect((await levels.get(id)).ok, id).toBe(true);
   });
 });

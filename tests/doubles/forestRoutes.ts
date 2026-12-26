@@ -1,7 +1,6 @@
-import { type Waypoint } from './LevelBot';
+import { at, type Waypoint } from './LevelBot';
 
 /** Caminhos de quem já conhece as fases, para o LevelBot. */
-const at = (x: number, z: number, more: Partial<Waypoint> = {}): Waypoint => ({ x, z, ...more });
 
 export const FOREST_1: readonly Waypoint[] = [
   at(0, -11),

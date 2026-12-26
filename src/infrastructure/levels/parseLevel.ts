@@ -1,10 +1,12 @@
 import { checkLevel } from '@application/levels/checkLevel';
 import {
   type Hazard,
+  type LavaSettings,
   type LevelIssue,
   type LevelLayout,
   type Platform,
   type PlatformModel,
+  type WindSettings,
 } from '@application/levels/LevelLayout';
 import { type Objective } from '@domain/level/Objective';
 import { entityId, LEVEL_IDS, type LevelId, WORLD_IDS } from '@domain/shared/ids';
@@ -54,6 +56,9 @@ function readLevel(root: JsonReader): LevelLayout {
     'breakables',
     'checkpoints',
     'exit',
+    'wind',
+    'lava',
+    'storm',
   ]);
   const version = field('schemaVersion');
   if (version.integer(1) !== SCHEMA_VERSION) {
@@ -66,9 +71,13 @@ function readLevel(root: JsonReader): LevelLayout {
   const start = field('start').object(['position', 'turn']);
   const bounds = field('bounds').object(['min', 'max']);
   const decoration = field('decoration').object(['props', 'scatter']);
-  const terrain = field('terrain').object(['valley', 'hills', 'seed', 'grounds', 'walls']);
+  const terrain = field('terrain').object(['valley', 'hills', 'seed', 'grounds', 'walls', 'zones']);
   const exit = field('exit');
   const breakables = field('breakables');
+  const zones = terrain('zones');
+  const wind = field('wind');
+  const lava = field('lava');
+  const storm = field('storm');
 
   return {
     id,
@@ -88,9 +97,26 @@ function readLevel(root: JsonReader): LevelLayout {
         return { id: readId(ground('id')), position: readVec3(ground('position')), width, depth };
       }),
       walls: terrain('walls').list((item) => {
-        const wall = item.object(['position', 'size']);
-        return { position: readVec3(wall('position')), size: readSize(wall('size')) };
+        const wall = item.object(['position', 'size', 'rock']);
+        return {
+          position: readVec3(wall('position')),
+          size: readSize(wall('size')),
+          isRock: readFlag(wall('rock')),
+        };
       }),
+      zones: zones.isMissing
+        ? []
+        : zones.list((item) => {
+            const zone = item.object(['id', 'surface', 'position', 'size']);
+            const [width = 0, depth = 0] = zone('size').numbers(['largura', 'profundidade'], 1);
+            return {
+              id: readId(zone('id')),
+              surface: zone('surface').oneOf(['ice', 'quicksand', 'lava']),
+              position: readVec3(zone('position')),
+              width,
+              depth,
+            };
+          }),
     },
     platforms: field('platforms').list(readPlatform),
     decoration: {
@@ -133,13 +159,15 @@ function readLevel(root: JsonReader): LevelLayout {
       };
     }),
     enemies: field('enemies').list((item) => {
-      const enemy = item.object(['id', 'kind', 'position', 'patrol']);
+      const enemy = item.object(['id', 'kind', 'position', 'patrol', 'appearsAt']);
       const patrol = enemy('patrol');
+      const appearsAt = enemy('appearsAt');
       return {
         id: readId(enemy('id')),
         kind: enemy('kind').oneOf(['crawler']),
         position: readVec3(enemy('position')),
         patrolRadius: patrol.isMissing ? DEFAULT_PATROL_RADIUS : patrol.number(0, 20),
+        appearsAt: appearsAt.isMissing ? null : appearsAt.number(0),
       };
     }),
     hazards: field('hazards').list(readHazard),
@@ -163,11 +191,14 @@ function readLevel(root: JsonReader): LevelLayout {
       };
     }),
     exit: exit.isNull ? null : readExit(exit),
+    wind: wind.isMissing ? null : readWind(wind),
+    lava: lava.isMissing ? null : readLava(lava),
+    storm: readFlag(storm),
   };
 }
 
 function readPlatform(item: JsonReader): Platform {
-  const platform = item.object(['id', 'model', 'position', 'size', 'move']);
+  const platform = item.object(['id', 'model', 'position', 'size', 'move', 'collapses']);
   const model = platform('model').oneOf(['platform', 'platform_small', 'block']);
   const size = platform('size');
   if (model !== 'block' && !size.isMissing) size.fail(`a peça ${model} tem tamanho fixo`);
@@ -175,6 +206,11 @@ function readPlatform(item: JsonReader): Platform {
   const position = readVec3(platform('position'));
   const move = platform('move');
   if (model === 'block' && !move.isMissing) move.fail('um bloco não se move; use platform');
+  const collapses = readFlag(platform('collapses'));
+  if (collapses && (model !== 'platform_small' || !move.isMissing)) {
+    // Correndo, atravessar os 4 m da grande leva mais que os 0,8 s até ela cair.
+    platform('collapses').fail('só vale para platform_small parada');
+  }
   const path = move.isMissing ? null : { from: position, ...readMove(move) };
   return {
     id: readId(platform('id')),
@@ -182,12 +218,13 @@ function readPlatform(item: JsonReader): Platform {
     position,
     size: model === 'block' ? readSize(size) : KIT_SIZES[model],
     path,
+    collapses,
   };
 }
 
 function readHazard(item: JsonReader): Hazard {
   const hazard = item.object(['id', 'kind', 'position', 'turn', 'interval']);
-  const kind = hazard('kind').oneOf(['spikes', 'launcher']);
+  const kind = hazard('kind').oneOf(['spikes', 'launcher', 'icicle']);
   const base = { id: readId(hazard('id')), position: readVec3(hazard('position')) };
   const [turn, interval] = [hazard('turn'), hazard('interval')];
   if (kind === 'launcher') {
@@ -196,6 +233,32 @@ function readHazard(item: JsonReader): Hazard {
   }
   for (const extra of [turn, interval]) if (!extra.isMissing) extra.fail('só vale para launcher');
   return { ...base, kind };
+}
+
+function readWind(reader: JsonReader): WindSettings {
+  const wind = reader.object(['turn', 'speed', 'calm', 'gust']);
+  return {
+    turnDegrees: readTurn(wind('turn')),
+    // Mais que isto venceria quem corre contra o vento.
+    speed: wind('speed').number(0.5, 4),
+    calmSeconds: wind('calm').number(2),
+    gustSeconds: wind('gust').number(1),
+  };
+}
+
+function readLava(reader: JsonReader): LavaSettings {
+  const lava = reader.object(['level', 'rise']);
+  const rise = lava('rise');
+  if (rise.isMissing) return { level: lava('level').number(), rise: null };
+  const field = rise.object(['to', 'speed', 'delay']);
+  return {
+    level: lava('level').number(),
+    rise: {
+      to: field('to').number(),
+      speed: field('speed').number(0.05, 2),
+      delaySeconds: field('delay').number(0),
+    },
+  };
 }
 
 function readMove(reader: JsonReader) {
@@ -253,6 +316,8 @@ function readSize(reader: JsonReader): Vec3 {
 
 /** Graus em torno do eixo vertical. Ausente vale zero. */
 const readTurn = (reader: JsonReader): number => (reader.isMissing ? 0 : reader.number(-360, 360));
+
+const readFlag = (reader: JsonReader): boolean => !reader.isMissing && reader.boolean();
 
 const readId = (reader: JsonReader) => entityId(reader.text());
 

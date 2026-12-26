@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 1,
+  "id": "volcano-2",
+  "world": "volcano",
+  "name": "Forja Antiga",
+  "objective": {
+    "type": "collect_keys",
+    "required": 5
+  },
+  "targetSeconds": 200,
+  "start": {
+    "position": [0, 0, -1]
+  },
+  "bounds": {
+    "min": [-46, -7, -50],
+    "max": [48, 25, 12]
+  },
+  "lava": {
+    "level": -3
+  },
+  "terrain": {
+    "valley": -9,
+    "hills": 16,
+    "seed": 12,
+    "grounds": [
+      {
+        "id": "forge",
+        "position": [0, 0, -14],
+        "size": [28, 30]
+      },
+      {
+        "id": "west-isle",
+        "position": [-32, 1.4, -11],
+        "size": [10, 12]
+      },
+      {
+        "id": "hall",
+        "position": [28, 0, -10],
+        "size": [24, 12]
+      },
+      {
+        "id": "east-isle",
+        "position": [28, 1, -29],
+        "size": [12, 10]
+      }
+    ],
+    "walls": [
+      {
+        "position": [-6, 0, -6],
+        "size": [1.4, 4.8, 1.4]
+      },
+      {
+        "position": [6, 0, -6],
+        "size": [1.4, 4.8, 1.4]
+      },
+      {
+        "position": [-6, 0, -16],
+        "size": [1.4, 4.8, 1.4]
+      },
+      {
+        "position": [6, 0, -16],
+        "size": [1.4, 4.8, 1.4]
+      },
+      {
+        "position": [0, 0, -28],
+        "size": [8, 5, 1.2]
+      },
+      {
+        "position": [17.4, 0, -15.4],
+        "size": [1.6, 3.6, 1]
+      },
+      {
+        "position": [17.4, 0, -4.6],
+        "size": [1.6, 3.6, 1]
+      }
+    ],
+    "zones": [
+      {
+        "id": "furnace",
+        "surface": "lava",
+        "position": [0, 0, -11],
+        "size": [6, 6]
+      },
+      {
+        "id": "hall-1",
+        "surface": "lava",
+        "position": [23, 0, -13],
+        "size": [3, 6]
+      },
+      {
+        "id": "hall-2",
+        "surface": "lava",
+        "position": [30, 0, -7],
+        "size": [3, 6]
+      },
+      {
+        "id": "hall-3",
+        "surface": "lava",
+        "position": [36, 0, -13],
+        "size": [2.4, 6]
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "id": "dais-1",
+      "model": "block",
+      "position": [0, 0.3, -22.4],
+      "size": [9, 1, 7]
+    },
+    {
+      "id": "dais-2",
+      "model": "block",
+      "position": [0, 0.6, -23],
+      "size": [7, 1, 5]
+    },
+    {
+      "id": "west-1",
+      "model": "platform_small",
+      "position": [-17, 0.4, -10],
+      "collapses": true
+    },
+    {
+      "id": "west-2",
+      "model": "platform_small",
+      "position": [-21, 0.8, -12],
+      "collapses": true
+    },
+    {
+      "id": "west-3",
+      "model": "platform_small",
+      "position": [-25, 1.2, -10],
+      "collapses": true
+    },
+    {
+      "id": "lift",
+      "model": "platform_small",
+      "position": [-9, 0, -32],
+      "move": {
+        "to": [-9, 4, -32],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "tower-1",
+      "model": "block",
+      "position": [-9, 4.2, -38],
+      "size": [6, 14, 6]
+    },
+    {
+      "id": "bridge-1",
+      "model": "platform_small",
+      "position": [-3.6, 4.4, -38],
+      "collapses": true
+    },
+    {
+      "id": "bridge-2",
+      "model": "platform_small",
+      "position": [0, 4.5, -38],
+      "collapses": true
+    },
+    {
+      "id": "tower-2",
+      "model": "block",
+      "position": [5, 4.6, -38],
+      "size": [6, 14, 6]
+    },
+    {
+      "id": "down-1",
+      "model": "platform",
+      "position": [10.6, 2.6, -36]
+    },
+    {
+      "id": "down-2",
+      "model": "platform",
+      "position": [14.8, 1.2, -32.6]
+    },
+    {
+      "id": "crossing-1",
+      "model": "platform_small",
+      "position": [28, 0.4, -18.4],
+      "collapses": true
+    },
+    {
+      "id": "crossing-2",
+      "model": "platform_small",
+      "position": [28, 0.7, -21.8],
+      "collapses": true
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "statue",
+        "position": [-5.4, 0, -20.6],
+        "turn": 20,
+        "scale": 2.2
+      },
+      {
+        "model": "statue",
+        "position": [5.4, 0, -20.6],
+        "turn": -20,
+        "scale": 2.2
+      },
+      {
+        "model": "brazier",
+        "position": [-10.6, 0, -2],
+        "turn": 0,
+        "scale": 1.2
+      },
+      {
+        "model": "brazier",
+        "position": [10.6, 0, -27],
+        "turn": 0,
+        "scale": 1.2
+      },
+      {
+        "model": "statue",
+        "position": [-35, 1.4, -6.6],
+        "turn": 100,
+        "scale": 1.7
+      },
+      {
+        "model": "brazier",
+        "position": [37.6, 0, -14.8],
+        "turn": 0,
+        "scale": 1
+      },
+      {
+        "model": "statue",
+        "position": [33, 1, -33],
+        "turn": -30,
+        "scale": 1.6
+      },
+      {
+        "model": "red_rock",
+        "position": [-12, 0, -12],
+        "turn": 0,
+        "scale": 6
+      },
+      {
+        "model": "rock_face",
+        "position": [-20, -4, -30],
+        "turn": 0,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [-42, -4, -24],
+        "turn": 97,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [20, -4, -44],
+        "turn": 194,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [44, -4, -28],
+        "turn": 291,
+        "scale": 2.6
+      },
+      {
+        "model": "rock_face",
+        "position": [-24, -4, 6],
+        "turn": 28,
+        "scale": 2
+      },
+      {
+        "model": "rock_face",
+        "position": [24, -4, 8],
+        "turn": 125,
+        "scale": 2.2
+      },
+      {
+        "model": "rock_face",
+        "position": [46, -4, -2],
+        "turn": 222,
+        "scale": 2
+      }
+    ],
+    "scatter": [
+      {
+        "model": "red_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -14.0],
+          "size": [28, 30]
+        },
+        "density": 2.6,
+        "seed": 11,
+        "scale": [3, 6],
+        "clump": 2
+      },
+      {
+        "model": "red_rock",
+        "on": "ground",
+        "area": {
+          "center": [28.0, -10.0],
+          "size": [24, 12]
+        },
+        "density": 1.56,
+        "seed": 28,
+        "scale": [3, 6],
+        "clump": 2
+      },
+      {
+        "model": "red_rock",
+        "on": "ground",
+        "area": {
+          "center": [-32.0, -11.0],
+          "size": [10, 12]
+        },
+        "density": 2.6,
+        "seed": 45,
+        "scale": [3, 6],
+        "clump": 2
+      },
+      {
+        "model": "red_rock",
+        "on": "valley",
+        "area": {
+          "center": [0.0, -20.0],
+          "size": [120, 100]
+        },
+        "density": 0.25,
+        "seed": 62,
+        "scale": [20, 40],
+        "clump": 0
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "key-1",
+      "kind": "key",
+      "position": [-35.4, 2.5, -12.6]
+    },
+    {
+      "id": "key-2",
+      "kind": "key",
+      "position": [37.6, 1.1, -6]
+    },
+    {
+      "id": "key-3",
+      "kind": "key",
+      "position": [-9, 5.3, -39]
+    },
+    {
+      "id": "key-4",
+      "kind": "key",
+      "position": [5, 5.7, -38.6]
+    },
+    {
+      "id": "key-5",
+      "kind": "key",
+      "position": [30.6, 2.1, -32]
+    },
+    {
+      "id": "heart-1",
+      "kind": "heart",
+      "position": [12.4, 1, -2]
+    },
+    {
+      "id": "heart-2",
+      "kind": "heart",
+      "position": [23.4, 2, -32.4]
+    },
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [0, 1, -5]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [-4.6, 1, -11]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [4.6, 1, -11]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [0, 1, -16.6]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [-17, 1.5, -10]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [-21, 1.9, -12]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [-25, 2.3, -10]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [-30, 2.4, -14]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [-9, 1.2, -32]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [-9, 2.6, -32]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [-11, 5.2, -36.6]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [-3.6, 5.5, -38]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [7, 5.6, -36.6]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [10.6, 3.7, -36]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [14.8, 2.3, -32.6]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [19.6, 1, -7]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [27, 1, -13]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [32.4, 1, -13]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [28, 1.5, -18.4]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [28, 2, -25.6]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "crawler-1",
+      "kind": "crawler",
+      "position": [-31, 1.4, -14],
+      "patrol": 2
+    },
+    {
+      "id": "crawler-2",
+      "kind": "crawler",
+      "position": [9, 0, -20]
+    },
+    {
+      "id": "crawler-3",
+      "kind": "crawler",
+      "position": [-9.6, 0, -20]
+    },
+    {
+      "id": "crawler-4",
+      "kind": "crawler",
+      "position": [31.6, 1, -28],
+      "patrol": 2
+    },
+    {
+      "id": "crawler-5",
+      "kind": "crawler",
+      "position": [27, 0, -12.4],
+      "patrol": 1
+    }
+  ],
+  "hazards": [
+    {
+      "id": "launcher-1",
+      "kind": "launcher",
+      "position": [39, 0, -10],
+      "turn": -90,
+      "interval": 3.2
+    },
+    {
+      "id": "spikes-1",
+      "kind": "spikes",
+      "position": [-33.6, 1.4, -8.4]
+    },
+    {
+      "id": "spikes-2",
+      "kind": "spikes",
+      "position": [26, 1, -27]
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "checkpoint-1",
+      "position": [-11, 0, -26],
+      "turn": 90
+    },
+    {
+      "id": "checkpoint-2",
+      "position": [12, 0, -13],
+      "turn": 0
+    },
+    {
+      "id": "checkpoint-3",
+      "position": [24.4, 1, -25.2],
+      "turn": 90
+    }
+  ],
+  "exit": {
+    "kind": "portal",
+    "position": [0, 0.6, -23.4],
+    "turn": 0
+  }
+}

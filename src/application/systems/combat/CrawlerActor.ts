@@ -4,7 +4,7 @@ import { Crawler, type CrawlerEvent, type CrawlerHitSource } from '@domain/comba
 import { type EntityId } from '@domain/shared/ids';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
 import { between } from '../player/CameraRig';
-import { lerpAngle } from '../player/smoothing';
+import { lerp, lerpAngle } from '../player/smoothing';
 import { CRAWLER, toRadians } from './combatConfig';
 import { CrawlerBrain, type CrawlerState } from './CrawlerBrain';
 import { CrawlerMover } from './CrawlerMover';
@@ -17,12 +17,15 @@ export interface CrawlerFrame {
   readonly speed: number;
   readonly state: CrawlerState;
   readonly secondsInState: number;
+  /** 0: ainda sob o chão; 1: todo para fora. */
+  readonly emerged: number;
 }
 
 export interface CrawlerSpawn {
   readonly id: EntityId;
   readonly position: Vec3;
   readonly patrolRadius: number;
+  readonly appearsAt: number | null;
 }
 
 const ARRIVED = 0.3;
@@ -31,6 +34,7 @@ const CHASE_STOP = 1;
 const MIN_REST = 0.6;
 const REST_VARIATION = 1.6;
 const MAX_ATTACK_HEIGHT = 1;
+const EMERGE_SECONDS = 0.6;
 
 /** Um rastejante: a vida é do domínio, a decisão é do cérebro, e aqui a decisão vira movimento. */
 export class CrawlerActor {
@@ -43,6 +47,7 @@ export class CrawlerActor {
   private lastSeen: Vec3;
   /** Foi longe demais: volta para casa sem se distrair. */
   private returning = false;
+  private emerged: number;
   private pushX = 0;
   private pushZ = 0;
   private previous: CrawlerFrame;
@@ -54,6 +59,7 @@ export class CrawlerActor {
     private readonly spawn: CrawlerSpawn,
   ) {
     this.crawler = Crawler.spawn(spawn.id);
+    this.emerged = spawn.appearsAt === null ? 1 : 0;
     this.home = this.patrolPoint = this.lastSeen = spawn.position;
     this.mover = new CrawlerMover(physics, spawn.position, random.next() * Math.PI * 2);
     // Tempo inicial sorteado: juntos, eles não andam como um pelotão.
@@ -67,6 +73,11 @@ export class CrawlerActor {
 
   get isDefeated(): boolean {
     return this.crawler.isDefeated;
+  }
+
+  /** Ainda não saiu do chão ou já foi vencido: não ataca nem pode ser atingido. */
+  get isAway(): boolean {
+    return this.isDefeated || this.emerged < 1;
   }
 
   get state(): CrawlerState {
@@ -84,6 +95,23 @@ export class CrawlerActor {
   /** O bote fere só neste intervalo curto. */
   get isStriking(): boolean {
     return this.state === 'lunge' && this.brain.secondsInState >= CRAWLER.strikeSeconds - 1e-9;
+  }
+
+  /** Sai do chão. Devolve se foi neste passo que começou. */
+  emerge(deltaSeconds: number): boolean {
+    const isStart = this.emerged === 0;
+    this.previous = this.current;
+    this.emerged = Math.min(1, this.emerged + deltaSeconds / EMERGE_SECONDS);
+    this.current = this.capture();
+    return isStart;
+  }
+
+  get hasEmerged(): boolean {
+    return this.emerged >= 1;
+  }
+
+  get appearsAt(): number | null {
+    return this.spawn.appearsAt;
   }
 
   /** `player` nulo: caiu ou já venceu, e não há mais quem perseguir. */
@@ -132,17 +160,21 @@ export class CrawlerActor {
       ...current,
       position: between(previous.position, current.position, alpha),
       facing: lerpAngle(previous.facing, current.facing, alpha),
+      emerged: lerp(previous.emerged, current.emerged, alpha),
     };
   }
 
   private think(deltaSeconds: number, target: Vec3 | null): void {
     const { position, facing } = this;
     const player = this.isDefeated ? null : target;
-    const strayed = this.distanceHome() > this.spawn.patrolRadius + CRAWLER.chaseMargin;
+    // Quem veio em uma onda caça pela fase toda.
+    const isHunter = this.spawn.appearsAt !== null;
+    const strayed =
+      !isHunter && this.distanceHome() > this.spawn.patrolRadius + CRAWLER.chaseMargin;
     if (strayed) this.returning = true;
     if (this.distanceHome() <= this.spawn.patrolRadius) this.returning = false;
 
-    const sees = player !== null && canSee(this.physics, position, facing, player);
+    const sees = player !== null && (isHunter || canSee(this.physics, position, facing, player));
     if (sees) this.lastSeen = player;
     this.brain.update(deltaSeconds, {
       seesPlayer: sees,
@@ -239,6 +271,6 @@ export class CrawlerActor {
   private capture(): CrawlerFrame {
     const { position, facing, speed } = this.mover;
     const { state, secondsInState } = this.brain;
-    return { position, facing, speed, state, secondsInState };
+    return { position, facing, speed, state, secondsInState, emerged: this.emerged };
   }
 }

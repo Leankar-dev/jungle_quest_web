@@ -193,6 +193,15 @@ export class RapierPhysics implements PhysicsPort {
     known(this.platforms, id).next = position;
   }
 
+  setPlatformSolid(id: EntityId, isSolid: boolean): void {
+    const platform = known(this.platforms, id);
+    platform.collider.setEnabled(isSolid);
+    if (isSolid) return;
+    for (const character of this.characters.values()) {
+      if (character.platform === platform) character.platform = null;
+    }
+  }
+
   moveCharacter(id: EntityId, displacement: Vec3): CharacterMovement {
     const character = known(this.characters, id);
     const carried = this.carry(character);
@@ -389,7 +398,7 @@ export class RapierPhysics implements PhysicsPort {
   /** Uma plataforma que avança de lado empurra o jogador em vez de atravessá-lo. */
   private pushOutOfPlatforms(character: Character): void {
     for (const platform of this.platforms.values()) {
-      if (platform === character.platform) continue;
+      if (platform === character.platform || !platform.collider.isEnabled()) continue;
       const contact = character.collider.contactCollider(platform.collider, 0);
       if (!contact || contact.distance >= 0) continue;
       const depth = contact.distance;

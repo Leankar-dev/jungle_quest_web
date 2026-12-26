@@ -42,6 +42,17 @@ describe('Decoração espalhada', () => {
     }
   });
 
+  it('não planta sobre lava, gelo ou areia movediça: pareceria um apoio', () => {
+    const layout = layoutWith({ clump: 0 });
+    const id = entityId('pool');
+    const zone = { id, surface: 'lava', position: vec3(-4, 0, -4), width: 6, depth: 6 } as const;
+    const plants = placeDecoration({ ...layout, terrain: { ...layout.terrain, zones: [zone] } });
+    expect(plants.length).toBeGreaterThan(20);
+    for (const { x, z } of plants) {
+      expect(Math.max(Math.abs(x + 4), Math.abs(z + 4))).toBeGreaterThan(3);
+    }
+  });
+
   it('no vale, não atravessa os blocos de chão', () => {
     for (const { x, y, z } of placeDecoration(layoutWith({ on: 'valley', clump: 0 }))) {
       expect(Math.max(Math.abs(x), Math.abs(z))).toBeGreaterThan(10);

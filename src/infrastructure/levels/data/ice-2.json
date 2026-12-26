@@ -1,0 +1,620 @@
+{
+  "schemaVersion": 1,
+  "id": "ice-2",
+  "world": "ice",
+  "name": "Caverna de Cristal",
+  "objective": {
+    "type": "collect_keys",
+    "required": 4
+  },
+  "targetSeconds": 180,
+  "start": {
+    "position": [0, 0, -1]
+  },
+  "bounds": {
+    "min": [-46, -7, -70],
+    "max": [44, 25, 12]
+  },
+  "terrain": {
+    "valley": -10,
+    "hills": 17,
+    "seed": 11,
+    "grounds": [
+      {
+        "id": "hall",
+        "position": [0, 0, -12],
+        "size": [26, 28]
+      },
+      {
+        "id": "gallery",
+        "position": [0, 0, -44],
+        "size": [16, 32]
+      },
+      {
+        "id": "vault",
+        "position": [-28, 1, -12],
+        "size": [22, 18]
+      },
+      {
+        "id": "ledge",
+        "position": [29, 2.6, -14],
+        "size": [12, 10]
+      },
+      {
+        "id": "grotto",
+        "position": [29, 4, -38],
+        "size": [12, 12]
+      }
+    ],
+    "walls": [
+      {
+        "position": [0, 6.4, -45],
+        "size": [21, 3, 31],
+        "rock": true
+      },
+      {
+        "position": [-9.2, -3, -45],
+        "size": [2.6, 9.6, 31],
+        "rock": true
+      },
+      {
+        "position": [9.2, -3, -45],
+        "size": [2.6, 9.6, 31],
+        "rock": true
+      },
+      {
+        "position": [0, -3, -61.4],
+        "size": [21, 9.6, 2.6],
+        "rock": true
+      },
+      {
+        "position": [-28, 7.4, -12],
+        "size": [25, 3, 23],
+        "rock": true
+      },
+      {
+        "position": [-28, -2, -22.2],
+        "size": [24, 9.6, 2.6],
+        "rock": true
+      },
+      {
+        "position": [-28, -2, -1.8],
+        "size": [24, 9.6, 2.6],
+        "rock": true
+      },
+      {
+        "position": [-40.2, -2, -12],
+        "size": [2.6, 9.6, 23],
+        "rock": true
+      },
+      {
+        "position": [29, 10.2, -39],
+        "size": [16, 3, 14],
+        "rock": true
+      },
+      {
+        "position": [21.8, 1, -39],
+        "size": [2.6, 9.4, 14],
+        "rock": true
+      },
+      {
+        "position": [36.2, 1, -39],
+        "size": [2.6, 9.4, 14],
+        "rock": true
+      },
+      {
+        "position": [29, 1, -45.2],
+        "size": [17, 9.4, 2.6],
+        "rock": true
+      }
+    ],
+    "zones": [
+      {
+        "id": "gallery-ice",
+        "surface": "ice",
+        "position": [0, 0, -46],
+        "size": [14, 12]
+      },
+      {
+        "id": "vault-ice",
+        "surface": "ice",
+        "position": [-30, 1, -12],
+        "size": [10, 14]
+      },
+      {
+        "id": "ledge-ice",
+        "surface": "ice",
+        "position": [29, 2.6, -14],
+        "size": [10, 8]
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "id": "dais-1",
+      "model": "block",
+      "position": [0, 0.3, -20.4],
+      "size": [9, 1, 7]
+    },
+    {
+      "id": "dais-2",
+      "model": "block",
+      "position": [0, 0.6, -21],
+      "size": [7, 1, 5]
+    },
+    {
+      "id": "west-step",
+      "model": "platform_small",
+      "position": [-15, 0.5, -12]
+    },
+    {
+      "id": "east-1",
+      "model": "platform",
+      "position": [17, 0.9, -14]
+    },
+    {
+      "id": "east-2",
+      "model": "platform_small",
+      "position": [21.2, 1.9, -14]
+    },
+    {
+      "id": "raft",
+      "model": "platform",
+      "position": [29, 2.6, -22.4],
+      "move": {
+        "to": [29, 4, -29.4],
+        "seconds": 8
+      }
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "crystals",
+        "position": [-6, 0, -34.5],
+        "turn": 20,
+        "scale": 1.4
+      },
+      {
+        "model": "crystals",
+        "position": [6.3, 0, -39],
+        "turn": 130,
+        "scale": 1.7
+      },
+      {
+        "model": "crystals",
+        "position": [-6.2, 0, -48],
+        "turn": 220,
+        "scale": 1.8
+      },
+      {
+        "model": "crystals",
+        "position": [6.2, 0, -58.4],
+        "turn": 40,
+        "scale": 2
+      },
+      {
+        "model": "crystals",
+        "position": [-6, 0, -59],
+        "turn": 300,
+        "scale": 1.5
+      },
+      {
+        "model": "crystals",
+        "position": [-20, 1, -18.6],
+        "turn": 60,
+        "scale": 1.6
+      },
+      {
+        "model": "crystals",
+        "position": [-26.6, 1, -5],
+        "turn": 10,
+        "scale": 1.5
+      },
+      {
+        "model": "crystals",
+        "position": [-37.6, 1, -6.4],
+        "turn": 170,
+        "scale": 2
+      },
+      {
+        "model": "crystals",
+        "position": [24.6, 4, -43.4],
+        "turn": 30,
+        "scale": 1.4
+      },
+      {
+        "model": "crystals",
+        "position": [33.6, 4, -37.6],
+        "turn": 100,
+        "scale": 1.2
+      },
+      {
+        "model": "fir",
+        "position": [-10.6, 0, -1.6],
+        "turn": 0,
+        "scale": 4.2
+      },
+      {
+        "model": "fir",
+        "position": [10.8, 0, -3],
+        "turn": 90,
+        "scale": 3.6
+      },
+      {
+        "model": "snow_boulder",
+        "position": [10.6, 0, -6.6],
+        "turn": 40,
+        "scale": 1.4
+      },
+      {
+        "model": "snow_boulder",
+        "position": [-10.6, 0, -22],
+        "turn": 140,
+        "scale": 1.4
+      },
+      {
+        "model": "fallen_trunk",
+        "position": [7, 0, -9],
+        "turn": 60,
+        "scale": 1.1
+      },
+      {
+        "model": "crystals",
+        "position": [11.4, 0, -22],
+        "turn": 60,
+        "scale": 1.3
+      }
+    ],
+    "scatter": [
+      {
+        "model": "moon_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -12.0],
+          "size": [26, 28]
+        },
+        "density": 1.6,
+        "seed": 11,
+        "scale": [7, 12],
+        "clump": 2
+      },
+      {
+        "model": "snow_boulder",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -12.0],
+          "size": [26, 28]
+        },
+        "density": 0.35,
+        "seed": 28,
+        "scale": [0.8, 1.4],
+        "clump": 0
+      },
+      {
+        "model": "moon_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -44.0],
+          "size": [16, 32]
+        },
+        "density": 1.1199999999999999,
+        "seed": 45,
+        "scale": [7, 12],
+        "clump": 2
+      },
+      {
+        "model": "snow_boulder",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -44.0],
+          "size": [16, 32]
+        },
+        "density": 0.24499999999999997,
+        "seed": 62,
+        "scale": [0.8, 1.4],
+        "clump": 0
+      },
+      {
+        "model": "moon_rock",
+        "on": "ground",
+        "area": {
+          "center": [-28.0, -12.0],
+          "size": [22, 18]
+        },
+        "density": 0.96,
+        "seed": 79,
+        "scale": [7, 12],
+        "clump": 2
+      },
+      {
+        "model": "snow_boulder",
+        "on": "ground",
+        "area": {
+          "center": [-28.0, -12.0],
+          "size": [22, 18]
+        },
+        "density": 0.21,
+        "seed": 96,
+        "scale": [0.8, 1.4],
+        "clump": 0
+      },
+      {
+        "model": "snow_boulder",
+        "on": "valley",
+        "area": {
+          "center": [-1.0, -29.0],
+          "size": [102, 94]
+        },
+        "density": 0.12,
+        "seed": 113,
+        "scale": [2.5, 5],
+        "clump": 0
+      },
+      {
+        "model": "fir",
+        "on": "valley",
+        "area": {
+          "center": [-1.0, -29.0],
+          "size": [102, 94]
+        },
+        "density": 0.09,
+        "seed": 130,
+        "scale": [4, 7],
+        "clump": 5
+      },
+      {
+        "model": "fallen_trunk",
+        "on": "valley",
+        "area": {
+          "center": [-1.0, -29.0],
+          "size": [102, 94]
+        },
+        "density": 0.06,
+        "seed": 147,
+        "scale": [1.5, 2.5],
+        "clump": 0
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "key-1",
+      "kind": "key",
+      "position": [0, 1.1, -57.4]
+    },
+    {
+      "id": "key-2",
+      "kind": "key",
+      "position": [-37, 2.1, -12]
+    },
+    {
+      "id": "key-3",
+      "kind": "key",
+      "position": [33.4, 3.7, -16.6]
+    },
+    {
+      "id": "key-4",
+      "kind": "key",
+      "position": [29, 5.1, -42]
+    },
+    {
+      "id": "heart-1",
+      "kind": "heart",
+      "position": [-36.6, 2, -18]
+    },
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [0, 1, -5]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [0, 1, -9]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [0, 1, -13]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [0, 1.9, -27]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [0, 1, -36]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [-4, 1, -42]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [4, 1, -46.5]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [0, 1, -50]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [-5, 1, -55.5]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [5, 1, -55.5]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [-15, 1.6, -12]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [-21, 2, -15]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [-27, 2, -9]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [-33, 2, -15.5]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [17, 2, -14]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [21.2, 3, -14]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [26, 3.6, -12]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [29, 3.7, -22.4]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [26, 5, -34]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [32.4, 5, -41]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "crawler-1",
+      "kind": "crawler",
+      "position": [-26, 1, -12]
+    },
+    {
+      "id": "crawler-2",
+      "kind": "crawler",
+      "position": [-33, 1, -13]
+    },
+    {
+      "id": "crawler-3",
+      "kind": "crawler",
+      "position": [1, 0, -53.5],
+      "patrol": 2
+    },
+    {
+      "id": "crawler-4",
+      "kind": "crawler",
+      "position": [29, 4, -37],
+      "patrol": 2
+    }
+  ],
+  "hazards": [
+    {
+      "id": "icicle-1",
+      "kind": "icicle",
+      "position": [0, 6.4, -33.5]
+    },
+    {
+      "id": "icicle-2",
+      "kind": "icicle",
+      "position": [-2.5, 6.4, -39]
+    },
+    {
+      "id": "icicle-3",
+      "kind": "icicle",
+      "position": [2.5, 6.4, -42]
+    },
+    {
+      "id": "icicle-4",
+      "kind": "icicle",
+      "position": [-1, 6.4, -47]
+    },
+    {
+      "id": "icicle-5",
+      "kind": "icicle",
+      "position": [3.5, 6.4, -51]
+    },
+    {
+      "id": "icicle-6",
+      "kind": "icicle",
+      "position": [-3.5, 6.4, -52]
+    },
+    {
+      "id": "icicle-7",
+      "kind": "icicle",
+      "position": [-24, 7.4, -12]
+    },
+    {
+      "id": "icicle-8",
+      "kind": "icicle",
+      "position": [-29, 7.4, -15]
+    },
+    {
+      "id": "icicle-9",
+      "kind": "icicle",
+      "position": [-32, 7.4, -9]
+    },
+    {
+      "id": "icicle-10",
+      "kind": "icicle",
+      "position": [27, 10.2, -36]
+    },
+    {
+      "id": "icicle-11",
+      "kind": "icicle",
+      "position": [31, 10.2, -38.5]
+    },
+    {
+      "id": "spikes-1",
+      "kind": "spikes",
+      "position": [26, 2.6, -16.6]
+    },
+    {
+      "id": "spikes-2",
+      "kind": "spikes",
+      "position": [31, 2.6, -11.4]
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "checkpoint-1",
+      "position": [-2.6, 0, -25],
+      "turn": 90
+    },
+    {
+      "id": "checkpoint-2",
+      "position": [-19, 1, -8.4],
+      "turn": 90
+    },
+    {
+      "id": "checkpoint-3",
+      "position": [31.6, 4, -33.6],
+      "turn": 90
+    }
+  ],
+  "exit": {
+    "kind": "portal",
+    "position": [0, 0.6, -21.4],
+    "turn": 0
+  }
+}

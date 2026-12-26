@@ -39,6 +39,7 @@ export class CombatSystem {
   private readonly landed = new Set<EntityId>();
   private feetBefore: Vec3;
   private freezeLeft = 0;
+  private seconds = 0;
 
   constructor(private readonly options: CombatOptions) {
     const { layout, physics, random, player } = options;
@@ -77,8 +78,25 @@ export class CombatSystem {
     this.feetBefore = player.motor.state.position;
   }
 
-  private updateCrawlers(deltaSeconds: number, target: Vec3 | null): void {
+  /** Algo caiu do alto sobre eles. Para as regras, vale como um golpe por cima. */
+  strikeFromAbove(from: Vec3, isHit: (position: Vec3, id: EntityId) => boolean): void {
     for (const crawler of this.crawlers) {
+      if (crawler.isAway || !isHit(crawler.position, crawler.id)) continue;
+      this.hitCrawler(crawler, 'stomp', from);
+    }
+  }
+
+  private updateCrawlers(deltaSeconds: number, target: Vec3 | null): void {
+    this.seconds += deltaSeconds;
+    for (const crawler of this.crawlers) {
+      if (!crawler.hasEmerged) {
+        if (this.seconds < (crawler.appearsAt ?? 0)) continue;
+        if (crawler.emerge(deltaSeconds)) {
+          const { events } = this.options;
+          events.publish({ type: 'WorldCue', cue: 'crawler_emerge', position: crawler.position });
+        }
+        continue;
+      }
       const before = crawler.state;
       crawler.update(deltaSeconds, target);
       if (before === crawler.state || crawler.state !== 'windup') continue;
@@ -93,7 +111,7 @@ export class CombatSystem {
     for (let i = 0; i < crawlers.length; i++) {
       for (let j = i + 1; j < crawlers.length; j++) {
         const [a, b] = [crawlers[i], crawlers[j]];
-        if (!a || !b || a.isDefeated || b.isDefeated) continue;
+        if (!a || !b || a.isAway || b.isAway) continue;
         const [dx, dz] = [b.position.x - a.position.x, b.position.z - a.position.z];
         const distance = Math.hypot(dx, dz);
         if (distance >= CRAWLER.spacing) continue;
@@ -110,7 +128,7 @@ export class CombatSystem {
     const { player } = this.options;
     const { velocity } = player.motor.state;
     const crawler = this.crawlers.find(
-      (enemy) => !enemy.isDefeated && isStomp(enemy.position, this.feetBefore, feet, velocity.y),
+      (enemy) => !enemy.isAway && isStomp(enemy.position, this.feetBefore, feet, velocity.y),
     );
     if (!crawler) return;
     player.bounce();
@@ -127,7 +145,7 @@ export class CombatSystem {
 
     const area = axeArea(feet, motor.state.facing);
     for (const crawler of this.crawlers) {
-      if (crawler.isDefeated || !touches(area, crawlerBody(crawler.position))) continue;
+      if (crawler.isAway || !touches(area, crawlerBody(crawler.position))) continue;
       if (this.axe.hits(attack.entry, crawler.id)) this.hitCrawler(crawler, 'axe', feet);
     }
     for (const barrel of this.barrels) {
@@ -167,8 +185,8 @@ export class CombatSystem {
   /** Encostar não fere, porque não há aviso: só não dá para atravessar o corpo. */
   private pushPlayerOut(feet: Vec3): void {
     const reach = CRAWLER.bodyRadius + PLAYER_BODY.radius;
-    for (const { isDefeated, position } of this.crawlers) {
-      if (isDefeated || feet.y > position.y + CRAWLER.topHeight) continue;
+    for (const { isAway, position } of this.crawlers) {
+      if (isAway || feet.y > position.y + CRAWLER.topHeight) continue;
       if (feet.y + PLAYER_BODY.height < position.y) continue;
       const [dx, dz] = [feet.x - position.x, feet.z - position.z];
       const distance = Math.hypot(dx, dz);

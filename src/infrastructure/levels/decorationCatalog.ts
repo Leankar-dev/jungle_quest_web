@@ -16,6 +16,10 @@ export interface DecorationModel {
   readonly maxDistance: number;
   /** Quanto enterrar a base, na escala 1. */
   readonly sink: number;
+  /** Junta neve no topo, nos mundos em que neva. */
+  readonly takesSnow?: boolean;
+  /** Transparente de verdade, e não uma folha recortada. */
+  readonly isGlass?: boolean;
 }
 
 const lettered = (prefix: string, letters: string): string[][] =>
@@ -83,5 +87,132 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     castShadow: true,
     maxDistance: 45,
     sink: 0.02,
+  },
+
+  // Deserto
+  succulent: {
+    path: 'models/desert/cheiridopsis_succulent.glb',
+    variants: lettered('cheiridopsis_succulent_', 'a_LOD0,b_LOD0,c_LOD0,f_LOD0'),
+    castShadow: false,
+    maxDistance: 34,
+    sink: 0.01,
+  },
+  dead_branch: {
+    path: 'models/desert/dead_quiver_branch_01.glb',
+    variants: [['dead_quiver_branch_01']],
+    castShadow: true,
+    maxDistance: 45,
+    sink: 0.02,
+  },
+  lion: {
+    path: 'models/desert/lion_head.glb',
+    variants: [['lion_head']],
+    collider: { x: 0, z: 0, radius: 0.13, height: 0.44 },
+    castShadow: true,
+    maxDistance: 90,
+    sink: 0.01,
+  },
+  boulder: {
+    path: 'models/desert/namaqualand_boulder_04.glb',
+    variants: [['boulder_04']],
+    collider: { x: 0, z: 0, radius: 1.05, height: 1.6 },
+    castShadow: true,
+    maxDistance: 110,
+    sink: 0.12,
+  },
+  quiver_tree: {
+    path: 'models/desert/quiver_tree_02.glb',
+    variants: [['quiver_tree_02']],
+    collider: { x: 0, z: 0, radius: 0.09, height: 0.9 },
+    wind: 0.008,
+    castShadow: true,
+    maxDistance: 80,
+    sink: 0.02,
+  },
+  desert_rock: {
+    path: 'models/desert/rock_09.glb',
+    variants: [['rock_09_LOD0']],
+    castShadow: true,
+    maxDistance: 40,
+    sink: 0.004,
+  },
+
+  // Gelo
+  fallen_trunk: {
+    path: 'models/ice/dead_tree_trunk.glb',
+    variants: [['dead_tree_trunk']],
+    castShadow: true,
+    maxDistance: 55,
+    sink: 0.03,
+    takesSnow: true,
+  },
+  fir: {
+    path: 'models/ice/fir_sapling.glb',
+    variants: lettered('fir_sapling_', 'a,b,c'),
+    collider: { x: 0, z: 0, radius: 0.06, height: 0.8 },
+    wind: 0.01,
+    castShadow: true,
+    maxDistance: 60,
+    sink: 0.02,
+    takesSnow: true,
+  },
+  moon_rock: {
+    path: 'models/ice/moon_rock_01.glb',
+    // A versão leve: de perto, a neve cobre a diferença.
+    variants: [['moon_rock_01_LOD1']],
+    castShadow: true,
+    maxDistance: 60,
+    sink: 0.01,
+    takesSnow: true,
+  },
+  snow_boulder: {
+    path: 'models/ice/namaqualand_boulder_05.glb',
+    variants: [['namaqualand_boulder_05']],
+    collider: { x: 0, z: 0, radius: 0.42, height: 0.45 },
+    castShadow: true,
+    maxDistance: 90,
+    sink: 0.05,
+    takesSnow: true,
+  },
+  crystals: {
+    path: 'models/ice/kit.glb',
+    variants: [['ice_crystals']],
+    collider: { x: 0, z: 0, radius: 0.6, height: 1.5 },
+    castShadow: true,
+    maxDistance: 100,
+    sink: 0.05,
+    isGlass: true,
+  },
+
+  // Vulcão
+  statue: {
+    path: 'models/volcano/gothic_statue.glb',
+    variants: [['gothic_statue']],
+    collider: { x: 0, z: 0, radius: 0.5, height: 1.7 },
+    castShadow: true,
+    maxDistance: 90,
+    sink: 0.01,
+  },
+  red_rock: {
+    path: 'models/volcano/rock_07.glb',
+    variants: [['rock_07']],
+    castShadow: true,
+    maxDistance: 45,
+    sink: 0.01,
+  },
+  rock_face: {
+    path: 'models/volcano/rock_face_01.glb',
+    variants: [['rock_face_01']],
+    castShadow: true,
+    maxDistance: 130,
+    sink: 0.2,
+  },
+  brazier: {
+    path: 'models/common/stone_fire_pit.glb',
+    variants: [['stone_fire_pit']],
+    collider: { x: 0, z: 0, radius: 0.7, height: 0.35 },
+    castShadow: true,
+    maxDistance: 45,
+    sink: 0.01,
   },
 };

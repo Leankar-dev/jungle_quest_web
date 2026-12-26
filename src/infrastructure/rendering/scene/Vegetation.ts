@@ -11,6 +11,7 @@ import {
   Vector3,
 } from 'three';
 import { type RandomSource } from '@application/ports/RandomSource';
+import { applyLayers, type SurfaceLayers } from '../materials/surfaceLayers';
 import { applyWind, type Wind } from '../materials/wind';
 import { bakeMeshes } from './bakeMeshes';
 import { type GroundPoint } from './scatter';
@@ -38,6 +39,9 @@ export interface PlantCopies extends Pick<PlantOptions, 'model' | 'nodes' | 'win
   readonly essential?: boolean;
   /** Além desta distância da câmera, some. Em metros. */
   readonly maxDistance?: number;
+  /** Cristal: continua transparente, em vez de virar recorte como as folhas. */
+  readonly isGlass?: boolean;
+  readonly layers?: SurfaceLayers;
 }
 
 interface PlantMesh {
@@ -65,6 +69,7 @@ export class Vegetation {
 
   addCopies({ model, nodes, matrices, wind, ...options }: PlantCopies): void {
     const { castShadow = true, essential = false, maxDistance = Infinity } = options;
+    const { isGlass = false, layers = {} } = options;
     if (matrices.length === 0) return;
     // Sem distância máxima não há o que separar: um desenho só para todas.
     const cells = maxDistance === Infinity ? [matrices] : splitByCell(matrices);
@@ -75,8 +80,10 @@ export class Vegetation {
       const material = part.material.clone();
       this.ownMaterials.push(material);
       this.geometries.push(part.geometry);
-      if (material.transparent || material.alphaTest > 0) useCutout(material);
+      const isLeaf = material.transparent || material.alphaTest > 0;
+      if (isLeaf && !isGlass) useCutout(material);
       if (wind) applyWind(material, wind, height);
+      applyLayers(material, layers);
       const depth = wind && castShadow ? this.createDepthMaterial(material, wind, height) : null;
 
       for (const cell of cells) {

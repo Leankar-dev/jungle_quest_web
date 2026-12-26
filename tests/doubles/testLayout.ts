@@ -20,6 +20,7 @@ export function testLayout(
       seed: 1,
       grounds: [{ id: entityId('ground'), position: vec3(0, 0, 0), width: 20, depth: 20 }],
       walls: [],
+      zones: [],
     },
     platforms: [],
     decoration: { props: [], scatter: [] },
@@ -29,6 +30,9 @@ export function testLayout(
     breakables: [],
     checkpoints: [],
     exit: null,
+    wind: null,
+    lava: null,
+    storm: false,
     ...change,
   };
 }

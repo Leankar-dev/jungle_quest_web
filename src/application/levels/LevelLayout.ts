@@ -1,4 +1,5 @@
 import { type PlatformPath } from '@application/systems/player/PlatformPath';
+import { type SurfaceKind } from '@application/systems/world/surfaceProfiles';
 import { type LevelDefinition } from '@domain/level/LevelDefinition';
 import { type EntityId, type WorldId } from '@domain/shared/ids';
 import { type Vec3 } from '@domain/shared/Vec3';
@@ -22,6 +23,30 @@ export interface LevelLayout extends LevelDefinition {
   readonly breakables: readonly Breakable[];
   readonly checkpoints: readonly CheckpointElement[];
   readonly exit: LevelExit | null;
+  readonly wind: WindSettings | null;
+  readonly lava: LavaSettings | null;
+  /** Tempestade de areia ou nevasca: menos visão e mais partículas no ar. */
+  readonly storm: boolean;
+}
+
+/** Rajadas em ritmo fixo: calma, 1 s de aviso e vento. */
+export interface WindSettings {
+  /** Para onde sopra. */
+  readonly turnDegrees: number;
+  /** Quanto empurra quem está no ar, em m/s. */
+  readonly speed: number;
+  readonly calmSeconds: number;
+  readonly gustSeconds: number;
+}
+
+/** Um mar de lava sob a fase inteira. */
+export interface LavaSettings {
+  readonly level: number;
+  readonly rise: {
+    readonly to: number;
+    readonly speed: number;
+    readonly delaySeconds: number;
+  } | null;
 }
 
 export interface Terrain {
@@ -31,6 +56,7 @@ export interface Terrain {
   readonly seed: number;
   readonly grounds: readonly Ground[];
   readonly walls: readonly Wall[];
+  readonly zones: readonly SurfaceZone[];
 }
 
 /** Bloco de terra em que se pisa. A posição é o centro da face de cima. */
@@ -41,10 +67,21 @@ export interface Ground {
   readonly depth: number;
 }
 
+/** Trecho de um bloco de chão com outra superfície. A posição é o centro, na altura do chão. */
+export interface SurfaceZone {
+  readonly id: EntityId;
+  readonly surface: Exclude<SurfaceKind, 'firm'>;
+  readonly position: Vec3;
+  readonly width: number;
+  readonly depth: number;
+}
+
 /** Ruína que só atrapalha ou enfeita. A posição é o centro da base. */
 export interface Wall {
   readonly position: Vec3;
   readonly size: Vec3;
+  /** Pedra bruta, para tetos e paredões; o normal é alvenaria. */
+  readonly isRock: boolean;
 }
 
 export type PlatformModel = 'platform' | 'platform_small' | 'block';
@@ -56,6 +93,8 @@ export interface Platform {
   readonly position: Vec3;
   readonly size: Vec3;
   readonly path: PlatformPath | null;
+  /** Treme ao ser tocada, cai e volta. */
+  readonly collapses: boolean;
 }
 
 export interface Prop {
@@ -92,6 +131,8 @@ export interface EnemySpawn {
   readonly position: Vec3;
   /** Até onde passeia em volta da posição. */
   readonly patrolRadius: number;
+  /** Nulo: já está na fase. Senão, sai do chão neste segundo e vai atrás do jogador. */
+  readonly appearsAt: number | null;
 }
 
 export interface SpikesHazard {
@@ -109,7 +150,14 @@ export interface LauncherHazard {
   readonly intervalSeconds: number;
 }
 
-export type Hazard = SpikesHazard | LauncherHazard;
+/** Pende do teto. A posição é onde ela se prende, no alto. */
+export interface IcicleHazard {
+  readonly id: EntityId;
+  readonly kind: 'icicle';
+  readonly position: Vec3;
+}
+
+export type Hazard = SpikesHazard | LauncherHazard | IcicleHazard;
 
 export interface Breakable {
   readonly id: EntityId;
