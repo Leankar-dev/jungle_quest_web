@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_IDS } from '@domain/achievements/AchievementId';
-import { ACHIEVEMENTS, findNewAchievements } from '@domain/achievements/achievements';
+import {
+  ACHIEVEMENTS,
+  achievementStatuses,
+  findNewAchievements,
+} from '@domain/achievements/achievements';
 import { PlayerProgress } from '@domain/progress/PlayerProgress';
 import { LEVEL_IDS } from '@domain/shared/ids';
 import { complete, result } from '../progress/fixtures';
@@ -82,5 +86,13 @@ describe('Conquistas', () => {
     const progress = complete(['forest-1']);
     const granted = progress.grantAchievements(findNewAchievements(progress));
     expect(findNewAchievements(granted)).toEqual([]);
+  });
+});
+
+describe('Progresso das conquistas', () => {
+  it('mostra quanto falta, sem passar da meta', () => {
+    const progress = PlayerProgress.empty().recordAttempt({ fragments: 0, enemiesDefeated: 70 });
+    const hunter = achievementStatuses(progress).find(({ id }) => id === 'crawler_hunter');
+    expect(hunter).toEqual({ id: 'crawler_hunter', earned: false, current: 50, goal: 50 });
   });
 });

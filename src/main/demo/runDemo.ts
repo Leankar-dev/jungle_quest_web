@@ -7,7 +7,8 @@ import { assetUrl } from '@main/config';
 import { type Stage, type StageContext } from '@infrastructure/rendering/scene/Stage';
 import { DevPanel } from '@presentation/dev/DevPanel';
 import { LoadingScreen } from '@presentation/screens/LoadingScreen';
-import { showLoadErrorScreen } from '@presentation/screens/LoadErrorScreen';
+import { ErrorScreen } from '@presentation/screens/ErrorScreen';
+import { ScreenHost } from '@presentation/screens/Screen';
 
 const DEMO_LEVEL: LevelId = 'forest-1';
 
@@ -26,6 +27,7 @@ export async function runDemo(root: HTMLElement, demo: Demo): Promise<void> {
   root.replaceChildren(container);
   const overlay = document.createElement('div');
   root.append(overlay);
+  const screens = new ScreenHost(overlay);
 
   const renderer = new ThreeRenderer({
     container,
@@ -57,12 +59,13 @@ export async function runDemo(root: HTMLElement, demo: Demo): Promise<void> {
   async function load(): Promise<void> {
     loop.stop();
     panel.setBusy(true);
-    const loading = new LoadingScreen(overlay);
+    const loading = new LoadingScreen();
+    screens.show(loading);
     try {
       await renderer.loadLevel(DEMO_LEVEL, (fraction) => {
         loading.setProgress(fraction);
       });
-      overlay.replaceChildren();
+      screens.clear();
       loop.start();
       panel.setBusy(false);
     } catch (error) {
@@ -72,7 +75,7 @@ export async function runDemo(root: HTMLElement, demo: Demo): Promise<void> {
 
   function showFailure(error: unknown): void {
     console.error('Falha ao carregar a cena:', error);
-    showLoadErrorScreen(overlay, () => void load());
+    screens.show(new ErrorScreen('loadError', () => void load()));
   }
 
   demo.connect?.(root, renderer.canvas);

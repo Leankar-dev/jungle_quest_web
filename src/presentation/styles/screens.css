@@ -1,0 +1,388 @@
+.screen {
+  position: fixed;
+  z-index: var(--layer-screen);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  /* `safe`: se o conteúdo não couber, começa do topo em vez de cortar o começo. */
+  justify-content: safe center;
+  padding: var(--space-3) var(--edge);
+  overflow-y: auto;
+  background: var(--color-background);
+  text-align: center;
+}
+
+.screen--over-game {
+  background: rgb(5 12 8 / 45%);
+  animation: appear var(--time-normal);
+}
+
+/* Abertura */
+
+.title {
+  /* Um pôr de sol na mata, só com CSS, até a floresta de verdade chegar. */
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%, rgb(240 182 58 / 28%), transparent),
+    radial-gradient(ellipse 90% 60% at 50% 110%, #050c08 40%, transparent),
+    linear-gradient(#2a4a35, #0f1f17 75%);
+}
+
+:root[data-backdrop='live'] .title::before {
+  position: absolute;
+  inset: 0;
+  /* Escurece só atrás do logo e do menu: a floresta continua viva nas bordas. */
+  background: radial-gradient(
+    ellipse 32rem 80vh at center,
+    rgb(5 12 8 / 72%) 30%,
+    rgb(5 12 8 / 25%)
+  );
+  content: '';
+}
+
+:root[data-backdrop='live'] .title {
+  background: transparent;
+}
+
+.title > * {
+  position: relative;
+}
+
+.title__heading {
+  line-height: 0;
+}
+
+.title__logo {
+  width: min(37.5rem, 100%, 110vh);
+  height: auto;
+}
+
+.title__tagline {
+  font-size: var(--text-large);
+  font-weight: 600;
+  text-shadow: var(--shadow-text);
+}
+
+.title__menu {
+  display: grid;
+  gap: var(--space-1);
+  width: min(20rem, 100%);
+  margin-top: var(--space-2);
+}
+
+.title__menu .button--primary {
+  min-height: 4rem;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-large);
+}
+
+/* Carregamento */
+
+.loading__bar {
+  width: min(24rem, 100%);
+  height: var(--space-1);
+  accent-color: var(--color-gold);
+}
+
+.loading__percent {
+  font-variant-numeric: tabular-nums;
+}
+
+.loading__tip {
+  max-width: 32rem;
+  color: var(--color-text-muted);
+}
+
+/* Resultado e fim de jogo */
+
+.outcome {
+  display: grid;
+  gap: var(--space-2);
+  width: min(36rem, 100%);
+  padding: var(--space-4) var(--space-3);
+}
+
+.outcome__level {
+  color: var(--color-text-muted);
+}
+
+.outcome .actions {
+  justify-content: center;
+  margin-top: var(--space-1);
+}
+
+/* Mapa */
+
+.map {
+  --color-energy: var(--color-forest);
+
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-energy) 12%, var(--color-background)),
+    var(--color-background) 60%
+  );
+  text-align: left;
+}
+
+.map[data-world='desert'] {
+  --color-energy: var(--color-desert);
+}
+
+.map[data-world='ice'] {
+  --color-energy: var(--color-ice);
+}
+
+.map[data-world='volcano'] {
+  --color-energy: var(--color-volcano);
+}
+
+.map > * {
+  width: min(75rem, 100%);
+}
+
+.map__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.map__title {
+  flex: 1;
+  color: var(--color-gold);
+  font: 700 var(--text-heading) / 1.2 var(--font-title);
+}
+
+.map__stars,
+.world__status,
+.level-detail__goal,
+.level-detail__best {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.map__stars {
+  font-weight: 700;
+}
+
+.worlds {
+  display: grid;
+  /* De quatro a uma coluna, conforme couber o texto. */
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-2);
+}
+
+.world,
+.level {
+  border: var(--border);
+  border-radius: var(--radius-large);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: 400 var(--text-body) / 1.3 var(--font-body);
+  cursor: pointer;
+  transition: background var(--time-fast);
+}
+
+.world {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  align-content: center;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+.world > img {
+  grid-row: 1 / 3;
+  width: calc(var(--unit) * 4);
+  height: calc(var(--unit) * 4);
+}
+
+.world strong {
+  align-self: end;
+  font-size: var(--text-large);
+}
+
+.world__status {
+  align-self: start;
+  color: var(--color-text-muted);
+}
+
+.world.is-locked > img {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.world:hover,
+.level:hover {
+  background: var(--color-raised-hover);
+}
+
+.world[aria-pressed='true'],
+.level[aria-pressed='true'] {
+  border-color: var(--color-gold);
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 1px var(--color-gold);
+}
+
+.map__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  gap: var(--space-4);
+  align-items: start;
+  margin-top: var(--space-1);
+}
+
+/* O caminho: uma trilha pontilhada por trás dos marcos. */
+.path {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.path::before {
+  position: absolute;
+  inset: var(--space-4) auto var(--space-4) calc(var(--space-2) + var(--size-target) / 2 - 2px);
+  border-left: 4px dotted var(--color-energy);
+  content: '';
+}
+
+.level {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+.level__symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--size-target);
+  height: var(--size-target);
+  border: 2px solid var(--color-energy);
+  border-radius: 50%;
+  background: var(--color-background);
+  /* Na Cinzel, o 1 parece um I. */
+  font: 700 var(--text-large) / 1 var(--font-body);
+}
+
+.level__text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.level__name {
+  flex: 1 1 8rem;
+  font-weight: 600;
+}
+
+.level__status {
+  color: var(--color-text-muted);
+}
+
+.level.is-closed .level__symbol {
+  border-color: var(--color-line);
+  color: var(--color-text-muted);
+}
+
+.level-detail {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.level-detail__slot {
+  margin-bottom: calc(var(--space-2) * -1);
+  color: var(--color-text-muted);
+}
+
+.level-detail__name {
+  color: var(--color-gold);
+  font: 700 var(--text-heading) / 1.2 var(--font-title);
+}
+
+.level-detail__best {
+  color: var(--color-text-muted);
+}
+
+/* Em rem no navegador = tamanho padrão da letra, e não o nosso: 60rem são 960 px. */
+@media (width < 60rem) {
+  .worlds {
+    gap: var(--space-1);
+  }
+
+  .world {
+    gap: 0 var(--space-1);
+    padding: var(--space-1);
+  }
+
+  .world > img {
+    width: calc(var(--unit) * 2.5);
+    height: calc(var(--unit) * 2.5);
+  }
+
+  .map__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  /* No celular o detalhe vem antes: a ação principal não pode ficar abaixo da lista. */
+  .level-detail {
+    position: static;
+    order: -1;
+  }
+}
+
+@media (width < 30rem) {
+  .world > img {
+    width: calc(var(--unit) * 1.5);
+    height: calc(var(--unit) * 1.5);
+  }
+
+  .world__status {
+    gap: var(--space-half);
+    font-size: var(--text-small);
+  }
+
+  .map__header {
+    gap: var(--space-1);
+  }
+
+  .worlds {
+    grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  }
+
+  .map__title {
+    font-size: var(--text-large);
+  }
+
+  .outcome .button {
+    width: 100%;
+  }
+}
+
+/* Celular deitado: pouca altura. */
+@media (height < 30rem) {
+  .title__logo {
+    width: min(20rem, 100%);
+  }
+
+  .title__menu {
+    grid-template-columns: 1fr 1fr;
+    width: min(32rem, 100%);
+    margin-top: 0;
+  }
+}

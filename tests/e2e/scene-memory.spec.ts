@@ -26,7 +26,8 @@ test('entrar e sair de uma fase 6 vezes não aumenta a memória de vídeo', asyn
   await page.getByRole('button', { name: 'Jogar' }).click();
   let first: Awaited<ReturnType<typeof readMemory>> | null = null;
   for (let visit = 0; visit < 6; visit++) {
-    await page.getByRole('button', { name: /Primeiros Passos/ }).click();
+    // A primeira vez já começa a fase; depois, é pelo mapa.
+    if (visit > 0) await page.getByRole('button', { name: 'Jogar' }).click();
     await expect(page.getByRole('region', { name: 'Situação da partida' })).toBeVisible({
       timeout: 40_000,
     });
@@ -36,7 +37,7 @@ test('entrar e sair de uma fase 6 vezes não aumenta a memória de vídeo', asyn
     first ??= memory;
     expect(memory).toEqual(first);
     await page.keyboard.press('KeyP');
-    await page.getByRole('button', { name: 'Sair para as fases' }).click();
+    await page.getByRole('button', { name: 'Sair para o mapa' }).click();
   }
   expect(problems).toEqual([]);
 });

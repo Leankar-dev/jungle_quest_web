@@ -6,11 +6,12 @@ export type { GameState };
 
 const TRANSITIONS: Readonly<Record<GameState, readonly GameState[]>> = {
   boot: ['menu'],
-  menu: ['map'],
+  menu: ['map', 'loading'],
   map: ['menu', 'loading'],
   loading: ['playing', 'map'],
   playing: ['paused', 'level_completed', 'game_over'],
-  paused: ['playing', 'map'],
+  // Para 'loading': recomeçar a fase.
+  paused: ['playing', 'map', 'loading'],
   level_completed: ['map', 'loading'],
   game_over: ['map', 'loading'],
 };

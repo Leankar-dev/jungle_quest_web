@@ -25,6 +25,8 @@ export type CombatCue =
 type ApplicationEvent =
   | { readonly type: 'GameStateChanged'; readonly from: GameState; readonly to: GameState }
   | { readonly type: 'LevelStarted'; readonly levelId: LevelId }
+  /** Um segundo inteiro a mais no relógio da fase. */
+  | { readonly type: 'ClockTicked'; readonly seconds: number }
   | { readonly type: 'FragmentCollected'; readonly id: EntityId; readonly collected: number }
   | { readonly type: 'KeyCollected'; readonly id: EntityId; readonly collected: number }
   | { readonly type: 'PortalOpened' }

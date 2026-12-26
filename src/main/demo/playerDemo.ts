@@ -16,6 +16,8 @@ import { createSign } from '@infrastructure/rendering/scene/createSign';
 import { Stage, type StageContext } from '@infrastructure/rendering/scene/Stage';
 import { forestTheme } from '@infrastructure/rendering/themes/forest';
 import { createTuningPanel, type TuningNumber } from '@presentation/dev/TuningPanel';
+import { DEFAULT_KEYS } from '@application/settings/KeyBindings';
+import { describeKeyboard } from '@presentation/hud/ControlsHint';
 import { ptBR } from '@presentation/i18n/pt-BR';
 import {
   createSurfaceMaterial,
@@ -95,16 +97,25 @@ export async function createPlayerDemo(): Promise<Demo> {
   return {
     connect(root, canvas) {
       const status = document.createElement('p');
-      status.className = 'demo-help';
+      status.className = 'hint';
       status.setAttribute('role', 'status');
       let device: 'keyboard' | 'gamepad' = 'keyboard';
       showStatus = () => {
-        status.textContent = paused ? texts.paused : ptBR.controls[device];
+        status.textContent = paused
+          ? texts.paused
+          : device === 'gamepad'
+            ? ptBR.controls.gamepad
+            : describeKeyboard(DEFAULT_KEYS);
       };
-      input = new BrowserInput(canvas, (next) => {
-        device = next;
-        showStatus();
-      });
+      input = new BrowserInput(
+        canvas,
+        () => DEFAULT_KEYS,
+        (next) => {
+          device = next;
+          showStatus();
+        },
+      );
+      input.setEnabled(true);
       canvas.addEventListener('mousedown', () => {
         setPaused(false);
       });

@@ -9,6 +9,8 @@ export default defineConfig({
   build: { target: 'es2022' },
   test: {
     environment: 'node',
+    // Os testes de contraste leem as cores do próprio CSS.
+    css: true,
     include: ['tests/**/*.test.ts'],
     exclude: ['tests/e2e/**'],
     coverage: {

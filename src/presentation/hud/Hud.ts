@@ -1,79 +1,99 @@
-import { type Attempt } from '@application/systems/GameSession';
-import { FRAGMENTS_PER_LEVEL } from '@domain/level/LevelDefinition';
 import { Hearts } from '@domain/player/Hearts';
+import { type AssetUrl } from '@presentation/AssetUrl';
+import { h } from '@presentation/components/dom';
+import { createIcon } from '@presentation/components/Icon';
+import { starIcon } from '@presentation/components/Stars';
 import { formatTime } from '@presentation/formatTime';
-import { ptBR } from '@presentation/i18n/pt-BR';
-import { describeObjective } from './describeObjective';
+import { texts } from '@presentation/i18n/texts';
+import { type HudGroup, type HudView } from './HudPresenter';
 
-/** Provisório: a fase 08 redesenha. */
-export class Hud {
-  private readonly element = document.createElement('section');
+/** O desenho do HUD. Quem decide o que mostrar é o HudPresenter. */
+export class Hud implements HudView {
   private readonly hearts: readonly HTMLImageElement[];
-  private readonly vitals = document.createElement('span');
-  private readonly lives = document.createElement('span');
-  private readonly objective = document.createElement('span');
-  private readonly fragments = document.createElement('span');
-  private readonly time = document.createElement('span');
+  private readonly vitalsText = h('span', { class: 'visually-hidden' });
+  private readonly lives = h('span', { 'aria-hidden': 'true' });
+  private readonly objective = h('p', { class: 'hud__group hud__objective', role: 'status' });
+  private readonly fragments = h('span', { 'aria-hidden': 'true' });
+  private readonly fragmentsText = h('span', { class: 'visually-hidden' });
+  private readonly time = h('span', { class: 'hud__time' });
+  private readonly bossBar = h('meter', { class: 'boss__bar', min: 0 });
+  private readonly boss = h(
+    'label',
+    { class: 'boss', hidden: true },
+    texts.hud.bossHealth,
+    this.bossBar,
+  );
+  private readonly announcer = h('p', { class: 'visually-hidden', 'aria-live': 'assertive' });
+  private readonly groups: Readonly<Record<HudGroup, HTMLElement>>;
+  private readonly element: HTMLElement;
 
   constructor(
     root: HTMLElement,
-    private readonly iconUrl: (name: string) => string,
+    private readonly assetUrl: AssetUrl,
   ) {
-    this.element.className = 'hud';
-    this.element.setAttribute('aria-label', ptBR.hud.label);
-    this.hearts = Array.from({ length: Hearts.full().max }, () => this.createIcon('heart_full'));
-
-    // Os desenhos são para quem vê; a frase (aria-label), para o leitor de tela.
-    this.vitals.setAttribute('role', 'img');
-    this.vitals.append(...this.hearts, this.lives);
-    this.objective.setAttribute('role', 'status');
-    const progress = document.createElement('span');
-    progress.append(
-      this.createIcon('star_full'),
-      this.fragments,
-      this.createIcon('timer'),
-      this.time,
+    this.hearts = Array.from({ length: Hearts.full().max }, () => h('img', { alt: '' }));
+    this.groups = {
+      vitals: h('p', { class: 'hud__group' }, ...this.hearts, this.lives, this.vitalsText),
+      objective: this.objective,
+      progress: h(
+        'p',
+        { class: 'hud__group' },
+        starIcon(assetUrl, true),
+        this.fragments,
+        this.fragmentsText,
+        createIcon('timer'),
+        this.time,
+      ),
+    };
+    const { vitals, objective, progress } = this.groups;
+    this.element = h(
+      'section',
+      { class: 'hud', 'aria-label': texts.hud.label, hidden: true },
+      vitals,
+      h('div', { class: 'hud__center' }, objective, this.boss),
+      progress,
+      this.announcer,
     );
-    for (const group of [this.vitals, this.objective, progress]) {
-      group.className = 'hud__group';
-      this.element.append(group);
-    }
     root.append(this.element);
-    this.setVisible(false);
   }
 
   setVisible(visible: boolean): void {
     this.element.hidden = !visible;
   }
 
-  show({ run, vitals }: Attempt): void {
-    const hearts = vitals.hearts.current;
-    const lives = vitals.lives.count;
+  showVitals(hearts: number, lives: number): void {
     this.hearts.forEach((icon, i) => {
-      const url = this.iconUrl(i < hearts ? 'heart_full' : 'heart_empty');
-      if (icon.getAttribute('src') !== url) icon.src = url;
+      icon.src = this.assetUrl(`ui/icons/heart_${i < hearts ? 'full' : 'empty'}.svg`);
     });
-    const label = `${ptBR.hud.hearts(hearts)}. ${ptBR.hud.lives(lives)}`;
-    if (this.vitals.ariaLabel !== label) this.vitals.ariaLabel = label;
-    write(this.lives, `×${String(lives)}`);
-    write(this.objective, describeObjective(run));
-    write(this.fragments, `${String(run.fragments)}/${String(FRAGMENTS_PER_LEVEL)}`);
-    write(this.time, formatTime(run.elapsedSeconds));
+    this.lives.textContent = `×${String(lives)}`;
+    this.vitalsText.textContent = `${texts.hud.hearts(hearts)}. ${texts.hud.lives(lives)}`;
   }
 
-  dispose(): void {
-    this.element.remove();
+  showObjective(text: string): void {
+    this.objective.textContent = text;
   }
 
-  private createIcon(name: string): HTMLImageElement {
-    const icon = document.createElement('img');
-    icon.src = this.iconUrl(name);
-    icon.alt = '';
-    return icon;
+  showFragments(count: number, total: number): void {
+    this.fragments.textContent = `${String(count)}/${String(total)}`;
+    this.fragmentsText.textContent = texts.hud.fragments(count, total);
   }
-}
 
-/** Chamado a cada quadro: só toca na página quando o texto muda. */
-function write(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
+  showTime(seconds: number): void {
+    this.time.textContent = formatTime(seconds);
+  }
+
+  showBoss(health: { readonly current: number; readonly max: number } | null): void {
+    this.boss.hidden = health === null;
+    if (!health) return;
+    this.bossBar.max = health.max;
+    this.bossBar.value = health.current;
+  }
+
+  setDiscreet(group: HudGroup, discreet: boolean): void {
+    this.groups[group].classList.toggle('is-discreet', discreet);
+  }
+
+  announce(text: string): void {
+    this.announcer.textContent = text;
+  }
 }

@@ -9,13 +9,27 @@ const LOOK_RADIANS_PER_SECOND = 3.2;
 /** O navegador não avisa quando um botão muda: é preciso perguntar a cada passo. */
 export class GamepadReader {
   private wasPauseDown = false;
+  /** Apertados quando o menu fechou: só voltam a valer depois de soltos. */
+  private readonly muted = new Set<number>();
+  private muteNext = false;
 
   constructor(private readonly getGamepads: () => readonly (Gamepad | null)[]) {}
+
+  /** O A que escolheu "Continuar" não pode virar um pulo. */
+  muteHeldButtons(): void {
+    this.muteNext = true;
+  }
 
   read(deltaSeconds: number): DeviceReading {
     const pad = this.getGamepads().find((candidate) => candidate?.mapping === 'standard');
     const axis = (index: number) => pad?.axes[index] ?? 0;
-    const isDown = (index: number) => (pad?.buttons[index]?.value ?? 0) > TRIGGER_THRESHOLD;
+    const isHeld = (index: number) => (pad?.buttons[index]?.value ?? 0) > TRIGGER_THRESHOLD;
+    for (const index of Object.values(BUTTON)) {
+      if (!isHeld(index)) this.muted.delete(index);
+      else if (this.muteNext) this.muted.add(index);
+    }
+    this.muteNext = false;
+    const isDown = (index: number) => isHeld(index) && !this.muted.has(index);
 
     const move = applyDeadZone(axis(0), axis(1));
     const look = applyDeadZone(axis(2), axis(3));

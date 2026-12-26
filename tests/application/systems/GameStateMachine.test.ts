@@ -28,7 +28,7 @@ describe('Estados do jogo', () => {
 
   it.each<[GameState[], GameState]>([
     [[], 'playing'],
-    [['menu'], 'loading'],
+    [['menu'], 'playing'],
     [['menu', 'map', 'loading'], 'paused'],
     [['menu', 'map', 'loading', 'playing', 'game_over'], 'playing'],
     [['menu'], 'menu'],

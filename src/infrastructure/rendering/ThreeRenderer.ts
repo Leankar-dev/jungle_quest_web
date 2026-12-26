@@ -35,6 +35,7 @@ export class ThreeRenderer implements RendererPort {
   private readonly renderer: WebGLRenderer;
   private readonly resizeObserver: ResizeObserver;
   private readonly disabled = new Set<RenderFeature>();
+  private readonly suggested: QualityLevel;
   private quality: QualityLevel;
   private current: { id: LevelId; stage: Stage; post: PostProcessing } | null = null;
   /** Aumenta a cada pedido: uma fase que terminar de carregar atrasada é descartada. */
@@ -50,7 +51,8 @@ export class ThreeRenderer implements RendererPort {
     this.renderer.shadowMap.type = PCFShadowMap;
     // Um quadro tem vários passos; sem isto, os números seriam só os do último.
     this.renderer.info.autoReset = false;
-    this.quality = chooseQuality(readHardware(this.renderer.getContext()));
+    this.suggested = chooseQuality(readHardware(this.renderer.getContext()));
+    this.quality = this.suggested;
 
     const { domElement } = this.renderer;
     domElement.className = 'game-canvas';
@@ -65,6 +67,11 @@ export class ThreeRenderer implements RendererPort {
 
   get canvas(): HTMLCanvasElement {
     return this.renderer.domElement;
+  }
+
+  /** O que esta placa de vídeo costuma aguentar. */
+  get suggestedQuality(): QualityLevel {
+    return this.suggested;
   }
 
   get qualityLevel(): QualityLevel {

@@ -3,7 +3,7 @@ import { FIXED_STEP_SECONDS } from '@application/loop/GameLoop';
 import { type PlayerIntent } from '@application/ports/InputPort';
 import { type LevelScene } from '@application/ports/LevelScene';
 import { LevelPlay, type LevelPlayOptions } from '@application/systems/LevelPlay';
-import { type CameraView } from '@application/systems/player/CameraRig';
+import { type CameraConfig, type CameraView } from '@application/systems/player/CameraRig';
 import { buildColliders } from '@infrastructure/levels/buildColliders';
 import { RapierPhysics } from '@infrastructure/physics/RapierPhysics';
 import { createAssetLoader } from '@infrastructure/rendering/assets/threeAssets';
@@ -12,6 +12,7 @@ import {
   type DebugFactory,
   createLevelStage,
 } from '@infrastructure/rendering/levels/createLevelStage';
+import { createTitleStage } from '@infrastructure/rendering/levels/createTitleStage';
 import { ThreeRenderer } from '@infrastructure/rendering/ThreeRenderer';
 import { assetUrl } from '@main/config';
 
@@ -27,6 +28,9 @@ interface Current {
   readonly play: LevelPlay;
 }
 
+/** O renderer pede uma fase; para a abertura, só importa que seja sempre a mesma. */
+const TITLE_LEVEL = 'forest-1';
+
 type PlayParts = Omit<LevelPlayOptions, 'layout' | 'physics'>;
 
 /** A fase aberta: física, regras e imagem, sempre criadas e descartadas juntas. */
@@ -35,6 +39,7 @@ export class LevelWorld implements LevelScene {
   /** Vista de raio X (F3, só em desenvolvimento). */
   debug = false;
   private current: Current | null = null;
+  private camera: Partial<CameraConfig> = {};
 
   constructor(
     private readonly options: LevelWorldOptions,
@@ -44,7 +49,8 @@ export class LevelWorld implements LevelScene {
       container: options.container,
       assets: createAssetLoader(assetUrl),
       createStage: (_id, context) => {
-        if (!this.current) throw new Error('Nenhuma fase aberta');
+        // Sem fase aberta, o cenário é o da abertura.
+        if (!this.current) return createTitleStage(context);
         const { layout, play } = this.current;
         return createLevelStage(context, layout, play, parts.events, this.debugFactory());
       },
@@ -59,12 +65,25 @@ export class LevelWorld implements LevelScene {
     // O Rapier só enxerga o que foi adicionado depois do primeiro passo.
     physics.step(FIXED_STEP_SECONDS);
     this.current = { layout, physics, play: new LevelPlay({ ...this.parts, layout, physics }) };
+    this.applyCamera();
     try {
       await this.renderer.loadLevel(layout.id, this.options.onProgress);
     } catch (error) {
       this.close();
       throw error;
     }
+  }
+
+  /** A floresta da abertura. Uma fase aberta no meio do carregamento toma o lugar dela. */
+  async showTitle(): Promise<void> {
+    this.close();
+    await this.renderer.loadLevel(TITLE_LEVEL, () => undefined);
+  }
+
+  /** As preferências de câmera, que valem para esta fase e as próximas. */
+  setCamera(camera: Partial<CameraConfig>): void {
+    this.camera = camera;
+    this.applyCamera();
   }
 
   /** De onde se ouve a fase; nulo se não há fase aberta. */
@@ -81,6 +100,11 @@ export class LevelWorld implements LevelScene {
     this.current?.play.dispose();
     this.current?.physics.dispose();
     this.current = null;
+  }
+
+  private applyCamera(): void {
+    const rig = this.current?.play.player.camera;
+    if (rig) rig.config = { ...rig.config, ...this.camera };
   }
 
   /** Na versão publicada, a condição é sempre falsa e a vista nem entra no arquivo final. */

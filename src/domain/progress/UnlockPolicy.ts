@@ -9,27 +9,49 @@ const normalLevelsOf = (world: WorldId): readonly LevelId[] => [
   levelIdOf(world, '3'),
 ];
 
-export function isWorldUnlocked(world: WorldId, progress: PlayerProgress): boolean {
+/** O que falta para abrir. Um cadeado sem motivo só frustra. */
+export type LockReason =
+  | { readonly type: 'world'; readonly boss: LevelId }
+  | { readonly type: 'level'; readonly level: LevelId }
+  | { readonly type: 'stars'; readonly missing: number }
+  | { readonly type: 'levels'; readonly missing: readonly LevelId[] };
+
+export function worldLockOf(world: WorldId, progress: PlayerProgress): LockReason | null {
   const previous = WORLD_IDS[WORLD_IDS.indexOf(world) - 1];
-  return previous === undefined || progress.isCompleted(levelIdOf(previous, 'boss'));
+  if (previous === undefined) return null;
+  const boss = levelIdOf(previous, 'boss');
+  return progress.isCompleted(boss) ? null : { type: 'world', boss };
 }
 
-export function isLevelUnlocked(id: LevelId, progress: PlayerProgress): boolean {
+/** Nulo quando a fase está aberta. */
+export function levelLockOf(id: LevelId, progress: PlayerProgress): LockReason | null {
   const { world, slot } = splitLevelId(id);
-  if (!isWorldUnlocked(world, progress)) return false;
+  const worldLock = worldLockOf(world, progress);
+  if (worldLock) return worldLock;
 
+  const after = (level: LevelId): LockReason | null =>
+    progress.isCompleted(level) ? null : { type: 'level', level };
   switch (slot) {
     case '1':
-      return true;
+      return null;
     case '2':
-      return progress.isCompleted(levelIdOf(world, '1'));
+      return after(levelIdOf(world, '1'));
     case '3':
-      return progress.isCompleted(levelIdOf(world, '2'));
+      return after(levelIdOf(world, '2'));
     case 'special': {
       const stars = normalLevelsOf(world).map((level) => progress.starsOf(level).count);
-      return stars.reduce((total, count) => total + count, 0) >= STARS_TO_UNLOCK_SPECIAL;
+      const missing = STARS_TO_UNLOCK_SPECIAL - stars.reduce((total, count) => total + count, 0);
+      return missing > 0 ? { type: 'stars', missing } : null;
     }
-    case 'boss':
-      return normalLevelsOf(world).every((level) => progress.isCompleted(level));
+    case 'boss': {
+      const missing = normalLevelsOf(world).filter((level) => !progress.isCompleted(level));
+      return missing.length > 0 ? { type: 'levels', missing } : null;
+    }
   }
 }
+
+export const isWorldUnlocked = (world: WorldId, progress: PlayerProgress): boolean =>
+  worldLockOf(world, progress) === null;
+
+export const isLevelUnlocked = (id: LevelId, progress: PlayerProgress): boolean =>
+  levelLockOf(id, progress) === null;

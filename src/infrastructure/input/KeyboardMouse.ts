@@ -1,17 +1,6 @@
+import { FIXED_KEYS, type KeyAction, type KeyBindings } from '@application/settings/KeyBindings';
 import { type DeviceReading } from './DeviceReading';
 import { HeldButtons } from './HeldButtons';
-
-const KEYS = {
-  forward: ['KeyW', 'ArrowUp'],
-  back: ['KeyS', 'ArrowDown'],
-  left: ['KeyA', 'ArrowLeft'],
-  right: ['KeyD', 'ArrowRight'],
-  jump: ['Space'],
-  attack: ['KeyJ', 'MouseLeft'],
-  sprint: ['ShiftLeft', 'ShiftRight'],
-  pause: ['KeyP', 'Escape'],
-} as const;
-const KNOWN = new Set<string>(Object.values(KEYS).flat());
 
 const RADIANS_PER_PIXEL = 0.0024;
 /** Ao soltar o mouse com Esc, alguns navegadores avisam duas vezes: pela tecla e pelo mouse. */
@@ -29,7 +18,12 @@ export class KeyboardMouse {
   private freeing = false;
   private lastEscapeMs = -Infinity;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  private enabled = false;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly keys: () => KeyBindings,
+  ) {
     const { signal } = this.listeners;
     window.addEventListener('keydown', this.handleKeyDown, { signal });
     window.addEventListener('keyup', this.handleKeyUp, { signal });
@@ -43,9 +37,10 @@ export class KeyboardMouse {
 
   read(): DeviceReading {
     const { buttons } = this;
-    const pressed = (names: readonly string[]) => names.some((name) => buttons.isDown(name));
-    const x = Number(pressed(KEYS.right)) - Number(pressed(KEYS.left));
-    const y = Number(pressed(KEYS.forward)) - Number(pressed(KEYS.back));
+    const pressed = (action: KeyAction) =>
+      this.codesOf(action).some((code) => buttons.isDown(code));
+    const x = Number(pressed('right')) - Number(pressed('left'));
+    const y = Number(pressed('forward')) - Number(pressed('back'));
     // Na diagonal, dois eixos cheios dariam 1,41: andaria mais rápido.
     const length = Math.max(1, Math.hypot(x, y));
     const reading: DeviceReading = {
@@ -53,16 +48,22 @@ export class KeyboardMouse {
       intent: {
         move: { x: x / length, y: y / length },
         look: { x: this.lookX, y: this.lookY },
-        jump: pressed(KEYS.jump),
-        attack: pressed(KEYS.attack),
-        sprint: pressed(KEYS.sprint),
-        pause: KEYS.pause.some((name) => buttons.wasPressed(name)),
+        jump: pressed('jump'),
+        attack: pressed('attack'),
+        sprint: pressed('sprint'),
+        pause: this.codesOf('pause').some((code) => buttons.wasPressed(code)),
       },
     };
     buttons.endRead();
     this.lookX = this.lookY = 0;
     this.used = false;
     return reading;
+  }
+
+  /** Desligado, não ouve nada e devolve as teclas à página. Ao ligar, começa do zero. */
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    this.release();
   }
 
   /** Prende o mouse para a câmera. */
@@ -84,13 +85,22 @@ export class KeyboardMouse {
     if (this.isLocked) document.exitPointerLock();
   }
 
+  private codesOf(action: KeyAction): readonly string[] {
+    return [this.keys()[action], ...FIXED_KEYS[action]];
+  }
+
+  private isKnown(code: string): boolean {
+    return [this.keys(), FIXED_KEYS].some((keys) => Object.values(keys).flat().includes(code));
+  }
+
   private get isLocked(): boolean {
     return document.pointerLockElement === this.canvas;
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    if (!KNOWN.has(event.code) || event.ctrlKey || event.altKey || event.metaKey) return;
-    // Em um botão ou campo do menu, a tecla é dele.
+    if (!this.enabled || !this.isKnown(event.code)) return;
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    // Em um botão ou campo na tela, a tecla é dele.
     if (event.target instanceof Element && event.target.closest('button, input, select')) return;
     // Espaço e setas rolariam a página.
     event.preventDefault();
@@ -105,7 +115,7 @@ export class KeyboardMouse {
   };
 
   private readonly handleMouseDown = (event: MouseEvent): void => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !this.enabled) return;
     this.used = true;
     if (this.isLocked) {
       this.buttons.press('MouseLeft');
@@ -133,7 +143,7 @@ export class KeyboardMouse {
     const alreadyTold = event.timeStamp - this.lastEscapeMs < SAME_ESCAPE_MS;
     const wasFreed = this.freeing;
     this.freeing = false;
-    if (alreadyTold || wasFreed) return;
+    if (alreadyTold || wasFreed || !this.enabled) return;
     this.release();
     if (document.hasFocus()) this.buttons.tap('Escape');
   };

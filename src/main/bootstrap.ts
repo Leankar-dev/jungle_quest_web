@@ -1,43 +1,59 @@
 import '@presentation/styles/fonts.css';
+import '@presentation/styles/tokens.css';
 import '@presentation/styles/base.css';
+import '@presentation/styles/components.css';
+import '@presentation/styles/screens.css';
+import '@presentation/styles/hud.css';
+import '@presentation/styles/dev.css';
 
 import { EventBus } from '@application/events/EventBus';
 import { type GameEventMap } from '@application/events/GameEvent';
+import { SettingsStore } from '@application/settings/SettingsStore';
 import { GameSession } from '@application/systems/GameSession';
+import { GameStateMachine } from '@application/systems/GameStateMachine';
 import { LoadProgress } from '@application/use-cases/LoadProgress';
 import { IndexedDbProgressRepository } from '@infrastructure/persistence/IndexedDbProgressRepository';
+import { LocalSettingsRepository } from '@infrastructure/persistence/LocalSettingsRepository';
 import { MemoryProgressRepository } from '@infrastructure/persistence/MemoryProgressRepository';
 import { ResilientProgressRepository } from '@infrastructure/persistence/ResilientProgressRepository';
 import { SystemClock } from '@infrastructure/system/SystemClock';
 import { assetUrl } from '@main/config';
+// `import type`, e não `{ type Game }`: esse ainda carregaria o módulo, e o Three.js com ele.
+import type { Game } from '@main/game/Game';
 import { type GameServices } from '@main/game/GameServices';
+import { GameUi } from '@main/ui/GameUi';
 import { showNotice } from '@presentation/components/Notice';
-import { ptBR } from '@presentation/i18n/pt-BR';
-import { showSplashScreen, waitForPlay } from '@presentation/screens/SplashScreen';
-import { showStartupErrorScreen } from '@presentation/screens/StartupErrorScreen';
+import { texts } from '@presentation/i18n/texts';
+import { ErrorScreen } from '@presentation/screens/ErrorScreen';
+import { TitleScreen } from '@presentation/screens/TitleScreen';
 
-async function createGameServices(): Promise<GameServices> {
+function createServices(): GameServices {
   const events = new EventBus<GameEventMap>((error, event) => {
     console.error(`Falha ao reagir a ${event.type}:`, error);
   });
   events.on('SaveWarning', ({ reason }) => {
-    showNotice(document.body, ptBR.save[reason]);
+    showNotice(document.body, texts.save[reason]);
   });
   events.on('SaveFailed', ({ cause }) => {
     console.error('Falha ao salvar o progresso:', cause);
-    showNotice(document.body, ptBR.save.failed);
+    showNotice(document.body, texts.save.failed);
   });
 
-  const repository = new ResilientProgressRepository(
-    new IndexedDbProgressRepository(() => window.indexedDB, new SystemClock()),
-    new MemoryProgressRepository(),
-    (cause) => {
-      console.warn('Sem armazenamento; usando a memória:', cause);
-    },
-  );
-  const session = new GameSession(events);
-  await new LoadProgress({ events, session, repository }).execute();
-  return { events, session, repository };
+  return {
+    events,
+    session: new GameSession(events),
+    state: new GameStateMachine(events),
+    repository: new ResilientProgressRepository(
+      new IndexedDbProgressRepository(() => window.indexedDB, new SystemClock()),
+      new MemoryProgressRepository(),
+      (cause) => {
+        console.warn('Sem armazenamento; usando a memória:', cause);
+      },
+    ),
+    settings: new SettingsStore(new LocalSettingsRepository(() => window.localStorage), (cause) => {
+      console.warn('As opções valem só até fechar a página:', cause);
+    }),
+  };
 }
 
 /** Importação sob demanda: a página inicial não baixa Three.js nem Rapier à toa. */
@@ -64,23 +80,71 @@ const DEMOS: ReadonlyMap<string, (root: HTMLElement) => Promise<void>> = new Map
   ],
 ]);
 
+function reportStartupError(root: HTMLElement, error: unknown): void {
+  console.error('Falha ao iniciar o Jungle Quest:', error);
+  root.replaceChildren();
+  new ErrorScreen('startupError', () => {
+    window.location.reload();
+  }).mount(root);
+}
+
+async function openGame(root: HTMLElement): Promise<void> {
+  const services = createServices();
+  const { events, session, state } = services;
+  const ui = new GameUi(root, services);
+  const first = new TitleScreen(assetUrl);
+  ui.screens.show(first);
+  await Promise.all([first.whenLogoReady(), new LoadProgress(services).execute()]);
+
+  /** Three.js, Rapier e as fases descem com o menu já na tela. */
+  let game: Promise<Game> | null = null;
+  const loadGame = () =>
+    (game ??= import('@main/game/Game').then((module) => new module.Game(services, ui)));
+  const play = async () => {
+    try {
+      const loaded = await loadGame();
+      // Quem está começando vai direto para a primeira fase, sem parar no mapa.
+      if (session.progress.completedLevels > 0) state.moveTo('map');
+      else await loaded.play('forest-1');
+    } catch (error) {
+      reportStartupError(root, error);
+    }
+  };
+  const showMenu = (screen: TitleScreen) => {
+    screen.showMenu({
+      hasProgress: session.progress.completedLevels > 0,
+      onPlay: () => void play(),
+      onAchievements: ui.openAchievements,
+      onOptions: ui.openOptions,
+      onCredits: ui.openCredits,
+    });
+  };
+  const showTitle = () => {
+    const screen = new TitleScreen(assetUrl);
+    ui.screens.show(screen);
+    showMenu(screen);
+  };
+
+  showMenu(first);
+  state.moveTo('menu');
+  events.on('GameStateChanged', ({ to }) => {
+    if (to === 'menu') showTitle();
+  });
+  events.on('ProgressReset', () => {
+    if (state.current === 'menu') showTitle();
+  });
+  loadGame().catch((error: unknown) => {
+    // Só avisa: o botão Jogar mostra a tela de erro, e o menu continua funcionando.
+    console.error('O jogo não terminou de carregar:', error);
+  });
+}
+
 async function bootstrap(root: HTMLElement): Promise<void> {
   try {
     const demo = DEMOS.get(new URLSearchParams(window.location.search).get('demo') ?? '');
-    if (demo) {
-      await demo(root);
-      return;
-    }
-    const screen = await showSplashScreen(root, assetUrl('ui/logo.webp'));
-    const services = await createGameServices();
-    await waitForPlay(screen);
-    const { startGame } = await import('@main/game/startGame');
-    startGame(root, services);
+    await (demo ?? openGame)(root);
   } catch (error) {
-    console.error('Falha ao iniciar o Jungle Quest:', error);
-    showStartupErrorScreen(root, () => {
-      window.location.reload();
-    });
+    reportStartupError(root, error);
   }
 }
 

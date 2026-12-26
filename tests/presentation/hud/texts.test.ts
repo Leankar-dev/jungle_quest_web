@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Objective } from '@domain/level/Objective';
 import { formatTime } from '@presentation/formatTime';
-import { describeObjective } from '@presentation/hud/describeObjective';
+import { describeObjective } from '@presentation/describe';
 
 const describeWith = (objective: Objective, done = 0) =>
   describeObjective({

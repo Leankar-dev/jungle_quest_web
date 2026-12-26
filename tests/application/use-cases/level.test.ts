@@ -303,3 +303,19 @@ describe('Partida completa simulada', () => {
     expect(game.session.progress.isCompleted('forest-1')).toBe(true);
   });
 });
+
+describe('Recomeçar pela pausa', () => {
+  it('conta o que foi feito e abre uma tentativa nova, sem passar pelo mapa', async () => {
+    const game = createTestGame();
+    await game.play('forest-1');
+    game.collectItem.execute({ kind: 'fragment', id: entityId('f1') });
+    game.state.moveTo('paused');
+    expect(await game.startLevel.execute('forest-1')).toEqual({ ok: true, value: undefined });
+    expect(game.session.attempt?.run.fragments).toBe(0);
+    expect(game.session.progress.stats.fragments).toBe(1);
+    const states = game.log.flatMap((event) =>
+      event.type === 'GameStateChanged' ? [event.to] : [],
+    );
+    expect(states.slice(-3)).toEqual(['paused', 'loading', 'playing']);
+  });
+});

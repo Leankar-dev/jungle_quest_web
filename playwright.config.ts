@@ -7,6 +7,8 @@ export default defineConfig({
     baseURL: 'http://localhost:5173',
     // O Chrome já instalado, com a placa de vídeo real: por software a cena levaria minutos.
     channel: 'chrome',
+    // Um botão que não responde falha logo, em vez de gastar o tempo do teste inteiro.
+    actionTimeout: 10_000,
     viewport: { width: 1280, height: 720 },
     launchOptions: { args: ['--enable-gpu', '--ignore-gpu-blocklist'] },
   },

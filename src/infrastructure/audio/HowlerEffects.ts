@@ -1,5 +1,5 @@
 import { Howl } from 'howler';
-import { type AudioPort } from '@application/ports/AudioPort';
+import { type AudioChannel, type AudioPort } from '@application/ports/AudioPort';
 import { type Vec3 } from '@domain/shared/Vec3';
 import { hearAt, type Listener } from './hearAt';
 
@@ -10,8 +10,9 @@ const MIN_REPEAT_MS = 40;
  * Só os efeitos do combate. Música, ambiente, canais de volume e passos são da fase 11, que
  * completa a `AudioPort`.
  */
-export class HowlerEffects implements Pick<AudioPort, 'playEffect'> {
+export class HowlerEffects implements Pick<AudioPort, 'playEffect' | 'setVolume'> {
   private readonly sounds: ReadonlyMap<string, Howl>;
+  private master = 1;
   private readonly lastPlayedMs = new Map<string, number>();
 
   constructor(
@@ -32,6 +33,11 @@ export class HowlerEffects implements Pick<AudioPort, 'playEffect'> {
     );
   }
 
+  /** Só há efeitos por enquanto: os outros canais entram na fase 11. */
+  setVolume(channel: AudioChannel, volume: number): void {
+    if (channel === 'effects') this.master = volume;
+  }
+
   playEffect(name: string, position?: Vec3): void {
     const sound = this.sounds.get(name);
     if (!sound) throw new Error(`Som ${name} não foi registrado`);
@@ -40,10 +46,10 @@ export class HowlerEffects implements Pick<AudioPort, 'playEffect'> {
     const listener = this.listener();
     const { volume, pan } =
       position && listener ? hearAt(listener, position) : { volume: 1, pan: 0 };
-    if (volume === 0) return;
+    if (volume * this.master === 0) return;
     this.lastPlayedMs.set(name, now);
     const id = sound.play();
-    sound.volume(volume, id);
+    sound.volume(volume * this.master, id);
     sound.stereo(pan, id);
   }
 }

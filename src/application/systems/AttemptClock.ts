@@ -7,9 +7,14 @@ export class AttemptClock {
   advance(deltaSeconds: number): void {
     const attempt = this.session.activeAttempt;
     if (!attempt) return;
-    this.session.update(attempt, {
-      run: attempt.run.tick(deltaSeconds),
-      vitals: attempt.vitals.tick(deltaSeconds),
-    });
+    const run = attempt.run.tick(deltaSeconds);
+    const seconds = Math.floor(run.elapsedSeconds);
+    // A tela mostra segundos: avisar a cada passo seria 60 vezes mais trabalho por nada.
+    const ticked = seconds > Math.floor(attempt.run.elapsedSeconds);
+    this.session.update(
+      attempt,
+      { run, vitals: attempt.vitals.tick(deltaSeconds) },
+      ticked ? [{ type: 'ClockTicked', seconds }] : [],
+    );
   }
 }

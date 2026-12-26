@@ -1,0 +1,114 @@
+.hud {
+  position: fixed;
+  z-index: var(--layer-hud);
+  inset: var(--space-2) var(--edge) auto;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  gap: var(--space-1) var(--space-2);
+  align-items: start;
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.hud__group {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  width: fit-content;
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-panel);
+  font-variant-numeric: tabular-nums;
+  transition: opacity var(--time-normal);
+}
+
+/* Continua na página: o leitor de tela ainda pode consultá-lo. */
+.hud__group.is-discreet {
+  opacity: 0;
+}
+
+.hud > .hud__group:nth-of-type(2) {
+  justify-self: end;
+}
+
+.hud__group > img {
+  width: calc(var(--unit) * 1.5);
+  height: calc(var(--unit) * 1.5);
+}
+
+.hud__center {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  text-align: center;
+}
+
+.boss {
+  display: grid;
+  justify-items: center;
+  width: min(28rem, 80vw);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-panel);
+}
+
+.boss__bar {
+  width: 100%;
+  height: 1rem;
+  border: 1px solid var(--color-text-muted);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+  appearance: none;
+}
+
+.boss__bar::-webkit-meter-bar {
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+}
+
+.boss__bar::-webkit-meter-optimum-value {
+  border-radius: var(--radius-small);
+  background: var(--color-heart);
+}
+
+.boss__bar::-moz-meter-bar {
+  border-radius: var(--radius-small);
+  background: var(--color-heart);
+}
+
+.hint {
+  position: fixed;
+  z-index: var(--layer-hud);
+  inset: auto var(--edge) var(--space-2);
+  width: fit-content;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-panel);
+  font-size: var(--text-small);
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (width < 48rem) {
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  /* O objetivo desce para a própria linha. */
+  .hud__center {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .hud__group {
+    padding: var(--space-1);
+  }
+}
