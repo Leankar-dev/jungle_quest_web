@@ -1,0 +1,177 @@
+import { NoToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer } from 'three';
+import { type RendererPort } from '@application/ports/RendererPort';
+import { type LevelId } from '@domain/shared/ids';
+import { type ThreeAssetLoader } from './assets/threeAssets';
+import { PostProcessing } from './post/PostProcessing';
+import { chooseQuality, QUALITY, type QualityLevel } from './quality';
+import { readHardware } from './readHardware';
+import { type Stage, type StageContext } from './scene/Stage';
+
+export interface ThreeRendererOptions {
+  readonly container: HTMLElement;
+  readonly assets: ThreeAssetLoader;
+  /** Monta a cena de uma fase. O renderer não sabe o que há nela. */
+  readonly createStage: (id: LevelId, context: StageContext) => Promise<Stage>;
+  /** Falha fora de uma chamada direta, como ao remontar a cena após perder o contexto. */
+  readonly onError: (error: unknown) => void;
+}
+
+export interface RenderStats {
+  readonly drawCalls: number;
+  readonly triangles: number;
+  readonly geometries: number;
+  readonly textures: number;
+  /** Shaders compilados. */
+  readonly programs: number;
+}
+
+export type RenderFeature = 'occlusion' | 'fog' | 'skyLight';
+
+/** Depois de a aba dormir, o vento não dá um salto. */
+const MAX_DELTA_SECONDS = 0.1;
+
+export class ThreeRenderer implements RendererPort {
+  readonly camera = new PerspectiveCamera(55, 1, 0.1, 400);
+  private readonly renderer: WebGLRenderer;
+  private readonly resizeObserver: ResizeObserver;
+  private readonly disabled = new Set<RenderFeature>();
+  private quality: QualityLevel;
+  private current: { id: LevelId; stage: Stage; post: PostProcessing } | null = null;
+  /** Aumenta a cada pedido: uma fase que terminar de carregar atrasada é descartada. */
+  private loadTicket = 0;
+  private lastRenderMs = performance.now();
+
+  constructor(private readonly options: ThreeRendererOptions) {
+    // antialias desligado: o SMAA, no pós-processamento, cuida das bordas.
+    this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = NoToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    // Um quadro tem vários passos; sem isto, os números seriam só os do último.
+    this.renderer.info.autoReset = false;
+    this.quality = chooseQuality(readHardware(this.renderer.getContext()));
+
+    const { domElement } = this.renderer;
+    domElement.className = 'game-canvas';
+    domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
+    options.container.append(domElement);
+
+    this.resizeObserver = new ResizeObserver(() => {
+      this.resize();
+    });
+    this.resizeObserver.observe(options.container);
+  }
+
+  get canvas(): HTMLCanvasElement {
+    return this.renderer.domElement;
+  }
+
+  get qualityLevel(): QualityLevel {
+    return this.quality;
+  }
+
+  get stats(): RenderStats {
+    const { render, memory, programs } = this.renderer.info;
+    return {
+      drawCalls: render.calls,
+      triangles: render.triangles,
+      geometries: memory.geometries,
+      textures: memory.textures,
+      programs: programs?.length ?? 0,
+    };
+  }
+
+  async loadLevel(id: LevelId, onProgress: (fraction: number) => void): Promise<void> {
+    this.unloadLevel();
+    const ticket = this.loadTicket;
+    const { renderer, camera } = this;
+    const { assets, createStage } = this.options;
+    const stage = await createStage(id, { renderer, assets, camera, onProgress });
+    if (ticket !== this.loadTicket) {
+      stage.dispose();
+      return;
+    }
+
+    renderer.toneMappingExposure = stage.theme.exposure;
+    this.current = { id, stage, post: new PostProcessing(renderer, stage.scene, camera) };
+    for (const feature of this.disabled) this.applyFeature(feature, false);
+    this.setQuality(this.quality);
+    // O primeiro quadro compila os shaders e envia as texturas: melhor travar aqui que no jogo.
+    this.render();
+  }
+
+  unloadLevel(): void {
+    this.loadTicket++;
+    this.current?.post.dispose();
+    this.current?.stage.dispose();
+    this.current = null;
+    this.renderer.renderLists.dispose();
+  }
+
+  /** O alfa de interpolação passa a ser usado quando houver personagens (fase 05). */
+  render(): void {
+    if (!this.current || this.renderer.getContext().isContextLost()) return;
+    const now = performance.now();
+    const delta = Math.min((now - this.lastRenderMs) / 1000, MAX_DELTA_SECONDS);
+    this.lastRenderMs = now;
+    this.renderer.info.reset();
+    this.current.stage.update(delta);
+    this.current.post.render(delta);
+  }
+
+  setQuality(level: QualityLevel): void {
+    this.quality = level;
+    this.current?.stage.applyQuality(QUALITY[level]);
+    this.current?.post.applyQuality(QUALITY[level]);
+    this.resize();
+  }
+
+  setFeature(feature: RenderFeature, enabled: boolean): void {
+    if (enabled) this.disabled.delete(feature);
+    else this.disabled.add(feature);
+    this.applyFeature(feature, enabled);
+  }
+
+  dispose(): void {
+    this.unloadLevel();
+    this.resizeObserver.disconnect();
+    this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
+    this.renderer.dispose();
+    this.canvas.remove();
+  }
+
+  private applyFeature(feature: RenderFeature, enabled: boolean): void {
+    if (!this.current) return;
+    const { stage, post } = this.current;
+    switch (feature) {
+      case 'occlusion':
+        post.setOcclusion(enabled);
+        break;
+      case 'fog':
+        stage.setFog(enabled);
+        break;
+      case 'skyLight':
+        stage.setSkyLight(enabled);
+        break;
+    }
+  }
+
+  private resize(): void {
+    const { clientWidth: width, clientHeight: height } = this.options.container;
+    if (width === 0 || height === 0) return;
+    const { maxPixelRatio } = QUALITY[this.quality];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
+    this.renderer.setSize(width, height);
+    this.current?.post.setSize(width, height);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    // Mudar o tamanho apaga a tela; redesenhar já evita um quadro preto.
+    this.render();
+  }
+
+  /** O sistema pode tomar a placa de vídeo (outro programa, suspensão). O céu precisa ser refeito. */
+  private readonly handleContextRestored = (): void => {
+    if (!this.current) return;
+    this.loadLevel(this.current.id, () => undefined).catch(this.options.onError);
+  };
+}

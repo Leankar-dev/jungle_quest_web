@@ -1,0 +1,71 @@
+import {
+  Color,
+  type DataTexture,
+  FogExp2,
+  MathUtils,
+  PMREMGenerator,
+  type Scene,
+  Vector3,
+  type WebGLRenderer,
+  type WebGLRenderTarget,
+} from 'three';
+import { type WorldTheme } from '../themes/WorldTheme';
+import { findSunDirection, skyFromHdri } from './findSunDirection';
+
+/** Céu, luz do céu e névoa. */
+export class Environment {
+  /** Já girada como o céu e com a elevação mínima do tema. */
+  readonly sunDirection: Vector3;
+  private readonly lightMap: WebGLRenderTarget;
+  private readonly fog: FogExp2;
+
+  constructor(
+    renderer: WebGLRenderer,
+    private readonly scene: Scene,
+    hdri: DataTexture,
+    private readonly theme: WorldTheme,
+  ) {
+    // PMREM: versões cada vez mais borradas do céu, para superfícies ásperas refletirem certo.
+    const generator = new PMREMGenerator(renderer);
+    this.lightMap = generator.fromEquirectangular(hdri);
+    generator.dispose();
+
+    const found = findSunDirection(skyFromHdri(hdri));
+    const azimuth = MathUtils.degToRad(theme.sun.azimuth);
+    const skyRotation = Math.atan2(found.z, found.x) - azimuth;
+    const elevation = Math.max(
+      Math.asin(MathUtils.clamp(found.y, -1, 1)),
+      MathUtils.degToRad(theme.sun.minElevation),
+    );
+    this.sunDirection = new Vector3(
+      Math.cos(elevation) * Math.cos(azimuth),
+      Math.sin(elevation),
+      Math.cos(elevation) * Math.sin(azimuth),
+    );
+
+    this.fog = new FogExp2(new Color(theme.fog.color), theme.fog.density);
+    scene.background = hdri;
+    scene.backgroundIntensity = theme.backgroundIntensity;
+    scene.backgroundRotation.y = skyRotation;
+    scene.environment = this.lightMap.texture;
+    scene.environmentIntensity = theme.environmentIntensity;
+    scene.environmentRotation.y = skyRotation;
+    scene.fog = this.fog;
+  }
+
+  setFog(enabled: boolean): void {
+    // Densidade zero, em vez de remover: tirar a névoa recompilaria todos os materiais.
+    this.fog.density = enabled ? this.theme.fog.density : 0;
+  }
+
+  setSkyLight(enabled: boolean): void {
+    this.scene.environmentIntensity = enabled ? this.theme.environmentIntensity : 0;
+  }
+
+  dispose(): void {
+    this.scene.background = null;
+    this.scene.environment = null;
+    this.scene.fog = null;
+    this.lightMap.dispose();
+  }
+}

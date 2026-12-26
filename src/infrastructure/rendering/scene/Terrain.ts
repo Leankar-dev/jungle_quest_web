@@ -1,0 +1,43 @@
+import { Mesh, PlaneGeometry, type Scene, type Texture } from 'three';
+import { createTerrainMaterial, type SurfaceTextures } from '../materials/terrainMaterial';
+
+export interface TerrainOptions {
+  readonly size: number;
+  readonly segments: number;
+  readonly heightAt: (x: number, z: number) => number;
+  readonly tileMeters: number;
+  readonly ground: SurfaceTextures;
+  readonly rock: SurfaceTextures;
+  readonly noise: Texture;
+}
+
+export class Terrain {
+  private readonly mesh: Mesh;
+
+  constructor(scene: Scene, options: TerrainOptions) {
+    const { size, segments, heightAt, tileMeters } = options;
+    const geometry = new PlaneGeometry(size, size, segments, segments);
+    geometry.rotateX(-Math.PI / 2);
+    const position = geometry.getAttribute('position');
+    const uv = geometry.getAttribute('uv');
+    for (let i = 0; i < position.count; i++) {
+      const [x, z] = [position.getX(i), position.getZ(i)];
+      position.setY(i, heightAt(x, z));
+      uv.setXY(i, x / tileMeters, -z / tileMeters);
+    }
+    geometry.computeVertexNormals();
+
+    this.mesh = new Mesh(
+      geometry,
+      createTerrainMaterial(options.ground, options.rock, options.noise),
+    );
+    this.mesh.receiveShadow = true;
+    scene.add(this.mesh);
+  }
+
+  dispose(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    for (const material of [this.mesh.material].flat()) material.dispose();
+  }
+}

@@ -8,6 +8,30 @@ export const ptBR = {
     message: 'Verifique sua conexão e tente de novo. Se continuar, atualize o navegador.',
     retry: 'Tentar de novo',
   },
+  loading: {
+    title: 'Carregando',
+    preparing: 'Preparando a cena…',
+  },
+  loadError: {
+    title: 'Não foi possível carregar a fase',
+    message: 'Um dos arquivos não chegou. Verifique sua conexão e tente de novo.',
+    retry: 'Tentar de novo',
+  },
+  dev: {
+    title: 'Painel de desenvolvimento',
+    stats: {
+      fps: 'FPS',
+      drawCalls: 'Draw calls',
+      triangles: 'Triângulos',
+      geometries: 'Geometrias',
+      textures: 'Texturas',
+      programs: 'Shaders',
+    },
+    quality: 'Qualidade',
+    qualities: { low: 'Baixa', medium: 'Média', high: 'Alta' },
+    features: { occlusion: 'Oclusão', fog: 'Névoa', skyLight: 'Luz do HDRI' },
+    reload: 'Trocar de cena',
+  },
   notice: {
     close: 'Entendi',
   },

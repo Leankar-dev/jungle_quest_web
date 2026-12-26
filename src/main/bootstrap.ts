@@ -39,6 +39,12 @@ async function loadProgress(): Promise<void> {
 
 async function bootstrap(root: HTMLElement): Promise<void> {
   try {
+    if (new URLSearchParams(window.location.search).get('demo') === 'forest') {
+      // Importação sob demanda: a página inicial não baixa o Three.js à toa.
+      const { runDemo } = await import('@main/demo/runDemo');
+      await runDemo(root);
+      return;
+    }
     await showSplashScreen(root, assetUrl('ui/logo.webp'));
     await loadProgress();
   } catch (error) {

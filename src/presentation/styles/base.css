@@ -92,3 +92,61 @@ body {
   flex: 1 1 280px;
   margin: 0;
 }
+
+.game-stage {
+  position: fixed;
+  inset: 0;
+}
+
+.game-canvas {
+  display: block;
+  touch-action: none;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--color-background);
+}
+
+.loading__title {
+  color: var(--color-gold);
+  font: 700 24px/1.2 var(--font-title);
+}
+
+.loading__bar {
+  width: min(320px, 80vw);
+  height: var(--space);
+  accent-color: var(--color-gold);
+}
+
+.dev-panel {
+  position: fixed;
+  top: var(--space);
+  right: var(--space);
+  display: grid;
+  gap: var(--space);
+  width: 200px;
+  padding: calc(var(--space) * 1.5);
+  border-radius: var(--space);
+  background: rgb(15 31 23 / 82%);
+  font-size: 16px;
+}
+
+.dev-panel dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+}
+
+.dev-panel dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dev-panel label {
+  display: flex;
+  gap: var(--space);
+  align-items: center;
+}
