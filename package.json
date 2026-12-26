@@ -17,6 +17,7 @@
     "arch": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "check": "npm run typecheck && npm run lint && npm run arch && npm run test"
   },
   "dependencies": {

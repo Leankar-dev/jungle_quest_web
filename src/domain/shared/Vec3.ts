@@ -1,0 +1,8 @@
+/** Posição em metros, com Y para cima. */
+export interface Vec3 {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+export const vec3 = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
