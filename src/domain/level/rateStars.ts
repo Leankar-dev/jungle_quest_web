@@ -14,9 +14,12 @@ export function rateStars(run: LevelRun, hearts: Hearts): StarRating {
       ? run.heartsLost <= MAX_HEARTS_LOST_TO_BOSS
       : run.fragments >= FRAGMENTS_PER_LEVEL;
 
-  // Sobrevivência tem duração fixa, então o tempo não mede habilidade ali.
+  // Sobrevivência tem duração fixa, então o tempo não mede habilidade ali. Renascer enche os
+  // corações: por isso também é preciso não ter perdido vida.
   const mastery =
-    objective.type === 'survive' ? hearts.isFull : run.elapsedSeconds <= targetSeconds;
+    objective.type === 'survive'
+      ? hearts.isFull && run.livesLost === 0
+      : run.elapsedSeconds <= targetSeconds;
 
   return new StarRating(true, exploration, mastery);
 }

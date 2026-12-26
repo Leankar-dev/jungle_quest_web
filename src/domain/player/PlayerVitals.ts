@@ -12,6 +12,8 @@ export interface VitalsChange {
   readonly events: readonly PlayerEvent[];
 }
 
+export type RespawnError = 'still_standing' | 'no_lives_left';
+
 export class PlayerVitals {
   private constructor(
     readonly hearts: Hearts,
@@ -70,7 +72,7 @@ export class PlayerVitals {
     };
   }
 
-  respawn(): Result<PlayerVitals, 'still_standing' | 'no_lives_left'> {
+  respawn(): Result<PlayerVitals, RespawnError> {
     if (!this.isDown) return err('still_standing');
     if (this.lives.isEmpty) return err('no_lives_left');
     return ok(new PlayerVitals(this.hearts.refill(), this.lives, 0));

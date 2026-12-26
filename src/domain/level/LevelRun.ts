@@ -20,6 +20,7 @@ export interface Checkpoint {
 interface RunState {
   readonly elapsedSeconds: number;
   readonly heartsLost: number;
+  readonly livesLost: number;
   readonly checkpoint: Checkpoint | null;
   // Conjuntos de IDs, e não contadores: tocar duas vezes no mesmo item não conta em dobro.
   readonly fragmentIds: ReadonlySet<EntityId>;
@@ -33,6 +34,7 @@ interface RunState {
 const INITIAL_STATE: RunState = {
   elapsedSeconds: 0,
   heartsLost: 0,
+  livesLost: 0,
   checkpoint: null,
   fragmentIds: new Set(),
   keyIds: new Set(),
@@ -72,6 +74,10 @@ export class LevelRun {
     return this.state.heartsLost;
   }
 
+  get livesLost(): number {
+    return this.state.livesLost;
+  }
+
   get checkpoint(): Checkpoint | null {
     return this.state.checkpoint;
   }
@@ -96,6 +102,10 @@ export class LevelRun {
   recordDamage(heartsLost: number): LevelRun {
     assertCount(heartsLost, 'Dano');
     return this.with({ heartsLost: this.state.heartsLost + heartsLost });
+  }
+
+  recordLifeLost(): LevelRun {
+    return this.with({ livesLost: this.state.livesLost + 1 });
   }
 
   collectFragment(id: EntityId): LevelRun {

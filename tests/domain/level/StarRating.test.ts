@@ -63,6 +63,11 @@ describe('Estrelas em fase de sobrevivência', () => {
     expect(rate(survived, full.damage(1)).mastery).toBe(false);
   });
 
+  it('Maestria exige não perder vida, mesmo renascendo com os corações cheios', () => {
+    const run = LevelRun.start(survivalLevel).recordLifeLost().tick(90);
+    expect(rate(run)).toMatchObject({ completion: true, mastery: false });
+  });
+
   it('Maestria não depende de o último quadro passar um pouco dos 90 s', () => {
     expect(rate(LevelRun.start(survivalLevel).tick(90.016)).mastery).toBe(true);
   });
