@@ -23,10 +23,26 @@ export interface LevelLayout extends LevelDefinition {
   readonly breakables: readonly Breakable[];
   readonly checkpoints: readonly CheckpointElement[];
   readonly exit: LevelExit | null;
+  readonly boss: BossArena | null;
   readonly wind: WindSettings | null;
   readonly lava: LavaSettings | null;
   /** Tempestade de areia ou nevasca: menos visão e mais partículas no ar. */
   readonly storm: boolean;
+}
+
+/** Onde um chefe luta. Qual chefe é vem do mundo da fase. */
+export interface BossArena {
+  /** De onde ele sai do chão, e o centro do círculo em que anda. */
+  readonly position: Vec3;
+  readonly turnDegrees: number;
+  readonly radius: number;
+  readonly pillars: readonly PillarElement[];
+}
+
+/** Pilar que uma investida quebra. A posição é o centro da base. */
+export interface PillarElement {
+  readonly id: EntityId;
+  readonly position: Vec3;
 }
 
 /** Rajadas em ritmo fixo: calma, 1 s de aviso e vento. */
@@ -57,6 +73,15 @@ export interface Terrain {
   readonly grounds: readonly Ground[];
   readonly walls: readonly Wall[];
   readonly zones: readonly SurfaceZone[];
+  readonly ramps: readonly Ramp[];
+}
+
+/** Ladeira de gelo ao longo de Z, por onde se desliza. `top` e `bottom` são o meio de cada ponta. */
+export interface Ramp {
+  readonly id: EntityId;
+  readonly top: Vec3;
+  readonly bottom: Vec3;
+  readonly width: number;
 }
 
 /** Bloco de terra em que se pisa. A posição é o centro da face de cima. */
@@ -70,7 +95,7 @@ export interface Ground {
 /** Trecho de um bloco de chão com outra superfície. A posição é o centro, na altura do chão. */
 export interface SurfaceZone {
   readonly id: EntityId;
-  readonly surface: Exclude<SurfaceKind, 'firm'>;
+  readonly surface: Exclude<SurfaceKind, 'firm' | 'slope'>;
   readonly position: Vec3;
   readonly width: number;
   readonly depth: number;
@@ -131,8 +156,8 @@ export interface EnemySpawn {
   readonly position: Vec3;
   /** Até onde passeia em volta da posição. */
   readonly patrolRadius: number;
-  /** Nulo: já está na fase. Senão, sai do chão neste segundo e vai atrás do jogador. */
-  readonly appearsAt: number | null;
+  /** Nulo: já está na fase. Senão, sai do chão neste segundo, ou quando o chefe o invocar. */
+  readonly appearsAt: number | 'summoned' | null;
 }
 
 export interface SpikesHazard {
@@ -172,7 +197,8 @@ export interface CheckpointElement {
 }
 
 export interface LevelExit {
-  readonly kind: 'portal';
+  /** O baú termina a fase ao ser tocado; o portal precisa estar aceso. */
+  readonly kind: 'portal' | 'chest';
   readonly position: Vec3;
   readonly turnDegrees: number;
 }

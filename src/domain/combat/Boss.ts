@@ -10,6 +10,11 @@ export const BOSS_HEALTH: Readonly<Record<WorldId, number>> = {
   volcano: 12,
 };
 export const BOSS_STUN_SECONDS = 3;
+/**
+ * O núcleo se fecha depois de tantos golpes, mesmo antes dos 3 s. Sem limite, quem bate depressa
+ * venceria em duas aberturas e nem veria a segunda metade da luta.
+ */
+export const BOSS_HITS_PER_STUN = 2;
 const DAMAGE_PER_HIT = 1;
 
 export type BossState = 'idle' | 'warning' | 'attacking' | 'recovering' | 'stunned' | 'defeated';
@@ -42,10 +47,11 @@ export class Boss {
     readonly health: Health,
     readonly state: BossState,
     private readonly stunSecondsLeft: number,
+    private readonly hitsLeft: number,
   ) {}
 
   static spawn(world: WorldId): Boss {
-    return new Boss(world, Health.full(BOSS_HEALTH[world]), 'idle', 0);
+    return new Boss(world, Health.full(BOSS_HEALTH[world]), 'idle', 0, 0);
   }
 
   /** Derivado do estado, e não guardado à parte: os dois não têm como se contradizer. */
@@ -60,13 +66,13 @@ export class Boss {
 
   moveTo(next: BossState): Result<Boss, 'invalid_transition'> {
     if (NEXT_STATE[this.state] !== next) return err('invalid_transition');
-    return ok(new Boss(this.world, this.health, next, 0));
+    return ok(new Boss(this.world, this.health, next, 0, 0));
   }
 
   stun(): BossChange {
     if (this.state === 'stunned' || this.state === 'defeated') return { boss: this, events: [] };
     return {
-      boss: new Boss(this.world, this.health, 'stunned', BOSS_STUN_SECONDS),
+      boss: new Boss(this.world, this.health, 'stunned', BOSS_STUN_SECONDS, BOSS_HITS_PER_STUN),
       events: [{ type: 'BossStunned' }],
     };
   }
@@ -76,8 +82,8 @@ export class Boss {
     if (this.state !== 'stunned') return this;
     const left = this.stunSecondsLeft - deltaSeconds;
     return left > 0
-      ? new Boss(this.world, this.health, 'stunned', left)
-      : new Boss(this.world, this.health, 'idle', 0);
+      ? new Boss(this.world, this.health, 'stunned', left, this.hitsLeft)
+      : new Boss(this.world, this.health, 'idle', 0, 0);
   }
 
   hit(): BossChange {
@@ -88,11 +94,15 @@ export class Boss {
     const hurt: BossEvent = { type: 'BossHurt', healthLeft: health.current };
     if (health.isDepleted) {
       return {
-        boss: new Boss(this.world, health, 'defeated', 0),
+        boss: new Boss(this.world, health, 'defeated', 0, 0),
         events: [hurt, { type: 'BossDefeated' }],
       };
     }
-    const boss = new Boss(this.world, health, 'stunned', this.stunSecondsLeft);
+    const hitsLeft = this.hitsLeft - 1;
+    const boss =
+      hitsLeft > 0
+        ? new Boss(this.world, health, 'stunned', this.stunSecondsLeft, hitsLeft)
+        : new Boss(this.world, health, 'idle', 0, 0);
     const justEnraged = boss.isEnraged && !this.isEnraged;
     return { boss, events: justEnraged ? [hurt, { type: 'BossEnraged' }] : [hurt] };
   }

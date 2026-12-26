@@ -1,9 +1,11 @@
 import { type LevelLayout } from '@application/levels/LevelLayout';
 import { BARREL, LAUNCHER } from '@application/systems/combat/combatConfig';
+import { PILLAR } from '@application/systems/boss/bossConfig';
 import { EXIT_ID, PLAYER_ID } from '@application/systems/LevelPlay';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
 import { type RapierPhysics } from '@infrastructure/physics/RapierPhysics';
 import { colliderOf, placeDecoration } from './placeDecoration';
+import { rampBox } from './rampBox';
 
 /** Espessura do chão: maior que qualquer queda em um passo, para ninguém atravessá-lo. */
 const GROUND_THICKNESS = 3;
@@ -13,6 +15,8 @@ const CHECKPOINT_RADIUS = 2.6;
 /** Menor que os 1,8 m da peça: raspar nas pontas não fere. */
 const HAZARD_RADIUS = 0.8;
 const PORTAL_RADIUS = 0.8;
+/** O baú já se abre com o jogador chegando perto. */
+const CHEST = { size: vec3(1.6, 1, 0.9), reach: 1.5 };
 /** Os pés do arco ficam a esta distância do centro. */
 const PORTAL_PILLAR = { offset: 1.6, radius: 0.5, height: 3.4 };
 
@@ -29,6 +33,9 @@ const BUILDERS: Readonly<Record<string, Builder>> = {
         position: above(position, -GROUND_THICKNESS / 2),
       });
     }
+  },
+  ramps: (physics, { terrain }) => {
+    for (const ramp of terrain.ramps) physics.addSolid(rampBox(ramp));
   },
   walls: (physics, { terrain }) => {
     for (const { position, size } of terrain.walls) {
@@ -87,7 +94,13 @@ const BUILDERS: Readonly<Record<string, Builder>> = {
   },
   exit: (physics, { exit }) => {
     if (!exit) return;
-    const { position, turnDegrees } = exit;
+    const { kind, position, turnDegrees } = exit;
+    if (kind === 'chest') {
+      const { size, reach } = CHEST;
+      physics.addSolid({ size, position: above(position, size.y / 2) });
+      physics.addSensor(EXIT_ID, { kind: 'item', position: above(position, 0.8), radius: reach });
+      return;
+    }
     const turn = (turnDegrees * Math.PI) / 180;
     for (const side of [-1, 1]) {
       const offset = side * PORTAL_PILLAR.offset;
@@ -103,6 +116,13 @@ const BUILDERS: Readonly<Record<string, Builder>> = {
       position: above(position, 1.1),
       radius: PORTAL_RADIUS,
     });
+  },
+  pillars: (physics, { boss }) => {
+    const { size, height } = PILLAR;
+    // Plataformas, e não paredes: elas somem ao quebrar e voltam no mesmo lugar.
+    for (const { id, position } of boss?.pillars ?? []) {
+      physics.addPlatform(id, vec3(size, height, size), position, height / 2);
+    }
   },
 };
 

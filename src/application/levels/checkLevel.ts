@@ -1,6 +1,7 @@
 import { FRAGMENTS_PER_LEVEL } from '@domain/level/LevelDefinition';
 import { type Vec3 } from '@domain/shared/Vec3';
-import { checkpointSpawn, type LevelIssue, type LevelLayout } from './LevelLayout';
+import { BOSSES, ICICLES_PER_SLAM } from '@application/systems/boss/bossConfig';
+import { checkpointSpawn, type LevelExit, type LevelIssue, type LevelLayout } from './LevelLayout';
 import {
   covers,
   firmSurfaces,
@@ -14,6 +15,10 @@ import { SURFACES } from '@application/systems/world/surfaceProfiles';
 /** Distância mínima da borda para um lugar onde se aparece de repente. */
 const SPAWN_MARGIN = 0.5;
 const ROUNDING_SLACK = 1e-6;
+const RAMP_DEGREES = [8, 32] as const;
+const MIN_PILLARS = 4;
+/** Duas pancadas seguidas soltam seis; ainda precisa sobrar alguma. */
+const MIN_ICICLES = ICICLES_PER_SLAM * 2 + 2;
 
 /** Regras de sentido: cada campo pode estar certo sozinho, e a fase ainda assim não funcionar. */
 export function checkLevel(layout: LevelLayout): readonly LevelIssue[] {
@@ -25,6 +30,7 @@ export function checkLevel(layout: LevelLayout): readonly LevelIssue[] {
     ...checkBounds(layout),
     ...checkCliffs(layout),
     ...checkZones(layout),
+    ...checkRamps(layout),
     ...checkLava(layout),
   ];
 }
@@ -39,6 +45,8 @@ function checkIds(layout: LevelLayout): LevelIssue[] {
     hazards: layout.hazards,
     breakables: layout.breakables,
     checkpoints: layout.checkpoints,
+    'terrain.ramps': layout.terrain.ramps,
+    'boss.pillars': layout.boss?.pillars ?? [],
   };
   const firstUse = new Map<string, string>();
   const issues: LevelIssue[] = [];
@@ -53,14 +61,17 @@ function checkIds(layout: LevelLayout): LevelIssue[] {
   return issues;
 }
 
-function checkFragments({ collectibles }: LevelLayout): LevelIssue[] {
+function checkFragments({ collectibles, objective }: LevelLayout): LevelIssue[] {
+  // Contra um chefe, a segunda estrela é a dos corações: não há o que explorar.
+  if (objective.type === 'defeat_boss') return [];
   const count = collectibles.filter(({ kind }) => kind === 'fragment').length;
   if (count === FRAGMENTS_PER_LEVEL) return [];
   const message = `são ${String(FRAGMENTS_PER_LEVEL)} fragmentos por fase; há ${String(count)}`;
   return [{ path: 'collectibles', message }];
 }
 
-function checkObjective({ objective, collectibles, enemies, exit }: LevelLayout): LevelIssue[] {
+function checkObjective(layout: LevelLayout): LevelIssue[] {
+  const { objective, collectibles, enemies, exit, boss } = layout;
   const needs = (required: number, available: number, what: string): LevelIssue[] =>
     available >= required
       ? []
@@ -70,9 +81,14 @@ function checkObjective({ objective, collectibles, enemies, exit }: LevelLayout)
             message: `pede ${String(required)} ${what}, mas a fase só tem ${String(available)}`,
           },
         ];
-  const needsPortal: LevelIssue[] = exit
-    ? []
-    : [{ path: 'exit', message: `o objetivo ${objective.type} precisa de um portal` }];
+  const needsExit = (kind: LevelExit['kind'], name: string): LevelIssue[] =>
+    exit?.kind === kind
+      ? []
+      : [{ path: 'exit', message: `o objetivo ${objective.type} precisa de um ${name}` }];
+  const needsPortal = needsExit('portal', 'portal');
+  if (boss && objective.type !== 'defeat_boss') {
+    return [{ path: 'boss', message: 'só vale com o objetivo defeat_boss' }];
+  }
 
   switch (objective.type) {
     case 'reach_portal':
@@ -86,14 +102,47 @@ function checkObjective({ objective, collectibles, enemies, exit }: LevelLayout)
     case 'survive':
       return [];
     case 'open_chest':
+      return needsExit('chest', 'baú');
     case 'defeat_boss':
-      return [
-        {
-          path: 'objective.type',
-          message: `o formato ainda não tem como cumprir ${objective.type}`,
-        },
-      ];
+      return [...needsPortal, ...checkArena(layout)];
   }
+}
+
+/** A arena precisa ter chão sob o chefe e o que o atordoa; senão, a luta não teria fim. */
+function checkArena(layout: LevelLayout): LevelIssue[] {
+  const { boss, terrain, hazards, lava } = layout;
+  if (!boss) return [{ path: 'boss', message: 'o objetivo defeat_boss precisa de um chefe' }];
+  const issues: LevelIssue[] = [];
+  const { x, z } = boss.position;
+  // Ele não cai nem sobe degraus: o círculo inteiro precisa estar em um só bloco de chão.
+  const floor = terrain.grounds
+    .map(groundSurface)
+    .find(({ y }) => Math.abs(y - boss.position.y) < ROUNDING_SLACK);
+  if (!floor || !covers(floor, x, z, boss.radius)) {
+    issues.push({ path: 'boss.radius', message: 'o círculo do chefe sai do bloco de chão' });
+  }
+  boss.pillars.forEach(({ position }, i) => {
+    if (Math.hypot(position.x - x, position.z - z) < boss.radius) return;
+    issues.push({ path: `boss.pillars[${String(i)}].position`, message: 'fora do alcance dele' });
+  });
+  const { stun, enrage } = BOSSES[layout.world];
+  if (stun === 'broken_pillar' && boss.pillars.length < MIN_PILLARS) {
+    issues.push({ path: 'boss.pillars', message: `precisa de ${String(MIN_PILLARS)} pilares` });
+  }
+  const icicles = hazards.filter(({ kind }) => kind === 'icicle').length;
+  if (stun === 'fallen_icicle' && icicles < MIN_ICICLES) {
+    issues.push({ path: 'hazards', message: `precisa de ${String(MIN_ICICLES)} estalactites` });
+  }
+  if (enrage === 'rising_lava' && !lava) {
+    issues.push({ path: 'lava', message: 'este chefe faz a lava subir' });
+  }
+  if (enrage === 'summon' && !layout.enemies.some(({ appearsAt }) => appearsAt === 'summoned')) {
+    issues.push({
+      path: 'enemies',
+      message: 'este chefe invoca inimigos ("appearsAt": "summoned")',
+    });
+  }
+  return issues;
 }
 
 function checkFirmGround(layout: LevelLayout): LevelIssue[] {
@@ -158,6 +207,19 @@ function checkZones(layout: LevelLayout): LevelIssue[] {
       ...outside,
       ...caught.map(([place]) => ({ path: place, message: `está sobre ${zone.id}` })),
     ];
+  });
+}
+
+/** Íngreme demais vira parede; quase plana, ninguém desliza. E ela liga dois chãos. */
+function checkRamps({ terrain }: LevelLayout): LevelIssue[] {
+  return terrain.ramps.flatMap(({ top, bottom }, i): LevelIssue[] => {
+    const path = `terrain.ramps[${String(i)}]`;
+    const run = Math.abs(bottom.z - top.z);
+    const degrees = (Math.atan2(top.y - bottom.y, run) * 180) / Math.PI;
+    const [min, max] = RAMP_DEGREES;
+    if (top.x !== bottom.x) return [{ path, message: 'desce ao longo de Z: x é igual nas pontas' }];
+    if (degrees >= min && degrees <= max) return [];
+    return [{ path, message: `precisa descer de ${String(min)}° a ${String(max)}°` }];
   });
 }
 

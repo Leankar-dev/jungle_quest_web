@@ -6,7 +6,8 @@ import { StarRating } from '@domain/level/StarRating';
 import { PlayerProgress } from '@domain/progress/PlayerProgress';
 import { LEVEL_IDS } from '@domain/shared/ids';
 
-const COMPLETED = { stars: new StarRating(true, false, false), seconds: 999 };
+/** Duas estrelas: as especiais pedem seis das nove do mundo. */
+const COMPLETED = { stars: new StarRating(true, true, false), seconds: 999 };
 
 /** Todas as fases abertas, só na memória: o progresso de verdade não é lido nem alterado. */
 class FreePlayRepository implements ProgressRepository {

@@ -1,0 +1,481 @@
+{
+  "schemaVersion": 1,
+  "id": "forest-special",
+  "world": "forest",
+  "name": "Copa das Árvores",
+  "objective": {
+    "type": "open_chest"
+  },
+  "targetSeconds": 120,
+  "start": {
+    "position": [0, 0, 1]
+  },
+  "bounds": {
+    "min": [-40, -8, -104],
+    "max": [40, 40, 16]
+  },
+  "terrain": {
+    "valley": -13,
+    "hills": 18,
+    "seed": 31,
+    "grounds": [
+      {
+        "id": "stump",
+        "position": [0, 0, 0],
+        "size": [9, 9]
+      }
+    ],
+    "walls": []
+  },
+  "platforms": [
+    {
+      "id": "step-01",
+      "model": "platform",
+      "position": [0.0, 0.6, -8.3]
+    },
+    {
+      "id": "step-02",
+      "model": "platform_small",
+      "position": [1.7, 1.5, -13.1]
+    },
+    {
+      "id": "step-03",
+      "model": "platform_small",
+      "position": [5.1, 2.3, -15.9]
+    },
+    {
+      "id": "step-04",
+      "model": "platform",
+      "position": [9.7, 3.1, -18.6]
+    },
+    {
+      "id": "step-05",
+      "model": "platform_small",
+      "position": [10.6, 4.0, -23.5]
+    },
+    {
+      "id": "step-06",
+      "model": "platform_small",
+      "position": [9.3, 4.7, -27.2],
+      "collapses": true
+    },
+    {
+      "id": "step-07",
+      "model": "platform_small",
+      "position": [7.2, 5.2, -30.8],
+      "collapses": true
+    },
+    {
+      "id": "step-08",
+      "model": "block",
+      "position": [5.1, 6.0, -36.7],
+      "size": [6, 1.2, 6]
+    },
+    {
+      "id": "step-09",
+      "model": "platform_small",
+      "position": [-0.5, 6.9, -39.9]
+    },
+    {
+      "id": "step-10",
+      "model": "platform_small",
+      "position": [-4.4, 7.8, -39.9]
+    },
+    {
+      "id": "step-11",
+      "model": "platform",
+      "position": [-9.4, 8.4, -39.9],
+      "move": {
+        "to": [-16.4, 9.9, -39.9],
+        "seconds": 6
+      }
+    },
+    {
+      "id": "step-12",
+      "model": "platform_small",
+      "position": [-21.0, 10.7, -42.5]
+    },
+    {
+      "id": "step-13",
+      "model": "platform",
+      "position": [-22.8, 11.4, -47.4]
+    },
+    {
+      "id": "step-14",
+      "model": "platform_small",
+      "position": [-21.9, 12.2, -52.3],
+      "collapses": true
+    },
+    {
+      "id": "step-15",
+      "model": "platform_small",
+      "position": [-19.0, 13.0, -55.8],
+      "collapses": true
+    },
+    {
+      "id": "step-16",
+      "model": "platform_small",
+      "position": [-15.4, 13.6, -57.9],
+      "collapses": true
+    },
+    {
+      "id": "step-17",
+      "model": "block",
+      "position": [-9.9, 14.4, -62.5],
+      "size": [6, 1.2, 6]
+    },
+    {
+      "id": "step-18",
+      "model": "platform_small",
+      "position": [-4.1, 15.3, -62.5]
+    },
+    {
+      "id": "step-19",
+      "model": "platform",
+      "position": [0.9, 15.8, -63.4],
+      "move": {
+        "to": [6.9, 15.8, -66.4],
+        "seconds": 6
+      }
+    },
+    {
+      "id": "step-20",
+      "model": "platform_small",
+      "position": [8.6, 16.8, -71.1]
+    },
+    {
+      "id": "step-21",
+      "model": "platform_small",
+      "position": [7.2, 17.8, -74.9]
+    },
+    {
+      "id": "step-22",
+      "model": "platform",
+      "position": [2.7, 18.6, -78.6]
+    },
+    {
+      "id": "step-23",
+      "model": "platform_small",
+      "position": [-1.9, 19.4, -81.3],
+      "collapses": true
+    },
+    {
+      "id": "step-24",
+      "model": "platform_small",
+      "position": [-5.7, 20.2, -82.7],
+      "collapses": true
+    },
+    {
+      "id": "step-25",
+      "model": "platform_small",
+      "position": [-8.6, 21.1, -86.2]
+    },
+    {
+      "id": "step-26",
+      "model": "block",
+      "position": [-11.1, 21.9, -93.1],
+      "size": [8, 1.2, 8]
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "tree",
+        "position": [-15.0, -13, -11.3],
+        "turn": 9,
+        "scale": 5.4
+      },
+      {
+        "model": "tree",
+        "position": [13.5, -13, -4.6],
+        "turn": 254,
+        "scale": 4.8
+      },
+      {
+        "model": "tree",
+        "position": [-9.1, -13, -18.7],
+        "turn": 279,
+        "scale": 4.0
+      },
+      {
+        "model": "tree",
+        "position": [19.1, -13, -15.5],
+        "turn": 128,
+        "scale": 4.1
+      },
+      {
+        "model": "tree",
+        "position": [-4.0, -13, -25.9],
+        "turn": 349,
+        "scale": 4.5
+      },
+      {
+        "model": "tree",
+        "position": [25.3, -13, -21.0],
+        "turn": 209,
+        "scale": 5.2
+      },
+      {
+        "model": "tree",
+        "position": [-7.7, -13, -34.1],
+        "turn": 178,
+        "scale": 4.9
+      },
+      {
+        "model": "tree",
+        "position": [21.8, -13, -35.5],
+        "turn": 271,
+        "scale": 5.3
+      },
+      {
+        "model": "tree",
+        "position": [-14.3, -13, -42.0],
+        "turn": 161,
+        "scale": 5.2
+      },
+      {
+        "model": "tree",
+        "position": [11.0, -13, -44.5],
+        "turn": 265,
+        "scale": 4.9
+      },
+      {
+        "model": "tree",
+        "position": [-24.1, -13, -37.2],
+        "turn": 127,
+        "scale": 5.6
+      },
+      {
+        "model": "tree",
+        "position": [-4.5, -13, -43.4],
+        "turn": 296,
+        "scale": 4.9
+      },
+      {
+        "model": "tree",
+        "position": [-32.5, -13, -44.2],
+        "turn": 1,
+        "scale": 6.3
+      },
+      {
+        "model": "tree",
+        "position": [-16.2, -13, -51.4],
+        "turn": 130,
+        "scale": 5.6
+      },
+      {
+        "model": "tree",
+        "position": [-29.5, -13, -60.2],
+        "turn": 148,
+        "scale": 6.5
+      },
+      {
+        "model": "tree",
+        "position": [-4.4, -13, -59.9],
+        "turn": 152,
+        "scale": 6.9
+      },
+      {
+        "model": "tree",
+        "position": [-16.3, -13, -64.9],
+        "turn": 323,
+        "scale": 6.7
+      },
+      {
+        "model": "tree",
+        "position": [11.4, -13, -62.1],
+        "turn": 223,
+        "scale": 7.6
+      },
+      {
+        "model": "tree",
+        "position": [-1.8, -13, -75.6],
+        "turn": 78,
+        "scale": 7.3
+      },
+      {
+        "model": "tree",
+        "position": [20.1, -13, -79.9],
+        "turn": 223,
+        "scale": 8.0
+      },
+      {
+        "model": "tree",
+        "position": [-10.8, -13, -84.1],
+        "turn": 137,
+        "scale": 8.1
+      },
+      {
+        "model": "tree",
+        "position": [7.7, -13, -85.6],
+        "turn": 113,
+        "scale": 8.0
+      },
+      {
+        "model": "tree",
+        "position": [-21.7, -13, -90.0],
+        "turn": 191,
+        "scale": 8.1
+      },
+      {
+        "model": "tree",
+        "position": [-14.9, -13, -3.2],
+        "turn": 266,
+        "scale": 5.4
+      },
+      {
+        "model": "tree",
+        "position": [12.7, -13, 4.9],
+        "turn": 44,
+        "scale": 4.7
+      }
+    ],
+    "scatter": [
+      {
+        "model": "pachira",
+        "on": "valley",
+        "area": {
+          "center": [0.0, -32.5],
+          "size": [120, 125]
+        },
+        "density": 0.7,
+        "seed": 11,
+        "scale": [3.5, 5.5],
+        "clump": 5
+      },
+      {
+        "model": "fern",
+        "on": "ground",
+        "area": {
+          "center": [0.0, 0.0],
+          "size": [9.0, 9.0]
+        },
+        "density": 14,
+        "seed": 28,
+        "scale": [0.8, 1.4],
+        "clump": 1.5
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [0, 1, -2.6]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [0.0, 1.7, -8.3]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [5.1, 3.4, -15.9]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [9.7, 4.2, -18.6]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [10.6, 5.1, -23.5]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [7.2, 6.3, -30.8]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [3.3, 7.1, -36.7]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [-0.5, 8.0, -39.9]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [-4.4, 8.9, -39.9]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [-21.0, 11.8, -42.5]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [-22.8, 12.5, -47.4]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [-21.9, 13.3, -52.3]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [-15.4, 14.7, -57.9]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [-11.7, 15.5, -62.5]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [-4.1, 16.4, -62.5]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [8.6, 17.9, -71.1]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [7.2, 18.9, -74.9]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [2.7, 19.7, -78.6]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [-1.9, 20.5, -81.3]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [-8.6, 22.2, -86.2]
+    }
+  ],
+  "enemies": [],
+  "hazards": [],
+  "checkpoints": [
+    {
+      "id": "checkpoint-1",
+      "position": [6.9, 6.0, -36.7],
+      "turn": -90
+    },
+    {
+      "id": "checkpoint-2",
+      "position": [-8.1, 14.4, -62.5],
+      "turn": -90
+    }
+  ],
+  "exit": {
+    "kind": "chest",
+    "position": [-11.1, 21.9, -94.69999999999999],
+    "turn": 0
+  }
+}

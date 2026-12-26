@@ -72,6 +72,20 @@ const burstsOf = ({ energy, warning }: WorldTheme): Partial<Record<AnyCue, CueBu
   platform_fall: { smoke: dust(10, [0.3, 0.25, 0.22], 1.8) },
   quicksand_step: { smoke: dust(4, [0.55, 0.4, 0.26], 0.8) },
   lava_burn: { spark: sparks(22, [3.4, 1.1, 0.25], 5), smoke: dust(6, [0.12, 0.1, 0.1], 1.4) },
+  boss_rise: { smoke: dust(26, [0.34, 0.29, 0.24], 3.2) },
+  boss_slam: { spark: sparks(18, warning.spark, 6), smoke: dust(18, [0.36, 0.31, 0.26], 2.4) },
+  boss_throw: { spark: sparks(8, energy, 3) },
+  // Poucas e brancas no ricochete; muitas e da cor do núcleo quando o golpe entra.
+  boss_blocked: { spark: { ...sparks(9, [2.4, 2.4, 2.6], 6), seconds: 0.25 } },
+  boss_stunned: { spark: sparks(26, energy, 6) },
+  boss_hit: { spark: { ...sparks(30, energy, 8), size: [0.32, 0.06] } },
+  boss_death: { spark: sparks(40, energy, 9), smoke: dust(26, [0.34, 0.31, 0.28], 3.4) },
+  stone_burst: { spark: sparks(12, energy, 5), smoke: dust(8, [0.32, 0.29, 0.26], 1.6) },
+  stone_returned: { spark: sparks(24, [3, 2.6, 1.6], 7) },
+  pillar_broken: { smoke: dust(24, [0.52, 0.42, 0.32], 3) },
+  pillar_rise: { smoke: dust(14, [0.52, 0.42, 0.32], 2.2) },
+  chest_open: { spark: { ...sparks(36, [3.2, 2, 0.5], 3), lift: 5, seconds: 0.9 } },
+  portal_open: { spark: sparks(30, energy, 6) },
   crawler_emerge: { smoke: dust(12, [0.5, 0.42, 0.34], 1.6) },
 });
 

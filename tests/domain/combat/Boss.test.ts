@@ -6,7 +6,8 @@ const stunned = (world: Parameters<typeof Boss.spawn>[0] = 'forest') =>
 
 function hitTimes(boss: Boss, times: number) {
   let last = { boss, events: [] as ReturnType<Boss['hit']>['events'] };
-  for (let i = 0; i < times; i++) last = last.boss.hit();
+  // O núcleo se fecha a cada dois golpes: quem continua batendo precisa atordoar de novo.
+  for (let i = 0; i < times; i++) last = last.boss.stun().boss.hit();
   return last;
 }
 
@@ -61,6 +62,12 @@ describe('Vulnerabilidade do chefe', () => {
     const { boss, events } = stunned().hit();
     expect(boss.health.current).toBe(5);
     expect(events).toEqual([{ type: 'BossHurt', healthLeft: 5 }]);
+  });
+
+  it('o núcleo se fecha depois de dois golpes, mesmo antes dos 3 s', () => {
+    const { boss } = stunned().hit().boss.hit();
+    expect(boss).toMatchObject({ state: 'idle', isVulnerable: false });
+    expect(boss.hit().events).toEqual([{ type: 'BossHitBlocked' }]);
   });
 
   it('o atordoamento termina com o tempo e a proteção volta', () => {

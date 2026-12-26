@@ -9,7 +9,16 @@ import { type PlayerController } from '../player/PlayerController';
 import { Barrel } from './Barrel';
 import { AXE, BARREL, CRAWLER, IMPACT, PLAYER_BODY, PROJECTILE } from './combatConfig';
 import { CrawlerActor } from './CrawlerActor';
-import { axeArea, crawlerBody, isStomp, lungeArea, touches, touchesPlayer } from './hitAreas';
+import {
+  axeArea,
+  crawlerBody,
+  type EnemyHitTest,
+  isStomp,
+  lungeArea,
+  pushOut,
+  touches,
+  touchesPlayer,
+} from './hitAreas';
 import { Launcher } from './Launcher';
 import { type Projectile, ProjectilePool } from './ProjectilePool';
 import { Strike } from './Strike';
@@ -40,6 +49,7 @@ export class CombatSystem {
   private feetBefore: Vec3;
   private freezeLeft = 0;
   private seconds = 0;
+  private hasSummoned = false;
 
   constructor(private readonly options: CombatOptions) {
     const { layout, physics, random, player } = options;
@@ -79,18 +89,33 @@ export class CombatSystem {
   }
 
   /** Algo caiu do alto sobre eles. Para as regras, vale como um golpe por cima. */
-  strikeFromAbove(from: Vec3, isHit: (position: Vec3, id: EntityId) => boolean): void {
+  strikeFromAbove(from: Vec3, isHit: EnemyHitTest): void {
     for (const crawler of this.crawlers) {
       if (crawler.isAway || !isHit(crawler.position, crawler.id)) continue;
       this.hitCrawler(crawler, 'stomp', from);
     }
   }
 
+  /** O chefe chamou: os que esperavam por ele saem do chão. */
+  summon(): void {
+    this.hasSummoned = true;
+  }
+
+  /** O instante parado e o tremor de um golpe que acertou. */
+  impact(): void {
+    this.freezeLeft = IMPACT.freezeSeconds;
+    this.options.player.camera.shake(IMPACT.hitShake);
+  }
+
+  private hasCome({ appearsAt }: CrawlerActor): boolean {
+    return appearsAt === 'summoned' ? this.hasSummoned : this.seconds >= (appearsAt ?? 0);
+  }
+
   private updateCrawlers(deltaSeconds: number, target: Vec3 | null): void {
     this.seconds += deltaSeconds;
     for (const crawler of this.crawlers) {
       if (!crawler.hasEmerged) {
-        if (this.seconds < (crawler.appearsAt ?? 0)) continue;
+        if (!this.hasCome(crawler)) continue;
         if (crawler.emerge(deltaSeconds)) {
           const { events } = this.options;
           events.publish({ type: 'WorldCue', cue: 'crawler_emerge', position: crawler.position });
@@ -168,11 +193,6 @@ export class CombatSystem {
     onEnemyDefeated(crawler.id);
   }
 
-  private impact(): void {
-    this.freezeLeft = IMPACT.freezeSeconds;
-    this.options.player.camera.shake(IMPACT.hitShake);
-  }
-
   private resolveLunges(feet: Vec3): void {
     for (const crawler of this.crawlers) {
       if (!crawler.isStriking || this.landed.has(crawler.id)) continue;
@@ -188,12 +208,10 @@ export class CombatSystem {
     for (const { isAway, position } of this.crawlers) {
       if (isAway || feet.y > position.y + CRAWLER.topHeight) continue;
       if (feet.y + PLAYER_BODY.height < position.y) continue;
-      const [dx, dz] = [feet.x - position.x, feet.z - position.z];
-      const distance = Math.hypot(dx, dz);
-      if (distance >= reach) continue;
-      const [nx, nz] = distance > 0 ? [dx / distance, dz / distance] : [0, 1];
-      const overlap = Math.min(reach - distance, MAX_PLAYER_PUSH);
-      this.options.player.motor.shove(nx * overlap, nz * overlap);
+      const push = pushOut(feet, position, reach);
+      if (!push) continue;
+      const step = Math.min(push.overlap, MAX_PLAYER_PUSH);
+      this.options.player.motor.shove(push.x * step, push.z * step);
     }
   }
 

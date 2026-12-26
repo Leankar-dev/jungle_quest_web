@@ -1,7 +1,7 @@
 import { type PhysicsPort } from '@application/ports/PhysicsPort';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
 import { CameraShake } from './CameraShake';
-import { lerp, smoothingFactor } from './smoothing';
+import { lerp, lerpAngle, smoothingFactor } from './smoothing';
 
 export interface CameraConfig {
   readonly distance: number;
@@ -32,6 +32,25 @@ export interface CameraView {
   readonly target: Vec3;
 }
 
+/** Algo que precisa caber na tela junto com o jogador: o chefe. */
+export interface CameraFocus {
+  readonly point: Vec3;
+  /** De 0 (só o jogador) a 1 (só o ponto): para onde a câmera aponta entre os dois. */
+  readonly weight: number;
+}
+
+const FOCUS = {
+  /** Rapidez com que o enquadramento entra e sai. */
+  rate: 2.5,
+  /** Recua um pouco para cada metro entre os dois, a partir de `near`. */
+  near: 3,
+  metersPerMeter: 0.24,
+  maxExtraDistance: 3,
+  /** Sem ninguém mexendo na câmera por este tempo, ela se vira sozinha para o chefe. */
+  assistAfterSeconds: 0.7,
+  assistRate: 1.8,
+} as const;
+
 /** Menor que o corpo do jogador: partindo de dentro dele, a esfera nunca começa numa parede. */
 const COLLISION_RADIUS = 0.25;
 const HEAD_HEIGHT = 1.4;
@@ -41,9 +60,11 @@ const RETREAT_RATE = 5;
 const MIN_PITCH = -0.35;
 const MAX_PITCH = 1.25;
 const INITIAL_PITCH = 0.28;
+const MIN_FOCUS_WEIGHT = 0.001;
 
 export class CameraRig {
   config: CameraConfig = DEFAULT_CAMERA;
+  focus: CameraFocus | null = null;
 
   private yawAngle = 0;
   private pitch = INITIAL_PITCH;
@@ -51,6 +72,9 @@ export class CameraRig {
   private distance = DEFAULT_CAMERA.distance;
   private current: CameraView;
   private readonly shaking = new CameraShake();
+  /** O enquadramento atual, que alcança o de `focus` aos poucos. */
+  private framed: CameraFocus | null = null;
+  private sinceTurned = Infinity;
 
   constructor(
     private readonly physics: PhysicsPort,
@@ -71,6 +95,7 @@ export class CameraRig {
 
   turn(look: { readonly x: number; readonly y: number }): void {
     const { sensitivity, invertY } = this.config;
+    if (look.x !== 0 || look.y !== 0) this.sinceTurned = 0;
     this.yawAngle -= look.x * sensitivity;
     const upward = look.y * sensitivity * (invertY ? -1 : 1);
     // Olhar para cima é descer a câmera.
@@ -90,7 +115,8 @@ export class CameraRig {
       lerp(this.followed.y, player.y, smoothingFactor(verticalFollowRate, deltaSeconds)),
       lerp(this.followed.z, player.z, horizontal),
     );
-    this.distance = lerp(this.distance, distance, smoothingFactor(RETREAT_RATE, deltaSeconds));
+    const wanted = distance + this.frame(deltaSeconds, player);
+    this.distance = lerp(this.distance, wanted, smoothingFactor(RETREAT_RATE, deltaSeconds));
     const { position, target } = this.place(player);
     const shake = this.shaking.next(deltaSeconds);
     this.current = shake
@@ -112,7 +138,7 @@ export class CameraRig {
     const head = vec3(player.x, player.y + HEAD_HEIGHT, player.z);
     const { x, y, z } = this.followed;
     // O ponto observado se atrasa e poderia ficar dentro de um bloco: confere também esse trecho.
-    const target = this.advance(head, vec3(x, y + this.config.height, z));
+    const target = this.advance(head, this.aim(vec3(x, y + this.config.height, z)));
 
     const flat = Math.cos(this.pitch) * this.distance;
     const wanted = vec3(
@@ -123,6 +149,36 @@ export class CameraRig {
     const reach = this.physics.castSphere(target, wanted, COLLISION_RADIUS);
     this.distance *= reach;
     return { target, position: between(target, wanted, reach) };
+  }
+
+  /** Vira para o chefe e devolve quanto recuar para os dois caberem. */
+  private frame(deltaSeconds: number, player: Vec3): number {
+    this.sinceTurned += deltaSeconds;
+    const { focus, framed } = this;
+    const weight = lerp(
+      framed?.weight ?? 0,
+      focus?.weight ?? 0,
+      smoothingFactor(FOCUS.rate, deltaSeconds),
+    );
+    const point = focus?.point ?? framed?.point;
+    if (!point || weight < MIN_FOCUS_WEIGHT) {
+      this.framed = null;
+      return 0;
+    }
+    this.framed = { point, weight };
+    if (!focus) return 0;
+    if (this.sinceTurned > FOCUS.assistAfterSeconds) {
+      const facing = Math.atan2(player.x - point.x, player.z - point.z);
+      const turn = smoothingFactor(FOCUS.assistRate, deltaSeconds);
+      this.yawAngle = lerpAngle(this.yawAngle, facing, turn);
+    }
+    const apart = Math.hypot(player.x - point.x, player.z - point.z);
+    const extra = (apart - FOCUS.near) * FOCUS.metersPerMeter;
+    return Math.min(FOCUS.maxExtraDistance, Math.max(0, extra));
+  }
+
+  private aim(player: Vec3): Vec3 {
+    return this.framed ? between(player, this.framed.point, this.framed.weight) : player;
   }
 
   private advance(from: Vec3, to: Vec3): Vec3 {

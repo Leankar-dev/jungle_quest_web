@@ -14,6 +14,21 @@ const SOUND_OF: Readonly<Record<CombatCue, string>> = {
   launcher_warning: 'lava_burn',
   projectile_burst: 'land',
   barrel_broken: 'ice_crack',
+  boss_rise: 'boss_slam',
+  boss_roar: 'boss_roar',
+  boss_windup: 'boss_throw',
+  boss_slam: 'boss_slam',
+  boss_throw: 'boss_throw',
+  // O pacote não tem um som de atordoar: o sino do checkpoint diz "agora!".
+  boss_stunned: 'checkpoint',
+  boss_hit: 'boss_hit',
+  // Seco e agudo: o ouvido também percebe que não valeu.
+  boss_blocked: 'ice_crack',
+  boss_death: 'boss_death',
+  stone_burst: 'land',
+  stone_returned: 'hit_enemy',
+  pillar_broken: 'boss_slam',
+  pillar_rise: 'land',
 };
 /** O pacote não tem um som próprio para tudo: vento e areia reaproveitam os do deserto. */
 const WORLD_SOUND_OF: Readonly<Record<WorldCue, string>> = {
@@ -26,6 +41,11 @@ const WORLD_SOUND_OF: Readonly<Record<WorldCue, string>> = {
   ice_step: 'step_ice_1',
   lava_burn: 'lava_burn',
   crawler_emerge: 'step_desert_3',
+  floor_freeze: 'ice_crack',
+  lava_rise: 'lava_burn',
+  storm_start: WIND_SOUND,
+  chest_open: 'chest',
+  portal_open: 'portal',
 };
 const HEAL_SOUND = 'heart';
 

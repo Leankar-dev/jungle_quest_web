@@ -120,6 +120,38 @@ describe('Câmera', () => {
     expect(rig.yaw).toBeCloseTo(-0.2);
     expect(rig.view.position.y).toBeGreaterThan(before);
   });
+
+  describe('diante de um chefe', () => {
+    const boss = vec3(8, 0, 0);
+    const settle = (rig: CameraRig, seconds = 5, look = { x: 0, y: 0 }) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        rig.turn(look);
+        rig.update(STEP, player);
+      }
+    };
+
+    it('recua e se vira até os dois caberem, e depois volta', () => {
+      const { rig } = createRig();
+      const distance = () => distanceBetween(rig.view.position, rig.view.target);
+      rig.focus = { point: boss, weight: 0.4 };
+      settle(rig);
+      // O chefe está em +X: a câmera passa para trás do jogador, em -X.
+      expect(rig.view.position.x).toBeLessThan(-2);
+      expect(rig.view.target.x).toBeCloseTo(boss.x * 0.4, 1);
+      expect(distance()).toBeGreaterThan(DEFAULT_CAMERA.distance + 0.8);
+      rig.focus = null;
+      settle(rig);
+      expect(rig.view.target.x).toBeCloseTo(0, 1);
+      expect(distance()).toBeCloseTo(DEFAULT_CAMERA.distance, 1);
+    });
+
+    it('quem move a câmera manda nela', () => {
+      const { rig } = createRig();
+      rig.focus = { point: boss, weight: 0.4 };
+      settle(rig, 2, { x: 0.0001, y: 0 });
+      expect(rig.yaw).toBeCloseTo(0, 1);
+    });
+  });
 });
 
 describe('Contas de apoio', () => {

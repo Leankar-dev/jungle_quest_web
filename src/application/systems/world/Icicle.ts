@@ -24,6 +24,7 @@ export class Icicle {
   private current: IciclePhase = 'hanging';
   private seconds = 0;
   private dropped = 0;
+  private isLoose = false;
 
   constructor(
     readonly hazard: IcicleHazard,
@@ -47,6 +48,13 @@ export class Icicle {
     return this.hazard.position.y - ICICLE.length - this.dropped;
   }
 
+  /** Uma pancada no chão a soltou. */
+  loosen(): boolean {
+    if (this.current !== 'hanging') return false;
+    this.isLoose = true;
+    return true;
+  }
+
   /** `player` nulo: não há quem ferir. Devolve a fase nova, só no passo em que ela muda. */
   update(deltaSeconds: number, player: Vec3 | null): IciclePhase | null {
     this.seconds += deltaSeconds;
@@ -59,6 +67,7 @@ export class Icicle {
     if (next === current) return null;
     this.current = next;
     this.seconds = 0;
+    this.isLoose = false;
     if (next === 'hanging') this.dropped = 0;
     return next;
   }
@@ -77,7 +86,7 @@ export class Icicle {
   private next(player: Vec3 | null): IciclePhase {
     switch (this.current) {
       case 'hanging':
-        return player && this.isUnder(player) ? 'shaking' : 'hanging';
+        return this.isLoose || (player && this.isUnder(player)) ? 'shaking' : 'hanging';
       case 'shaking':
         return this.lasted(ICICLE.shakeSeconds) ? 'falling' : 'shaking';
       case 'falling':

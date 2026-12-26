@@ -9,14 +9,24 @@ import { texts } from '@presentation/i18n/texts';
 export const HUD_GROUPS = ['vitals', 'objective', 'progress'] as const;
 export type HudGroup = (typeof HUD_GROUPS)[number];
 
+export interface BossStatus {
+  readonly name: string;
+  readonly current: number;
+  readonly max: number;
+}
+
 /** O que o presenter pede à tela. Nos testes, um dublê anota os pedidos. */
 export interface HudView {
   showVitals(hearts: number, lives: number): void;
   showObjective(text: string): void;
-  showFragments(count: number, total: number): void;
-  showTime(seconds: number): void;
+  /** Nulo: esta fase não tem fragmentos. */
+  showFragments(found: { readonly count: number; readonly total: number } | null): void;
+  /** Com limite, `seconds` é o que resta. */
+  showTime(seconds: number, isCountdown: boolean): void;
   /** Nulo esconde a barra. */
-  showBoss(health: { readonly current: number; readonly max: number } | null): void;
+  showBoss(boss: BossStatus | null): void;
+  /** O convite para pular a apresentação do chefe. */
+  showSkip(visible: boolean): void;
   setDiscreet(group: HudGroup, discreet: boolean): void;
   /** Só para o leitor de tela. */
   announce(text: string): void;
@@ -61,7 +71,7 @@ export class HudPresenter {
       });
     }
     events.on('ClockTicked', ({ seconds }) => {
-      view.showTime(seconds);
+      this.showTime(seconds);
       this.retire(seconds);
     });
     this.connectBoss();
@@ -72,10 +82,10 @@ export class HudPresenter {
     const { attempt } = this.session;
     if (!attempt) return;
     this.shown.clear();
-    this.view.showTime(0);
-    const { objective, id } = attempt.run.definition;
-    const max = BOSS_HEALTH[worldOf(id)];
-    this.view.showBoss(objective.type === 'defeat_boss' ? { current: max, max } : null);
+    this.showTime(0);
+    // A barra chega com o chefe.
+    this.view.showBoss(null);
+    this.view.showSkip(false);
     this.refresh();
   }
 
@@ -93,8 +103,23 @@ export class HudPresenter {
       this.view.showObjective(objective);
     });
     this.show('progress', String(run.fragments), () => {
-      this.view.showFragments(run.fragments, FRAGMENTS_PER_LEVEL);
+      this.view.showFragments(
+        run.definition.objective.type === 'defeat_boss'
+          ? null
+          : { count: run.fragments, total: FRAGMENTS_PER_LEVEL },
+      );
     });
+  }
+
+  private showTime(seconds: number): void {
+    const limit = this.timeLimit;
+    this.view.showTime(limit === null ? seconds : Math.max(0, limit - seconds), limit !== null);
+  }
+
+  /** Segundos para terminar a fase; nulo sem limite. */
+  private get timeLimit(): number | null {
+    const objective = this.session.attempt?.run.definition.objective;
+    return objective?.type === 'open_chest' ? (objective.timeLimitSeconds ?? null) : null;
   }
 
   /** Só redesenha e acorda o grupo cujo valor mudou de fato. */
@@ -117,20 +142,40 @@ export class HudPresenter {
   private mustStay(group: HudGroup): boolean {
     const { attempt } = this.session;
     if (!attempt) return false;
-    // Na sobrevivência, o tempo é o próprio objetivo.
-    if (group === 'progress') return attempt.run.definition.objective.type === 'survive';
+    // Na sobrevivência e na corrida, o tempo é o próprio objetivo.
+    if (group === 'progress') {
+      return attempt.run.definition.objective.type === 'survive' || this.timeLimit !== null;
+    }
     return group === 'vitals' && attempt.vitals.hearts.current <= DANGER_HEARTS;
   }
 
   private connectBoss(): void {
-    this.events.on('BossHurt', ({ healthLeft }) => {
+    const { events, view } = this;
+    const show = (healthLeft?: number): void => {
       const { attempt } = this.session;
       if (!attempt) return;
-      const max = BOSS_HEALTH[worldOf(attempt.run.definition.id)];
-      this.view.showBoss({ current: healthLeft, max });
+      const { id } = attempt.run.definition;
+      const max = BOSS_HEALTH[worldOf(id)];
+      view.showBoss({ name: texts.levels[id], current: healthLeft ?? max, max });
+    };
+    events.on('BossArrived', () => {
+      show();
+      view.showSkip(true);
+      const { attempt } = this.session;
+      if (attempt)
+        view.announce(texts.announce.bossArrived(texts.levels[attempt.run.definition.id]));
     });
-    this.events.on('BossDefeated', () => {
-      this.view.showBoss(null);
+    events.on('BossFightStarted', () => {
+      view.showSkip(false);
+    });
+    events.on('BossStunned', () => {
+      view.announce(texts.announce.bossStunned);
+    });
+    events.on('BossHurt', ({ healthLeft }) => {
+      show(healthLeft);
+    });
+    events.on('BossDefeated', () => {
+      view.showBoss(null);
     });
   }
 

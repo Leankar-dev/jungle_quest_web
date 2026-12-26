@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 1,
+  "id": "ice-special",
+  "world": "ice",
+  "name": "Descida Gelada",
+  "objective": {
+    "type": "open_chest"
+  },
+  "targetSeconds": 70,
+  "start": {
+    "position": [0, 40, 2]
+  },
+  "bounds": {
+    "min": [-30, -7, -236],
+    "max": [30, 64, 16]
+  },
+  "terrain": {
+    "valley": -10,
+    "hills": 17,
+    "seed": 33,
+    "grounds": [
+      {
+        "id": "peak",
+        "position": [0, 40, 1],
+        "size": [12, 10]
+      },
+      {
+        "id": "deck-1",
+        "position": [0, 29, -49.0],
+        "size": [12, 10]
+      },
+      {
+        "id": "deck-2",
+        "position": [0, 16.6, -105.6],
+        "size": [12, 10]
+      },
+      {
+        "id": "deck-3",
+        "position": [0, 7.2, -158.4],
+        "size": [12, 10]
+      },
+      {
+        "id": "deck-4",
+        "position": [0, -1.2, -218.20000000000002],
+        "size": [12, 24]
+      }
+    ],
+    "walls": [
+      {
+        "position": [-2.7300000000000004, 24.44, -66.3],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [2.52, 21.56, -76.9],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [-2.3100000000000005, 18.44, -88.3],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [2.7300000000000004, 12.7, -122.6],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [-2.52, 10.45, -132.6],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [2.3100000000000005, 8.2, -142.6],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [-2.7300000000000004, 3.76, -174.6],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [2.52, 1.84, -184.2],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      },
+      {
+        "position": [-2.3100000000000005, -0.24, -194.6],
+        "size": [2, 2.6, 1.8],
+        "rock": true
+      }
+    ],
+    "ramps": [
+      {
+        "id": "slope-1",
+        "top": [0, 40, -4],
+        "bottom": [0, 29, -44],
+        "width": 9
+      },
+      {
+        "id": "slope-2",
+        "top": [0, 29, -54.0],
+        "bottom": [0, 17, -98.0],
+        "width": 9
+      },
+      {
+        "id": "slope-3",
+        "top": [0, 16.6, -110.6],
+        "bottom": [0, 7.6, -150.6],
+        "width": 9
+      },
+      {
+        "id": "slope-4",
+        "top": [0, 7.2, -163.4],
+        "bottom": [0, -0.8, -203.4],
+        "width": 9
+      }
+    ]
+  },
+  "platforms": [],
+  "decoration": {
+    "props": [
+      {
+        "model": "crystals",
+        "position": [4.8, 29, -51.6],
+        "turn": 0,
+        "scale": 1.5
+      },
+      {
+        "model": "snow_boulder",
+        "position": [5, 29, -47.0],
+        "turn": 0,
+        "scale": 1
+      },
+      {
+        "model": "crystals",
+        "position": [4.8, 16.6, -108.2],
+        "turn": 70,
+        "scale": 1.5
+      },
+      {
+        "model": "snow_boulder",
+        "position": [5, 16.6, -103.6],
+        "turn": 50,
+        "scale": 1
+      },
+      {
+        "model": "crystals",
+        "position": [4.8, 7.2, -161.0],
+        "turn": 140,
+        "scale": 1.5
+      },
+      {
+        "model": "snow_boulder",
+        "position": [5, 7.2, -156.4],
+        "turn": 100,
+        "scale": 1
+      },
+      {
+        "model": "crystals",
+        "position": [4.8, -1.2, -220.8],
+        "turn": 210,
+        "scale": 1.5
+      },
+      {
+        "model": "snow_boulder",
+        "position": [5, -1.2, -216.2],
+        "turn": 150,
+        "scale": 1
+      },
+      {
+        "model": "fir",
+        "position": [-4.8, 40, 4.4],
+        "turn": 20,
+        "scale": 3.4
+      },
+      {
+        "model": "fir",
+        "position": [4.8, 40, 4.2],
+        "turn": 120,
+        "scale": 3
+      },
+      {
+        "model": "fir",
+        "position": [-4.6, -1.2, -228.20000000000002],
+        "turn": 40,
+        "scale": 3.8
+      },
+      {
+        "model": "fir",
+        "position": [4.6, -1.2, -228.20000000000002],
+        "turn": 140,
+        "scale": 4
+      }
+    ],
+    "scatter": [
+      {
+        "model": "fir",
+        "on": "valley",
+        "area": {
+          "center": [0.0, -50.0],
+          "size": [120, 160]
+        },
+        "density": 0.16,
+        "seed": 11,
+        "scale": [5, 9],
+        "clump": 5
+      },
+      {
+        "model": "fir",
+        "on": "valley",
+        "area": {
+          "center": [0.0, -190.0],
+          "size": [120, 120]
+        },
+        "density": 0.16,
+        "seed": 28,
+        "scale": [5, 9],
+        "clump": 5
+      },
+      {
+        "model": "snow_boulder",
+        "on": "valley",
+        "area": {
+          "center": [0.0, -110.0],
+          "size": [120, 280]
+        },
+        "density": 0.12,
+        "seed": 45,
+        "scale": [3, 6],
+        "clump": 0
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [-2.6, 37.7, -16.0]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [2.4, 34.95, -26.0]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [-2.2, 32.2, -36.0]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [0, 30, -49.0]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [2.6, 26.64, -66.3]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [-2.4, 23.76, -76.9]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [2.2, 20.64, -88.3]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [0, 17.6, -105.6]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [-2.6, 14.9, -122.6]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [2.4, 12.65, -132.6]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [-2.2, 10.4, -142.6]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [0, 8.2, -158.4]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [2.6, 5.96, -174.6]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [-2.4, 4.04, -184.2]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [2.2, 1.96, -194.6]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [0, -0.2, -218.2]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [0, 41, -2.4]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [-3, 41, 1]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [3, 41, 1]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [3.6, 17.6, -105.6]
+    }
+  ],
+  "enemies": [],
+  "hazards": [],
+  "checkpoints": [
+    {
+      "id": "checkpoint-1",
+      "position": [-2.8, 29, -50.0],
+      "turn": 90
+    },
+    {
+      "id": "checkpoint-2",
+      "position": [-2.8, 16.6, -106.6],
+      "turn": 90
+    },
+    {
+      "id": "checkpoint-3",
+      "position": [-2.8, 7.2, -159.4],
+      "turn": 90
+    }
+  ],
+  "exit": {
+    "kind": "chest",
+    "position": [0, -1.2, -227.2],
+    "turn": 0
+  }
+}

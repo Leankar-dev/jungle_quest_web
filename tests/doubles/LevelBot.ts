@@ -1,5 +1,11 @@
 import { type LevelLayout } from '@application/levels/LevelLayout';
-import { covers, firmSurfaces, platformSurface, type Surface } from '@application/levels/surfaces';
+import {
+  covers,
+  firmSurfaces,
+  platformSurface,
+  rampHeight,
+  type Surface,
+} from '@application/levels/surfaces';
 import { NO_INTENT, type PlayerIntent } from '@application/ports/InputPort';
 import { type LevelPlay } from '@application/systems/LevelPlay';
 import { platformPosition } from '@application/systems/player/PlatformPath';
@@ -239,7 +245,9 @@ export class LevelBot {
     const heights = this.surfaces()
       .filter((surface) => surface.y < ceiling && covers(surface, x, z))
       .map(({ y }) => y);
-    return heights.length > 0 ? Math.max(...heights) : null;
+    const slopes = this.layout.terrain.ramps.flatMap((ramp) => rampHeight(ramp, x, z) ?? []);
+    const all = [...heights, ...slopes.filter((y) => y < ceiling)];
+    return all.length > 0 ? Math.max(...all) : null;
   }
 
   private surfaces(): readonly Surface[] {

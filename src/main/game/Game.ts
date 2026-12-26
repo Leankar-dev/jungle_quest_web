@@ -1,6 +1,7 @@
 import { type LevelIssue, type LevelLayout } from '@application/levels/LevelLayout';
 import { GameLoop } from '@application/loop/GameLoop';
 import { buildWorldMap } from '@application/queries/worldMap';
+import { connectBossMusic } from '@application/systems/BossMusic';
 import { COMBAT_SOUNDS, connectCombatSounds } from '@application/systems/CombatSounds';
 import { connectLevelFlow } from '@application/systems/LevelFlow';
 import { AbandonLevel } from '@application/use-cases/AbandonLevel';
@@ -12,19 +13,21 @@ import { type LevelResult } from '@domain/level/LevelResult';
 import { isLevelUnlocked } from '@domain/progress/UnlockPolicy';
 import { type LevelId } from '@domain/shared/ids';
 import { HowlerEffects } from '@infrastructure/audio/HowlerEffects';
+import { HowlerMusic } from '@infrastructure/audio/HowlerMusic';
 import { BrowserInput } from '@infrastructure/input/BrowserInput';
 import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
 import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
 import { type GameUi } from '@main/ui/GameUi';
 import { h } from '@presentation/components/dom';
-import { describeObjective, describeStarResults } from '@presentation/describe';
+import { describeJourney, describeObjective, describeStarResults } from '@presentation/describe';
 import { type DevPanel } from '@presentation/dev/DevPanel';
 import { formatTime } from '@presentation/formatTime';
 import { ControlsHint } from '@presentation/hud/ControlsHint';
 import { Hud } from '@presentation/hud/Hud';
 import { HudPresenter } from '@presentation/hud/HudPresenter';
 import { texts } from '@presentation/i18n/texts';
+import { EndingScreen } from '@presentation/screens/EndingScreen';
 import { ErrorScreen } from '@presentation/screens/ErrorScreen';
 import { GameOverScreen } from '@presentation/screens/GameOverScreen';
 import { LoadingScreen } from '@presentation/screens/LoadingScreen';
@@ -36,6 +39,8 @@ import { createDevPanel, listenForDebugKey } from './devTools';
 import { type GameServices } from './GameServices';
 import { type LevelWorld } from './LevelWorld';
 
+/** O fim da campanha. */
+const LAST_LEVEL: LevelId = 'volcano-boss';
 const MAX_ISSUES_SHOWN = 5;
 /** Tempo para ler os controles no começo de uma fase ainda não vencida. */
 const HINT_SECONDS = 10;
@@ -47,6 +52,7 @@ export class Game {
   private readonly input: BrowserInput;
   private readonly hud: Hud;
   private readonly hint: ControlsHint;
+  private readonly music: HowlerMusic;
   private readonly devPanel: DevPanel | null;
   private readonly startLevel: StartLevel;
   private readonly abandonLevel: AbandonLevel;
@@ -57,6 +63,8 @@ export class Game {
     console.error(`Fase ${id} inválida:\n${list}`);
   });
   private layouts: Promise<ReadonlyMap<LevelId, LevelLayout>> | null = null;
+  /** A vitória que espera a cena final terminar para mostrar o resultado. */
+  private victory: LevelResult | null = null;
   private loading: LoadingScreen | null = null;
   private lastPlayed: LevelId | null = null;
   /** Aumenta a cada tela pedida: uma que ficar pronta atrasada é descartada. */
@@ -119,8 +127,11 @@ export class Game {
     });
     const sounds = new HowlerEffects(COMBAT_SOUNDS, assetUrl, () => this.world.listener);
     connectCombatSounds(events, sounds);
+    this.music = new HowlerMusic(assetUrl);
+    connectBossMusic(events, this.music);
     settings.follow(({ quality, volumes, sensitivity, invertY, cameraShake }) => {
       sounds.setVolume('effects', volumes.effects);
+      this.music.setVolume('music', volumes.music);
       const { renderer } = this.world;
       const level = quality === 'auto' ? renderer.suggestedQuality : quality;
       // Só quando muda: refazer sombras a cada passo de uma barra travaria a tela.
@@ -140,6 +151,7 @@ export class Game {
   /** Carrega a fase e entra nela. Também recomeça a que está aberta. */
   async play(id: LevelId): Promise<void> {
     this.ticket++;
+    this.victory = null;
     this.lastPlayed = id;
     this.loop.stop();
     this.ui.modals.closeAll();
@@ -166,6 +178,11 @@ export class Game {
     if (state.current !== 'paused' && state.current !== 'menu') {
       this.world.update(deltaSeconds, intent);
     }
+    const { victory } = this;
+    if (!victory || this.world.isEnding) return;
+    this.victory = null;
+    if (victory.levelId === LAST_LEVEL) this.showEnding(victory);
+    else void this.showResult(victory);
   }
 
   private connectStates(): void {
@@ -185,7 +202,10 @@ export class Game {
     events.on('ClockTicked', ({ seconds }) => {
       if (seconds >= HINT_SECONDS) this.hint.setVisible(false);
     });
-    events.on('LevelCompleted', ({ result }) => void this.showResult(result));
+    events.on('LevelCompleted', ({ result }) => {
+      this.hud.setVisible(false);
+      this.victory = result;
+    });
     events.on('LevelFailed', ({ levelId, reason }) => {
       this.hud.setVisible(false);
       this.ui.screens.show(
@@ -201,6 +221,7 @@ export class Game {
       if (state.current === 'map') void this.showMap();
     });
     document.addEventListener('visibilitychange', () => {
+      this.music.setMuted(document.hidden);
       // Fora da partida a mudança é recusada, e nada acontece.
       if (document.hidden) state.moveTo('paused');
     });
@@ -307,7 +328,9 @@ export class Game {
       pauseWindow({
         situation: [
           describeObjective(run),
-          hud.fragments(run.fragments, FRAGMENTS_PER_LEVEL),
+          ...(run.definition.objective.type === 'defeat_boss'
+            ? []
+            : [hud.fragments(run.fragments, FRAGMENTS_PER_LEVEL)]),
           hud.time(formatTime(run.elapsedSeconds)),
         ],
         onResume: () => state.moveTo('playing'),
@@ -322,8 +345,18 @@ export class Game {
     );
   }
 
+  /** Vencer o último chefe encerra a história; o resultado da fase vem depois. */
+  private showEnding(result: LevelResult): void {
+    this.ui.screens.show(
+      new EndingScreen({
+        facts: describeJourney(this.services.session.progress),
+        onContinue: () => void this.showResult(result),
+        onCredits: this.ui.openCredits,
+      }),
+    );
+  }
+
   private async showResult(result: LevelResult): Promise<void> {
-    this.hud.setVisible(false);
     const { state, session } = this.services;
     const layouts = await this.loadLayouts();
     const { levelId } = result;

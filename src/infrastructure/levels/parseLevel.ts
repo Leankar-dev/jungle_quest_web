@@ -1,5 +1,6 @@
 import { checkLevel } from '@application/levels/checkLevel';
 import {
+  type BossArena,
   type Hazard,
   type LavaSettings,
   type LevelIssue,
@@ -26,6 +27,8 @@ const MIN_PLATFORM_SECONDS = 1;
 const DEFAULT_PATROL_RADIUS = 3;
 /** Com menos, o aviso de um tiro começaria antes do tiro anterior. */
 const MIN_LAUNCHER_SECONDS = 1.5;
+/** Menor que isto, não há para onde fugir. */
+const MIN_ARENA_RADIUS = 5;
 
 /** Única porta de entrada de uma fase. Formato em docs/formato-de-fases.md. */
 export function parseLevel(data: unknown): Result<LevelLayout, readonly LevelIssue[]> {
@@ -59,6 +62,7 @@ function readLevel(root: JsonReader): LevelLayout {
     'wind',
     'lava',
     'storm',
+    'boss',
   ]);
   const version = field('schemaVersion');
   if (version.integer(1) !== SCHEMA_VERSION) {
@@ -71,13 +75,23 @@ function readLevel(root: JsonReader): LevelLayout {
   const start = field('start').object(['position', 'turn']);
   const bounds = field('bounds').object(['min', 'max']);
   const decoration = field('decoration').object(['props', 'scatter']);
-  const terrain = field('terrain').object(['valley', 'hills', 'seed', 'grounds', 'walls', 'zones']);
+  const terrain = field('terrain').object([
+    'valley',
+    'hills',
+    'seed',
+    'grounds',
+    'walls',
+    'zones',
+    'ramps',
+  ]);
   const exit = field('exit');
   const breakables = field('breakables');
   const zones = terrain('zones');
   const wind = field('wind');
   const lava = field('lava');
   const storm = field('storm');
+  const ramps = terrain('ramps');
+  const boss = field('boss');
 
   return {
     id,
@@ -115,6 +129,17 @@ function readLevel(root: JsonReader): LevelLayout {
               position: readVec3(zone('position')),
               width,
               depth,
+            };
+          }),
+      ramps: ramps.isMissing
+        ? []
+        : ramps.list((item) => {
+            const ramp = item.object(['id', 'top', 'bottom', 'width']);
+            return {
+              id: readId(ramp('id')),
+              top: readVec3(ramp('top')),
+              bottom: readVec3(ramp('bottom')),
+              width: ramp('width').number(2, 30),
             };
           }),
     },
@@ -167,7 +192,7 @@ function readLevel(root: JsonReader): LevelLayout {
         kind: enemy('kind').oneOf(['crawler']),
         position: readVec3(enemy('position')),
         patrolRadius: patrol.isMissing ? DEFAULT_PATROL_RADIUS : patrol.number(0, 20),
-        appearsAt: appearsAt.isMissing ? null : appearsAt.number(0),
+        appearsAt: appearsAt.isMissing ? null : readArrival(appearsAt),
       };
     }),
     hazards: field('hazards').list(readHazard),
@@ -194,6 +219,7 @@ function readLevel(root: JsonReader): LevelLayout {
     wind: wind.isMissing ? null : readWind(wind),
     lava: lava.isMissing ? null : readLava(lava),
     storm: readFlag(storm),
+    boss: boss.isMissing ? null : readBoss(boss),
   };
 }
 
@@ -261,6 +287,25 @@ function readLava(reader: JsonReader): LavaSettings {
   };
 }
 
+const readArrival = (reader: JsonReader): number | 'summoned' =>
+  reader.isText ? reader.oneOf<'summoned'>(['summoned']) : reader.number(0);
+
+function readBoss(reader: JsonReader): BossArena {
+  const boss = reader.object(['position', 'turn', 'radius', 'pillars']);
+  const pillars = boss('pillars');
+  return {
+    position: readVec3(boss('position')),
+    turnDegrees: readTurn(boss('turn')),
+    radius: boss('radius').number(MIN_ARENA_RADIUS, 30),
+    pillars: pillars.isMissing
+      ? []
+      : pillars.list((item) => {
+          const pillar = item.object(['id', 'position']);
+          return { id: readId(pillar('id')), position: readVec3(pillar('position')) };
+        }),
+  };
+}
+
 function readMove(reader: JsonReader) {
   const move = reader.object(['to', 'seconds']);
   return {
@@ -272,7 +317,7 @@ function readMove(reader: JsonReader) {
 function readExit(reader: JsonReader) {
   const exit = reader.object(['kind', 'position', 'turn']);
   return {
-    kind: exit('kind').oneOf(['portal']),
+    kind: exit('kind').oneOf(['portal', 'chest']),
     position: readVec3(exit('position')),
     turnDegrees: readTurn(exit('turn')),
   };

@@ -59,6 +59,11 @@ export class Stage {
     this.environment.setFog(enabled);
   }
 
+  /** 0 a 1: quanto da tempestade deste mundo já chegou. */
+  setStorm(strength: number): void {
+    this.environment.setStorm(strength);
+  }
+
   setSkyLight(enabled: boolean): void {
     this.environment.setSkyLight(enabled);
   }

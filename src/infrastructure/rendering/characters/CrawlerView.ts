@@ -3,8 +3,7 @@ import {
   AnimationMixer,
   Color,
   LoopRepeat,
-  Mesh,
-  MeshStandardMaterial,
+  type MeshStandardMaterial,
   type Object3D,
 } from 'three';
 import { CRAWLER } from '@application/systems/combat/combatConfig';
@@ -13,6 +12,7 @@ import { cloneModel, type ModelAsset } from '../assets/threeAssets';
 import { type StageContent } from '../scene/Stage';
 import { type WorldTheme } from '../themes/WorldTheme';
 import { crawlerPose, type CrawlerClip } from './crawlerPose';
+import { ownGlow } from './ownGlow';
 
 const CLIPS: readonly CrawlerClip[] = ['idle', 'walk', 'attack', 'death'];
 const FADE_SECONDS = 0.12;
@@ -96,22 +96,4 @@ export class CrawlerView implements StageContent {
       glow.emissiveIntensity *= Math.max(0, 1 - secondsInState / CRAWLER.corpseSeconds);
     }
   }
-}
-
-/** Uma cópia por rastejante: só acende quem vai atacar. Também liga as sombras. */
-function ownGlow(model: Object3D): MeshStandardMaterial {
-  const meshes: Mesh[] = [];
-  model.traverse((object) => {
-    if (object instanceof Mesh) meshes.push(object as Mesh);
-  });
-  let own: MeshStandardMaterial | null = null;
-  for (const mesh of meshes) {
-    mesh.castShadow = mesh.receiveShadow = true;
-    const { material } = mesh;
-    if (!(material instanceof MeshStandardMaterial) || material.name !== 'glow') continue;
-    own ??= material.clone();
-    mesh.material = own;
-  }
-  if (!own) throw new Error('O rastejante não tem o material glow');
-  return own;
 }

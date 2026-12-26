@@ -91,6 +91,11 @@ export class LevelWorld implements LevelScene {
     return this.current?.play.player.camera.view ?? null;
   }
 
+  /** A vitória já vale, mas o chefe ainda está caindo ou o baú abrindo. */
+  get isEnding(): boolean {
+    return this.current?.play.isEnding ?? false;
+  }
+
   update(deltaSeconds: number, intent: PlayerIntent): void {
     this.current?.play.update(deltaSeconds, intent);
   }

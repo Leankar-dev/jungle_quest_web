@@ -21,6 +21,12 @@ export interface AirFlow {
   readonly strength: number;
 }
 
+export interface Air {
+  readonly flow: () => AirFlow;
+  /** 0 a 1: uma tempestade que chega no meio da fase. Sem ela, está sempre presente. */
+  readonly presence?: (() => number) | undefined;
+}
+
 /** Caixa em volta da câmera, em metros. Quem sai por um lado volta pelo outro. */
 const BOX = new Vector3(30, 16, 30);
 /** Na rajada, o ar fica mais cheio. */
@@ -41,7 +47,7 @@ export class Weather implements StageContent {
     private readonly layer: WeatherLayer,
     map: Texture,
     camera: PerspectiveCamera,
-    private readonly flow: () => AirFlow,
+    private readonly air: Air,
   ) {
     const places = Float32Array.from({ length: layer.count * 3 }, () => Math.random());
     this.geometry.setAttribute('position', new BufferAttribute(places, 3));
@@ -74,13 +80,16 @@ export class Weather implements StageContent {
   }
 
   update(deltaSeconds: number): void {
+    const presence = this.air.presence?.() ?? 1;
+    this.points.visible = presence > 0;
+    if (!this.points.visible) return;
     const { velocity, opacity, windResponse } = this.layer;
-    const { x, z, strength } = this.flow();
+    const { x, z, strength } = this.air.flow();
     this.time.value += deltaSeconds;
     this.drift.x += (velocity[0] + x * windResponse) * deltaSeconds;
     this.drift.y += velocity[1] * deltaSeconds;
     this.drift.z += (velocity[2] + z * windResponse) * deltaSeconds;
-    this.opacity.value = opacity * (1 + strength * GUST_OPACITY);
+    this.opacity.value = presence * opacity * (1 + strength * GUST_OPACITY);
   }
 
   applyQuality({ vegetationDensity }: QualitySettings): void {

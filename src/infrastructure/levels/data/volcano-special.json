@@ -1,0 +1,465 @@
+{
+  "schemaVersion": 1,
+  "id": "volcano-special",
+  "world": "volcano",
+  "name": "Coração da Montanha",
+  "objective": {
+    "type": "open_chest"
+  },
+  "targetSeconds": 130,
+  "start": {
+    "position": [0, 0, 2]
+  },
+  "bounds": {
+    "min": [-40, -7, -90],
+    "max": [44, 32, 16]
+  },
+  "lava": {
+    "level": -3
+  },
+  "terrain": {
+    "valley": -9,
+    "hills": 16,
+    "seed": 34,
+    "grounds": [
+      {
+        "id": "mouth",
+        "position": [0, 0, 0],
+        "size": [12, 12]
+      }
+    ],
+    "walls": []
+  },
+  "platforms": [
+    {
+      "id": "step-01",
+      "model": "platform_small",
+      "position": [0.0, 0.3, -8.8]
+    },
+    {
+      "id": "step-02",
+      "model": "platform_small",
+      "position": [0.0, 0.7, -12.7],
+      "collapses": true
+    },
+    {
+      "id": "step-03",
+      "model": "platform_small",
+      "position": [2.1, 1.2, -16.3],
+      "collapses": true
+    },
+    {
+      "id": "step-04",
+      "model": "platform",
+      "position": [6.6, 1.8, -20.0]
+    },
+    {
+      "id": "step-05",
+      "model": "platform_small",
+      "position": [11.5, 2.3, -20.0],
+      "collapses": true
+    },
+    {
+      "id": "step-06",
+      "model": "platform_small",
+      "position": [15.4, 2.8, -20.0],
+      "collapses": true
+    },
+    {
+      "id": "step-07",
+      "model": "block",
+      "position": [22.1, 3.3, -23.9],
+      "size": [8, 1.2, 8]
+    },
+    {
+      "id": "step-08",
+      "model": "platform_small",
+      "position": [22.1, 4.0, -30.8],
+      "collapses": true
+    },
+    {
+      "id": "step-09",
+      "model": "platform_small",
+      "position": [20.7, 4.8, -34.6]
+    },
+    {
+      "id": "step-10",
+      "model": "platform",
+      "position": [16.9, 5.2, -39.1],
+      "move": {
+        "to": [10.9, 6.4, -41.1],
+        "seconds": 6
+      }
+    },
+    {
+      "id": "step-11",
+      "model": "platform_small",
+      "position": [6.3, 7.1, -43.8],
+      "collapses": true
+    },
+    {
+      "id": "step-12",
+      "model": "platform_small",
+      "position": [2.4, 7.8, -43.8],
+      "collapses": true
+    },
+    {
+      "id": "step-13",
+      "model": "platform_small",
+      "position": [-1.5, 8.4, -43.8],
+      "collapses": true
+    },
+    {
+      "id": "step-14",
+      "model": "block",
+      "position": [-9.0, 8.9, -45.1],
+      "size": [9, 1.2, 8]
+    },
+    {
+      "id": "step-15",
+      "model": "platform_small",
+      "position": [-11.4, 9.8, -51.8]
+    },
+    {
+      "id": "step-16",
+      "model": "platform_small",
+      "position": [-11.4, 10.6, -55.7],
+      "collapses": true
+    },
+    {
+      "id": "step-17",
+      "model": "platform_small",
+      "position": [-9.3, 11.4, -59.3],
+      "collapses": true
+    },
+    {
+      "id": "step-18",
+      "model": "platform_small",
+      "position": [-5.7, 12.2, -61.4],
+      "collapses": true
+    },
+    {
+      "id": "step-19",
+      "model": "platform",
+      "position": [-0.9, 12.7, -63.1],
+      "move": {
+        "to": [5.1, 12.7, -65.1],
+        "seconds": 6
+      }
+    },
+    {
+      "id": "step-20",
+      "model": "platform_small",
+      "position": [10.0, 13.5, -66.0],
+      "collapses": true
+    },
+    {
+      "id": "step-21",
+      "model": "platform_small",
+      "position": [12.9, 14.4, -69.5]
+    },
+    {
+      "id": "step-22",
+      "model": "platform_small",
+      "position": [12.9, 15.1, -73.4],
+      "collapses": true
+    },
+    {
+      "id": "step-23",
+      "model": "platform_small",
+      "position": [10.8, 15.8, -77.0],
+      "collapses": true
+    },
+    {
+      "id": "step-24",
+      "model": "block",
+      "position": [7.9, 16.4, -84.9],
+      "size": [10, 9, 10]
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "brazier",
+        "position": [4.300000000000001, 16.4, -88.5],
+        "turn": 0,
+        "scale": 1.1
+      },
+      {
+        "model": "statue",
+        "position": [3.9000000000000004, 16.4, -81.5],
+        "turn": 180,
+        "scale": 1.6
+      },
+      {
+        "model": "brazier",
+        "position": [11.5, 16.4, -88.5],
+        "turn": 0,
+        "scale": 1.1
+      },
+      {
+        "model": "statue",
+        "position": [11.9, 16.4, -81.5],
+        "turn": 180,
+        "scale": 1.6
+      },
+      {
+        "model": "brazier",
+        "position": [-4.8, 0, -4.8],
+        "turn": 0,
+        "scale": 1
+      },
+      {
+        "model": "brazier",
+        "position": [4.8, 0, -4.8],
+        "turn": 0,
+        "scale": 1
+      },
+      {
+        "model": "rock_face",
+        "position": [40.0, -6, -36.0],
+        "turn": 0,
+        "scale": 3.0
+      },
+      {
+        "model": "rock_face",
+        "position": [37.8, -3, -21.6],
+        "turn": 97,
+        "scale": 3.5
+      },
+      {
+        "model": "rock_face",
+        "position": [31.6, 0, -9.0],
+        "turn": 194,
+        "scale": 2.5
+      },
+      {
+        "model": "rock_face",
+        "position": [22.0, -6, 0.4],
+        "turn": 291,
+        "scale": 2.8
+      },
+      {
+        "model": "rock_face",
+        "position": [10.3, -3, 5.4],
+        "turn": 28,
+        "scale": 3.6
+      },
+      {
+        "model": "rock_face",
+        "position": [-2.3, 0, 5.4],
+        "turn": 125,
+        "scale": 2.7
+      },
+      {
+        "model": "rock_face",
+        "position": [-14.0, -6, 0.4],
+        "turn": 222,
+        "scale": 2.7
+      },
+      {
+        "model": "rock_face",
+        "position": [-23.6, -3, -9.0],
+        "turn": 319,
+        "scale": 3.6
+      },
+      {
+        "model": "rock_face",
+        "position": [-29.8, 0, -21.6],
+        "turn": 56,
+        "scale": 2.8
+      },
+      {
+        "model": "rock_face",
+        "position": [-32.0, -6, -36.0],
+        "turn": 153,
+        "scale": 2.5
+      },
+      {
+        "model": "rock_face",
+        "position": [-29.8, -3, -50.4],
+        "turn": 250,
+        "scale": 3.5
+      },
+      {
+        "model": "rock_face",
+        "position": [-23.6, 0, -63.0],
+        "turn": 347,
+        "scale": 3.0
+      },
+      {
+        "model": "rock_face",
+        "position": [-14.0, -6, -72.4],
+        "turn": 84,
+        "scale": 2.5
+      },
+      {
+        "model": "rock_face",
+        "position": [-2.3, -3, -77.4],
+        "turn": 181,
+        "scale": 3.5
+      },
+      {
+        "model": "rock_face",
+        "position": [10.3, 0, -77.4],
+        "turn": 278,
+        "scale": 3.2
+      },
+      {
+        "model": "rock_face",
+        "position": [22.0, -6, -72.4],
+        "turn": 15,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [31.6, -3, -63.0],
+        "turn": 112,
+        "scale": 3.3
+      },
+      {
+        "model": "rock_face",
+        "position": [37.8, 0, -50.4],
+        "turn": 209,
+        "scale": 3.3
+      }
+    ],
+    "scatter": [
+      {
+        "model": "red_rock",
+        "on": "valley",
+        "area": {
+          "center": [2.0, -35.0],
+          "size": [84, 110]
+        },
+        "density": 0.25,
+        "seed": 11,
+        "scale": [20, 40],
+        "clump": 0
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [0, 1, -3.6]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [-3.6, 1, 0]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [3.6, 1, 0]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [0.0, 1.4, -8.8]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [0.0, 1.8, -12.7]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [2.1, 2.3, -16.3]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [6.6, 2.9, -20.0]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [15.4, 3.9, -20.0]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [19.5, 4.4, -23.9]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [22.1, 5.1, -30.8]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [20.7, 5.9, -34.6]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [6.3, 8.2, -43.8]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [-1.5, 9.5, -43.8]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [-12.0, 10.0, -45.1]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [-11.4, 10.9, -51.8]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [-11.4, 11.7, -55.7]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [-5.7, 13.3, -61.4]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [10.0, 14.6, -66.0]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [12.9, 15.5, -69.5]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [10.8, 16.9, -77.0]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "crawler-1",
+      "kind": "crawler",
+      "position": [22.1, 3.3, -23.9],
+      "patrol": 1.5
+    },
+    {
+      "id": "crawler-2",
+      "kind": "crawler",
+      "position": [-9.0, 8.9, -45.1],
+      "patrol": 1.5
+    }
+  ],
+  "hazards": [],
+  "checkpoints": [],
+  "exit": {
+    "kind": "chest",
+    "position": [7.9, 16.4, -87.30000000000001],
+    "turn": 0
+  }
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FRAGMENTS_PER_LEVEL } from '@domain/level/LevelDefinition';
+import { LEVEL_IDS } from '@domain/shared/ids';
 import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
 import { parseLevel } from '@infrastructure/levels/parseLevel';
 
@@ -245,10 +246,31 @@ describe('Formato da fase', () => {
       { type: 'open_chest', timeLimitSeconds: 75 },
     ],
   ])('lê o objetivo %j', (objective, expected) => {
-    const level = parseLevel(validLevel({ objective }));
-    if (level.ok) expect(level.value.objective).toEqual(expected);
-    // O baú é lido, mas ainda não há como colocá-lo na fase.
-    else expect(level.error[0]?.path).toBe('objective.type');
+    const exit = { kind: 'chest', position: [0, 0, -5], turn: 45 };
+    const level = parseLevel(validLevel({ objective, exit }));
+    if (!level.ok) throw new Error(JSON.stringify(level.error));
+    expect(level.value.objective).toEqual(expected);
+    expect(level.value.exit).toMatchObject({ kind: 'chest', turnDegrees: 45 });
+  });
+
+  it('lê a arena, as ladeiras e quem só aparece quando é invocado', () => {
+    const level = parseLevel(
+      validLevel({
+        objective: { type: 'defeat_boss' },
+        collectibles: [],
+        boss: {
+          position: [0, 0, 0],
+          radius: 8,
+          pillars: [{ id: 'pillar', position: [5, 0, 0] }],
+        },
+        enemies: [{ id: 'minion', kind: 'crawler', position: [3, 0, 3], appearsAt: 'summoned' }],
+      }),
+    );
+    if (!level.ok) throw new Error(JSON.stringify(level.error));
+    expect(level.value.boss).toMatchObject({ turnDegrees: 0, radius: 8 });
+    expect(level.value.boss?.pillars).toHaveLength(1);
+    expect(level.value.enemies[0]?.appearsAt).toBe('summoned');
+    expect(level.value.terrain.ramps).toEqual([]);
   });
 });
 
@@ -271,13 +293,9 @@ describe('JsonLevelRepository', () => {
     ]);
   });
 
-  it('o jogo traz três fases em cada um dos quatro mundos, todas válidas', async () => {
+  it('o jogo traz as vinte fases, todas válidas', async () => {
     const levels = new JsonLevelRepository(vi.fn());
-    expect([...levels.available].sort()).toEqual(
-      ['desert', 'forest', 'ice', 'volcano'].flatMap((world) =>
-        ['1', '2', '3'].map((slot) => `${world}-${slot}`),
-      ),
-    );
+    expect(levels.available).toEqual(LEVEL_IDS);
     for (const id of levels.available) expect((await levels.get(id)).ok, id).toBe(true);
   });
 });

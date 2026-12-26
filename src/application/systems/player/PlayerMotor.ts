@@ -1,7 +1,7 @@
 import { type PhysicsPort } from '@application/ports/PhysicsPort';
 import { type EntityId } from '@domain/shared/ids';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
-import { SINKING, type SurfaceProfile, SURFACES } from '../world/surfaceProfiles';
+import { SINKING, SLIDE, type SurfaceProfile, SURFACES } from '../world/surfaceProfiles';
 import { DEFAULT_MOVEMENT, type MovementConfig } from './MovementConfig';
 import { lerpAngle, smoothingFactor } from './smoothing';
 
@@ -41,6 +41,8 @@ export class PlayerMotor {
   config: MovementConfig = DEFAULT_MOVEMENT;
   /** O chão sob os pés. Quem conhece a fase o atualiza; no ar, vale o último. */
   surface: SurfaceProfile = SURFACES.firm;
+  /** Para que lado de Z a ladeira sob os pés desce; nulo no plano. */
+  downhill: 1 | -1 | null = null;
 
   private position: Vec3;
   private vx = 0;
@@ -130,6 +132,7 @@ export class PlayerMotor {
     this.sinceGrounded = this.sinceJumpPressed = Infinity;
     this.stepped = this.shoveX = this.shoveZ = this.sunk = 0;
     this.surface = SURFACES.firm;
+    this.downhill = null;
     this.platformVelocity = vec3(0, 0, 0);
   }
 
@@ -184,7 +187,8 @@ export class PlayerMotor {
     const { runSpeed, sprintSpeed, turnRate } = this.config;
     const grip = this.grounded ? this.surface.speedFactor : 1;
     const topSpeed = (this.sprinting ? sprintSpeed : runSpeed) * grip;
-    const [dx, dz] = [x * topSpeed - this.vx, z * topSpeed - this.vz];
+    const dx = x * topSpeed - this.vx;
+    const dz = this.slide(z * topSpeed - this.vz, deltaSeconds);
     const difference = Math.hypot(dx, dz);
     const limit = this.accelerationFor(input) * deltaSeconds;
     const fraction = difference <= limit ? 1 : limit / difference;
@@ -195,6 +199,19 @@ export class PlayerMotor {
       const turn = smoothingFactor(turnRate, deltaSeconds);
       this.facing = lerpAngle(this.facing, Math.atan2(x, z), turn);
     }
+  }
+
+  /**
+   * Na ladeira, a descida empurra e o direcional pouco segura. Devolve quanto da velocidade em Z
+   * ainda falta corrigir.
+   */
+  private slide(wanted: number, deltaSeconds: number): number {
+    if (!this.grounded || this.downhill === null) return wanted;
+    const along = this.vz * this.downhill;
+    if (along < SLIDE.maxSpeed) {
+      this.vz += this.downhill * SLIDE.acceleration * deltaSeconds;
+    }
+    return wanted * this.downhill < 0 ? wanted * SLIDE.resistance : wanted;
   }
 
   private accelerationFor(input: number): number {

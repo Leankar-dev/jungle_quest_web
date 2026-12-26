@@ -13,9 +13,11 @@ export class LavaTide {
   private current: number;
   private previous: number;
   private waitSeconds: number;
+  private rise: LavaSettings['rise'];
 
   constructor(private readonly settings: LavaSettings) {
     this.current = this.previous = settings.level;
+    this.rise = settings.rise;
     this.waitSeconds = settings.rise?.delaySeconds ?? 0;
   }
 
@@ -27,9 +29,15 @@ export class LavaTide {
     return lerp(this.previous, this.current, alpha);
   }
 
+  /** O chefe do vulcão chama a maré no meio da luta. */
+  raise(to: number, speed: number): void {
+    this.rise = { to, speed, delaySeconds: 0 };
+    this.waitSeconds = 0;
+  }
+
   update(deltaSeconds: number): void {
     this.previous = this.current;
-    const { rise } = this.settings;
+    const { rise } = this;
     if (!rise) return;
     this.waitSeconds -= deltaSeconds;
     if (this.waitSeconds > 0) return;
@@ -38,8 +46,8 @@ export class LavaTide {
 
   /** Perdoa um erro: quem volta ao chão seguro ganha tempo para tentar de novo. */
   retreatFrom(feetY: number): void {
-    const { level, rise } = this.settings;
-    if (!rise) return;
+    const { level } = this.settings;
+    if (!this.rise) return;
     this.current = Math.min(this.current, Math.max(level, feetY - TIDE.mercyMeters));
     this.waitSeconds = Math.max(this.waitSeconds, TIDE.mercySeconds);
   }

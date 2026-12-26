@@ -19,10 +19,14 @@ import { LevelRun } from '@domain/level/LevelRun';
 import { entityId, type EntityId } from '@domain/shared/ids';
 import { type Vec3 } from '@domain/shared/Vec3';
 import { type AttemptClock } from './AttemptClock';
+import { BossFight } from './boss/BossFight';
+import { type BossConfig } from './boss/bossConfig';
+import { createBossFight, focusOn } from './boss/createBossFight';
 import { IMPACT, toRadians } from './combat/combatConfig';
 import { CombatSystem } from './combat/CombatSystem';
 import { groundHeight } from './combat/perception';
 import { type GameSession } from './GameSession';
+import { LevelEnding } from './LevelEnding';
 import { type PlatformPath, platformPosition } from './player/PlatformPath';
 import { PlayerController } from './player/PlayerController';
 import { lerp } from './player/smoothing';
@@ -49,6 +53,8 @@ export interface LevelPlayOptions {
   readonly actions: LevelActions;
   readonly session: Pick<GameSession, 'attempt'>;
   readonly random: RandomSource;
+  /** Sem ela, o chefe é o do mundo da fase. */
+  readonly bossConfig?: BossConfig;
 }
 
 /** O coração de um barril não está na lista da fase; o caso de uso só precisa do tipo. */
@@ -70,6 +76,7 @@ export class LevelPlay {
   readonly player: PlayerController;
   readonly combat: CombatSystem;
   readonly world: WorldMechanics;
+  readonly boss: BossFight | null;
   private readonly movingPlatforms: readonly (Platform & { readonly path: PlatformPath })[];
   private readonly firmSurfaces: readonly Surface[];
   /** O que fazer ao tocar cada elemento. */
@@ -88,6 +95,7 @@ export class LevelPlay {
   /** De onde veio o golpe que está sendo aplicado. */
   private hitFrom: Vec3 | null = null;
   private frozen = false;
+  private readonly ending: LevelEnding;
   /** Botões tocados durante a pausa do impacto: valem assim que o jogo voltar a andar. */
   private heldBack = { jump: false, attack: false };
 
@@ -120,7 +128,30 @@ export class LevelPlay {
       },
       hurtEnemies: (from, isHit) => {
         this.combat.strikeFromAbove(from, isHit);
+        this.boss?.strikeFromAbove(isHit);
       },
+    });
+    this.boss = createBossFight({
+      layout,
+      physics,
+      events,
+      random: options.random,
+      player: this.player,
+      combat: this.combat,
+      world: this.world,
+      config: options.bossConfig,
+      hurtPlayer: (from) => {
+        this.hurtPlayer(from);
+      },
+      impact: () => {
+        this.combat.impact();
+      },
+      onDefeated: () => {
+        options.actions.reachGoal.execute('boss');
+      },
+    });
+    this.ending = new LevelEnding(layout, events, () => {
+      this.portalOpen = true;
     });
     this.safePosition = position;
     this.firmSurfaces = firmSurfaces(layout);
@@ -160,6 +191,7 @@ export class LevelPlay {
         this.checkpoint = id;
       }),
       events.on('ObjectiveCompleted', () => {
+        this.ending.start();
         this.lockPlayer('celebrate');
       }),
     ];
@@ -182,6 +214,16 @@ export class LevelPlay {
     return this.options.session.attempt?.vitals.isInvincible ?? false;
   }
 
+  /** Desde que o objetivo foi cumprido; nulo antes disso. Abre a tampa do baú. */
+  get secondsSinceGoal(): number | null {
+    return this.ending.secondsSinceGoal;
+  }
+
+  /** A vitória já vale; falta só ver o chefe cair ou o baú abrir. */
+  get isEnding(): boolean {
+    return this.ending.isPlaying;
+  }
+
   /** Item coletado: não aparece mais. */
   isTaken(id: EntityId): boolean {
     return this.taken.has(id);
@@ -192,11 +234,13 @@ export class LevelPlay {
     return lerp(this.previousSeconds, this.seconds, alpha);
   }
 
-  update(deltaSeconds: number, intent: PlayerIntent): void {
+  update(realSeconds: number, intent: PlayerIntent): void {
     const { physics, clock } = this.options;
+    const deltaSeconds = realSeconds * this.ending.update(realSeconds);
     this.previousSeconds = this.seconds;
     this.frozen = this.combat.takeFreeze(deltaSeconds);
     if (this.frozen) {
+      this.boss?.hold();
       this.player.hold(intent.look);
       this.heldBack = {
         jump: this.heldBack.jump || intent.jump,
@@ -208,17 +252,23 @@ export class LevelPlay {
     for (const { id, path } of this.movingPlatforms) {
       physics.movePlatform(id, platformPosition(path, this.seconds));
     }
+    // Antes de qualquer perigo do passo: se os dois caírem juntos, é vitória.
+    if (this.lockedPose === null) this.boss?.strike();
     this.world.update(deltaSeconds, this.lockedPose === null);
     physics.step(deltaSeconds);
+    const isArriving = this.boss?.isArriving ?? false;
+    if (isArriving && (intent.jump || intent.attack)) this.boss?.skipArrival();
     this.returnPause = Math.max(0, this.returnPause - deltaSeconds);
     this.player.update(deltaSeconds, {
-      ...(this.returnPause > 0 ? { ...NO_INTENT, look: intent.look } : intent),
-      jump: intent.jump || this.heldBack.jump,
-      attack: intent.attack || this.heldBack.attack,
+      ...(this.returnPause > 0 || isArriving ? { ...NO_INTENT, look: intent.look } : intent),
+      jump: !isArriving && (intent.jump || this.heldBack.jump),
+      attack: !isArriving && (intent.attack || this.heldBack.attack),
     });
     this.heldBack = { jump: false, attack: false };
+    this.updateBoss(deltaSeconds);
     this.combat.update(deltaSeconds, this.lockedPose === null);
-    clock.advance(deltaSeconds);
+    // A apresentação não gasta o tempo da meta.
+    if (!isArriving) clock.advance(deltaSeconds);
 
     for (const id of physics.sensorsTouching(PLAYER_ID)) {
       if (!this.taken.has(id)) this.reactions.get(id)?.();
@@ -269,10 +319,17 @@ export class LevelPlay {
       [
         EXIT_ID,
         () => {
-          actions.reachGoal.execute('portal');
+          actions.reachGoal.execute(layout.exit?.kind ?? 'portal');
         },
       ],
     ]);
+  }
+
+  private updateBoss(deltaSeconds: number): void {
+    const { boss, player } = this;
+    if (!boss) return;
+    boss.update(deltaSeconds, this.lockedPose === null ? player.motor.state.position : null);
+    player.camera.focus = focusOn(boss);
   }
 
   private hurtPlayer(from: Vec3): void {

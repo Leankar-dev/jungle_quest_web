@@ -28,6 +28,15 @@ export const SURFACES = {
     burns: false,
     sound: 'ice_step',
   },
+  // Na ladeira, quem acelera é a descida: sem apertar nada, o jogador já desliza.
+  slope: {
+    acceleration: 0.35,
+    braking: 0,
+    speedFactor: 1.7,
+    sinkSpeed: 0,
+    burns: false,
+    sound: 'ice_step',
+  },
   quicksand: {
     acceleration: 0.5,
     braking: 1,
@@ -47,6 +56,14 @@ export const SURFACES = {
 } as const satisfies Readonly<Record<string, SurfaceProfile>>;
 
 export type SurfaceKind = keyof typeof SURFACES;
+
+export const SLIDE = {
+  /** Descendo a favor, em m/s² e em m/s. */
+  acceleration: 9,
+  maxSpeed: 11,
+  /** Quanto o direcional contrário ainda segura: dá para dosar, mas não para parar. */
+  resistance: 0.2,
+} as const;
 
 export const SINKING = {
   /** Até o peito: a esta profundidade, a areia engole. */

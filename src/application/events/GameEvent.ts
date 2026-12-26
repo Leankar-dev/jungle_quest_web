@@ -20,7 +20,20 @@ export type CombatCue =
   | 'crawler_warning'
   | 'launcher_warning'
   | 'projectile_burst'
-  | 'barrel_broken';
+  | 'barrel_broken'
+  | 'boss_rise'
+  | 'boss_roar'
+  | 'boss_windup'
+  | 'boss_slam'
+  | 'boss_throw'
+  | 'boss_stunned'
+  | 'boss_hit'
+  | 'boss_blocked'
+  | 'boss_death'
+  | 'stone_burst'
+  | 'stone_returned'
+  | 'pillar_broken'
+  | 'pillar_rise';
 
 /** Momentos do cenário que pedem som ou partículas, como os do combate. */
 export type WorldCue =
@@ -32,7 +45,12 @@ export type WorldCue =
   | 'quicksand_step'
   | 'ice_step'
   | 'lava_burn'
-  | 'crawler_emerge';
+  | 'crawler_emerge'
+  | 'floor_freeze'
+  | 'lava_rise'
+  | 'storm_start'
+  | 'chest_open'
+  | 'portal_open';
 
 type ApplicationEvent =
   | { readonly type: 'GameStateChanged'; readonly from: GameState; readonly to: GameState }
@@ -48,6 +66,9 @@ type ApplicationEvent =
   | { readonly type: 'CombatCue'; readonly cue: CombatCue; readonly position: Vec3 }
   | { readonly type: 'WorldCue'; readonly cue: WorldCue; readonly position: Vec3 }
   | { readonly type: 'EnemyCounted'; readonly id: EntityId; readonly defeated: number }
+  /** A apresentação começou; `BossFightStarted` avisa que acabou, vista ou pulada. */
+  | { readonly type: 'BossArrived' }
+  | { readonly type: 'BossFightStarted' }
   | { readonly type: 'ObjectiveCompleted' }
   | { readonly type: 'TimeExpired' }
   | { readonly type: 'LevelCompleted'; readonly result: LevelResult; readonly starsGained: number }

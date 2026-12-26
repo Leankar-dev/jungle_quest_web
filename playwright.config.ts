@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 90_000,
+  // Um navegador por vez: todos dividiriam a mesma placa de vídeo e estourariam o tempo.
+  workers: 1,
   use: {
     baseURL: 'http://localhost:5173',
     // O Chrome já instalado, com a placa de vídeo real: por software a cena levaria minutos.

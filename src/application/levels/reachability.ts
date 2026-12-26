@@ -1,6 +1,6 @@
 import { DEFAULT_MOVEMENT } from '@application/systems/player/MovementConfig';
 import { type Vec3 } from '@domain/shared/Vec3';
-import { type LevelIssue, type LevelLayout } from './LevelLayout';
+import { type LevelIssue, type LevelLayout, type Ramp } from './LevelLayout';
 import { gapBetween, groundSurface, platformSurface, type Surface } from './surfaces';
 
 /** Limites de docs/00-visao-do-jogo.md: cerca de 80% do que o explorador consegue. */
@@ -95,6 +95,10 @@ function placesOf({ terrain, platforms }: LevelLayout): readonly Place[] {
       path: `terrain.grounds[${String(i)}]`,
       surfaces: [groundSurface(ground)],
     })),
+    ...terrain.ramps.map((ramp, i) => ({
+      path: `terrain.ramps[${String(i)}]`,
+      surfaces: rampStrips(ramp),
+    })),
     ...platforms.map((platform, i) => ({
       path: `platforms[${String(i)}]`,
       surfaces: (platform.path ? [platform.path.from, platform.path.to] : [platform.position]).map(
@@ -102,6 +106,17 @@ function placesOf({ terrain, platforms }: LevelLayout): readonly Place[] {
       ),
     })),
   ];
+}
+
+/** A ladeira em fatias planas de cerca de 1 m: as contas de alcance só conhecem pisos planos. */
+function rampStrips({ top, bottom, width }: Ramp): readonly Surface[] {
+  const run = bottom.z - top.z;
+  const count = Math.ceil(Math.abs(run));
+  return Array.from({ length: count + 1 }, (_, i) => {
+    const along = i / count;
+    const y = top.y + (bottom.y - top.y) * along;
+    return { x: top.x, y, z: top.z + run * along, width, depth: 0 };
+  });
 }
 
 /** Cresce sempre pelo pulo mais fácil: o que sobra em `jumps` é o que a fase realmente exige. */

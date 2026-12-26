@@ -13,13 +13,15 @@ import { zoneSurface } from '@application/levels/surfaces';
 import { COLLAPSE } from '@application/systems/world/CollapsingPlatform';
 import { ICICLE } from '@application/systems/world/Icicle';
 import { modelOf, textureOf } from '../assets/threeAssets';
+import { StormVeil } from '../effects/StormVeil';
 import { Weather } from '../effects/Weather';
+import { type WeatherLayer } from '../themes/WorldTheme';
 import { createLavaMaterial } from '../materials/lavaMaterial';
 import { createSurfaceMaterial, surfaceOf } from '../materials/surfaceMaterial';
 import { createPatchGeometry } from '../scene/createPatch';
 import { type Stage } from '../scene/Stage';
 import { type BuildContext } from './elementBuilders';
-import { ICE, kitOf, LAVA, NOISE, particle, SOFT } from './levelAssets';
+import { changesArena, ICE, kitOf, LAVA, NOISE, particle, SOFT } from './levelAssets';
 import { addPieces, pieceOf } from './pieces';
 
 export interface WorldBuildContext extends Omit<BuildContext, 'camera'> {
@@ -294,9 +296,16 @@ function buildWeather({ stage, bundle, layout, view, camera }: WorldBuildContext
       strength: felt,
     };
   };
-  for (const layer of stage.theme.weather) {
-    stage.add(
-      new Weather(stage.scene, layer, textureOf(bundle, particle(layer.texture)), camera, flow),
-    );
-  }
+  const { theme } = stage;
+  const storm = changesArena(layout, 'sandstorm') ? theme.storm?.weather : undefined;
+  const add = (layers: readonly WeatherLayer[], presence?: () => number): void => {
+    for (const layer of layers) {
+      const map = textureOf(bundle, particle(layer.texture));
+      stage.add(new Weather(stage.scene, layer, map, camera, { flow, presence }));
+    }
+  };
+  add(theme.weather);
+  if (!storm) return;
+  add(storm, () => view.world.stormStrength);
+  stage.add(new StormVeil(stage, camera, () => view.world.stormStrength));
 }

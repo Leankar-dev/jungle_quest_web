@@ -52,6 +52,7 @@ const STRUCTURE_TILE_METERS = 2;
 const SPIN_SPEED = 1.4;
 /** Maior que o real: a chave é o objetivo e precisa ser vista de longe. */
 const KEY_SCALE = 1.4;
+const PORTAL_OPEN_SECONDS = 0.7;
 const RUNE_OFF_INTENSITY = 0.12;
 const UP = new Vector3(0, 1, 0);
 
@@ -385,7 +386,7 @@ function buildCheckpoints({ stage, bundle, layout, view }: BuildContext): void {
 
 function buildExit({ stage, bundle, layout, view }: BuildContext): void {
   const { exit } = layout;
-  if (!exit) return;
+  if (exit?.kind !== 'portal') return;
   const portal = pieceOf(modelOf(bundle, kitOf(layout.world)).scene, 'portal');
   placeAt(portal, exit.position, exit.turnDegrees);
   const energy = meshWithMaterial(portal, 'portal');
@@ -394,9 +395,15 @@ function buildExit({ stage, bundle, layout, view }: BuildContext): void {
   if ('fog' in material) material.fog = false;
   energy.material = material;
   addPieces(stage, [portal], [material]);
+  const fullSize = energy.scale.clone();
+  // Já aberto quando a fase começa, não há o que animar.
+  let opened = view.isPortalOpen ? 1 : 0;
   stage.add({
-    update: () => {
+    update: (deltaSeconds) => {
       energy.visible = view.isPortalOpen;
+      if (!energy.visible || opened === 1) return;
+      opened = Math.min(1, opened + deltaSeconds / PORTAL_OPEN_SECONDS);
+      energy.scale.copy(fullSize).multiplyScalar(1 - (1 - opened) ** 3);
     },
     dispose: () => undefined,
   });

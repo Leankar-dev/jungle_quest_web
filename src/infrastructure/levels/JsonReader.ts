@@ -40,6 +40,10 @@ export class JsonReader {
     return this.value === null;
   }
 
+  get isText(): boolean {
+    return typeof this.value === 'string';
+  }
+
   list<T>(read: (item: JsonReader) => T): T[] {
     if (!Array.isArray(this.value)) {
       this.fail(`esperava uma lista, recebeu ${describe(this.value)}`);

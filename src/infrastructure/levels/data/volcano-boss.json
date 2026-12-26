@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "id": "volcano-boss",
+  "world": "volcano",
+  "name": "Senhor do Magma",
+  "objective": {
+    "type": "defeat_boss"
+  },
+  "targetSeconds": 200,
+  "start": {
+    "position": [0, 0, 8.4]
+  },
+  "bounds": {
+    "min": [-34, -7, -34],
+    "max": [34, 25, 34]
+  },
+  "lava": {
+    "level": -3
+  },
+  "terrain": {
+    "valley": -9,
+    "hills": 16,
+    "seed": 24,
+    "grounds": [
+      {
+        "id": "core",
+        "position": [0, 0, 0],
+        "size": [20, 20]
+      },
+      {
+        "id": "ring-north",
+        "position": [0, -0.3, -12.75],
+        "size": [31.0, 5.5]
+      },
+      {
+        "id": "ring-south",
+        "position": [0, -0.3, 12.75],
+        "size": [31.0, 5.5]
+      },
+      {
+        "id": "ring-west",
+        "position": [-12.75, -0.3, 0],
+        "size": [5.5, 20]
+      },
+      {
+        "id": "ring-east",
+        "position": [12.75, -0.3, 0],
+        "size": [5.5, 20]
+      }
+    ],
+    "walls": [
+      {
+        "position": [-14.4, -0.3, -14.4],
+        "size": [1.6, 3.2, 1.6]
+      },
+      {
+        "position": [-14.4, -0.3, 14.4],
+        "size": [1.6, 5.4, 1.6]
+      },
+      {
+        "position": [14.4, -0.3, -14.4],
+        "size": [1.6, 5.4, 1.6]
+      },
+      {
+        "position": [14.4, -0.3, 14.4],
+        "size": [1.6, 3.2, 1.6]
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "id": "dais-1",
+      "model": "block",
+      "position": [0, 0.5, -13.8],
+      "size": [8, 1.8, 3]
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "statue",
+        "position": [-5.8, -0.3, -14.2],
+        "turn": 20,
+        "scale": 2.4
+      },
+      {
+        "model": "statue",
+        "position": [5.8, -0.3, -14.2],
+        "turn": -20,
+        "scale": 2.4
+      },
+      {
+        "model": "brazier",
+        "position": [-9.3, 0, -9.3],
+        "turn": 0,
+        "scale": 1.2
+      },
+      {
+        "model": "brazier",
+        "position": [9.3, 0, -9.3],
+        "turn": 0,
+        "scale": 1.2
+      },
+      {
+        "model": "brazier",
+        "position": [-9.3, 0, 9.3],
+        "turn": 0,
+        "scale": 1.2
+      },
+      {
+        "model": "brazier",
+        "position": [9.3, 0, 9.3],
+        "turn": 0,
+        "scale": 1.2
+      },
+      {
+        "model": "rock_face",
+        "position": [-24, -4, -10],
+        "turn": 0,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [25, -4, -6],
+        "turn": 97,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [-22, -4, 14],
+        "turn": 194,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [23, -4, 18],
+        "turn": 291,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [-8, -4, -28],
+        "turn": 28,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [12, -4, -29],
+        "turn": 125,
+        "scale": 2.4
+      },
+      {
+        "model": "rock_face",
+        "position": [4, -4, 27],
+        "turn": 222,
+        "scale": 2.4
+      }
+    ],
+    "scatter": [
+      {
+        "model": "red_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -12.75],
+          "size": [30, 4.5]
+        },
+        "density": 2.6,
+        "seed": 11,
+        "scale": [3, 6],
+        "clump": 2
+      },
+      {
+        "model": "red_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, 12.75],
+          "size": [30, 4.5]
+        },
+        "density": 2.6,
+        "seed": 28,
+        "scale": [3, 6],
+        "clump": 2
+      },
+      {
+        "model": "red_rock",
+        "on": "valley",
+        "area": {
+          "center": [0.0, 0.0],
+          "size": [88, 88]
+        },
+        "density": 0.25,
+        "seed": 45,
+        "scale": [20, 40],
+        "clump": 0
+      }
+    ]
+  },
+  "collectibles": [],
+  "enemies": [],
+  "hazards": [],
+  "checkpoints": [],
+  "exit": {
+    "kind": "portal",
+    "position": [0, 0.5, -14],
+    "turn": 0
+  },
+  "boss": {
+    "position": [0, 0, -1.4],
+    "turn": 0,
+    "radius": 8
+  }
+}

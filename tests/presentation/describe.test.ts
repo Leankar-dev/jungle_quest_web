@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { type LevelResult } from '@domain/level/LevelResult';
 import { type Objective } from '@domain/level/Objective';
 import { StarRating } from '@domain/level/StarRating';
-import { describeKey, describeStarResults, describeStarRules } from '@presentation/describe';
+import { PlayerProgress } from '@domain/progress/PlayerProgress';
+import {
+  describeJourney,
+  describeKey,
+  describeStarResults,
+  describeStarRules,
+} from '@presentation/describe';
 import { texts } from '@presentation/i18n/texts';
 import { LEVEL_IDS } from '@domain/shared/ids';
 import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
@@ -55,6 +61,23 @@ describe('Estrelas em palavras', () => {
       '1',
       'Espaço',
       'Num 4',
+    ]);
+  });
+});
+
+describe('Os números da jornada', () => {
+  it('soma os melhores tempos e conta o que falta', () => {
+    const progress = PlayerProgress.empty()
+      .recordCompletion(result({ seconds: 80, enemiesDefeated: 3 }))
+      .recordCompletion(result({ levelId: 'volcano-boss', seconds: 100, fragments: 0 }))
+      .grantAchievements(['first_steps']);
+    expect(describeJourney(progress).map(({ value }) => value)).toEqual([
+      '2 de 20',
+      '2 de 60',
+      '1 de 12',
+      '14',
+      '3',
+      '3:00',
     ]);
   });
 });

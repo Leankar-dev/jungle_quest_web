@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "id": "ice-boss",
+  "world": "ice",
+  "name": "Titã Glacial",
+  "objective": {
+    "type": "defeat_boss"
+  },
+  "targetSeconds": 180,
+  "start": {
+    "position": [0, 0, 12.5]
+  },
+  "bounds": {
+    "min": [-34, -7, -34],
+    "max": [34, 25, 34]
+  },
+  "terrain": {
+    "valley": -10,
+    "hills": 17,
+    "seed": 23,
+    "grounds": [
+      {
+        "id": "hall",
+        "position": [0, 0, 0],
+        "size": [32, 32]
+      }
+    ],
+    "walls": [
+      {
+        "position": [0, 7.6, -5.2],
+        "size": [27, 1.5, 2.4],
+        "rock": true
+      },
+      {
+        "position": [0, 7.6, 5.2],
+        "size": [27, 1.5, 2.4],
+        "rock": true
+      },
+      {
+        "position": [-5.2, 7.6, 0],
+        "size": [2.4, 1.5, 8],
+        "rock": true
+      },
+      {
+        "position": [5.2, 7.6, 0],
+        "size": [2.4, 1.5, 8],
+        "rock": true
+      },
+      {
+        "position": [0, 7.6, 0],
+        "size": [8, 1.5, 2.4],
+        "rock": true
+      },
+      {
+        "position": [-13.2, -1, -5.2],
+        "size": [2.8, 9.6, 3],
+        "rock": true
+      },
+      {
+        "position": [-13.2, -1, 5.2],
+        "size": [2.8, 9.6, 3],
+        "rock": true
+      },
+      {
+        "position": [13.2, -1, -5.2],
+        "size": [2.8, 9.6, 3],
+        "rock": true
+      },
+      {
+        "position": [13.2, -1, 5.2],
+        "size": [2.8, 9.6, 3],
+        "rock": true
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "id": "dais-1",
+      "model": "block",
+      "position": [0, 0.3, -14.4],
+      "size": [9, 1, 3]
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "fir",
+        "position": [-13.6, 0, -12.6],
+        "turn": 20,
+        "scale": 4
+      },
+      {
+        "model": "fir",
+        "position": [13.4, 0, -12.8],
+        "turn": 200,
+        "scale": 4.4
+      },
+      {
+        "model": "fir",
+        "position": [-13.4, 0, 13],
+        "turn": 80,
+        "scale": 3.6
+      },
+      {
+        "model": "snow_boulder",
+        "position": [13.4, 0, 12.6],
+        "turn": 60,
+        "scale": 1.6
+      },
+      {
+        "model": "crystals",
+        "position": [-6.6, 0, -14.2],
+        "turn": 30,
+        "scale": 1.8
+      },
+      {
+        "model": "crystals",
+        "position": [6.6, 0, -14.2],
+        "turn": 200,
+        "scale": 2
+      },
+      {
+        "model": "crystals",
+        "position": [-14, 0, 0.4],
+        "turn": 90,
+        "scale": 1.6
+      },
+      {
+        "model": "crystals",
+        "position": [14, 0, 0.4],
+        "turn": 270,
+        "scale": 1.7
+      }
+    ],
+    "scatter": [
+      {
+        "model": "moon_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -13.95],
+          "size": [31.0, 3.0999999999999996]
+        },
+        "density": 4,
+        "seed": 11,
+        "scale": [7, 12],
+        "clump": 2
+      },
+      {
+        "model": "snow_boulder",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -13.95],
+          "size": [31.0, 3.0999999999999996]
+        },
+        "density": 0.8,
+        "seed": 28,
+        "scale": [0.8, 1.4],
+        "clump": 0
+      },
+      {
+        "model": "moon_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, 14.05],
+          "size": [31.0, 2.9000000000000004]
+        },
+        "density": 4,
+        "seed": 45,
+        "scale": [7, 12],
+        "clump": 2
+      },
+      {
+        "model": "snow_boulder",
+        "on": "ground",
+        "area": {
+          "center": [0.0, 14.05],
+          "size": [31.0, 2.9000000000000004]
+        },
+        "density": 0.8,
+        "seed": 62,
+        "scale": [0.8, 1.4],
+        "clump": 0
+      },
+      {
+        "model": "moon_rock",
+        "on": "ground",
+        "area": {
+          "center": [-13.95, 0.0],
+          "size": [3.0999999999999996, 24]
+        },
+        "density": 4,
+        "seed": 79,
+        "scale": [7, 12],
+        "clump": 2
+      },
+      {
+        "model": "snow_boulder",
+        "on": "ground",
+        "area": {
+          "center": [-13.95, 0.0],
+          "size": [3.0999999999999996, 24]
+        },
+        "density": 0.8,
+        "seed": 96,
+        "scale": [0.8, 1.4],
+        "clump": 0
+      },
+      {
+        "model": "moon_rock",
+        "on": "ground",
+        "area": {
+          "center": [13.95, 0.0],
+          "size": [3.0999999999999996, 24]
+        },
+        "density": 4,
+        "seed": 113,
+        "scale": [7, 12],
+        "clump": 2
+      },
+      {
+        "model": "snow_boulder",
+        "on": "ground",
+        "area": {
+          "center": [13.95, 0.0],
+          "size": [3.0999999999999996, 24]
+        },
+        "density": 0.8,
+        "seed": 130,
+        "scale": [0.8, 1.4],
+        "clump": 0
+      },
+      {
+        "model": "snow_boulder",
+        "on": "valley",
+        "area": {
+          "center": [0.0, 0.0],
+          "size": [88, 88]
+        },
+        "density": 0.12,
+        "seed": 147,
+        "scale": [2.5, 5],
+        "clump": 0
+      },
+      {
+        "model": "fir",
+        "on": "valley",
+        "area": {
+          "center": [0.0, 0.0],
+          "size": [88, 88]
+        },
+        "density": 0.16,
+        "seed": 164,
+        "scale": [4, 7],
+        "clump": 5
+      }
+    ]
+  },
+  "collectibles": [],
+  "enemies": [],
+  "hazards": [
+    {
+      "id": "icicle-1",
+      "kind": "icicle",
+      "position": [-5.2, 7.6, -5.2]
+    },
+    {
+      "id": "icicle-2",
+      "kind": "icicle",
+      "position": [-5.2, 7.6, 0]
+    },
+    {
+      "id": "icicle-3",
+      "kind": "icicle",
+      "position": [-5.2, 7.6, 5.2]
+    },
+    {
+      "id": "icicle-4",
+      "kind": "icicle",
+      "position": [0, 7.6, -5.2]
+    },
+    {
+      "id": "icicle-5",
+      "kind": "icicle",
+      "position": [0, 7.6, 0]
+    },
+    {
+      "id": "icicle-6",
+      "kind": "icicle",
+      "position": [0, 7.6, 5.2]
+    },
+    {
+      "id": "icicle-7",
+      "kind": "icicle",
+      "position": [5.2, 7.6, -5.2]
+    },
+    {
+      "id": "icicle-8",
+      "kind": "icicle",
+      "position": [5.2, 7.6, 0]
+    },
+    {
+      "id": "icicle-9",
+      "kind": "icicle",
+      "position": [5.2, 7.6, 5.2]
+    }
+  ],
+  "checkpoints": [],
+  "exit": {
+    "kind": "portal",
+    "position": [0, 0.3, -14.6],
+    "turn": 0
+  },
+  "boss": {
+    "position": [0, 0, -1],
+    "turn": 0,
+    "radius": 10
+  }
+}

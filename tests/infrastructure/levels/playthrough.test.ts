@@ -1,21 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type LevelLayout } from '@application/levels/LevelLayout';
-import { FIXED_STEP_SECONDS } from '@application/loop/GameLoop';
-import { LevelPlay } from '@application/systems/LevelPlay';
-import { PlayerProgress } from '@domain/progress/PlayerProgress';
-import { StarRating } from '@domain/level/StarRating';
-import { LEVEL_IDS, type LevelId } from '@domain/shared/ids';
-import { buildColliders } from '@infrastructure/levels/buildColliders';
-import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
-import { RapierPhysics } from '@infrastructure/physics/RapierPhysics';
-import { SeededRandom } from '@infrastructure/system/SeededRandom';
-import { createTestGame } from '../../doubles/createTestGame';
-import { FakeProgressRepository } from '../../doubles/FakeProgressRepository';
+import { type LevelId } from '@domain/shared/ids';
 import { DESERT_1, DESERT_2 } from '../../doubles/desertRoutes';
 import { ICE_1, ICE_2, ICE_3 } from '../../doubles/iceRoutes';
 import { VOLCANO_1, VOLCANO_2, VOLCANO_3 } from '../../doubles/volcanoRoutes';
 import { FOREST_1, FOREST_2, FOREST_3 } from '../../doubles/forestRoutes';
-import { LevelBot, type Waypoint } from '../../doubles/LevelBot';
+import { type Waypoint } from '../../doubles/LevelBot';
+import { before, loadLayout, openLevel } from '../../doubles/openLevel';
+import {
+  DESERT_SPECIAL,
+  FOREST_SPECIAL,
+  ICE_SPECIAL,
+  VOLCANO_SPECIAL,
+} from '../../doubles/specialRoutes';
 
 // Cada teste joga até dois minutos de fase com a física real; em um computador ocupado, passa de 5 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -25,43 +21,11 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-async function loadLayout(id: LevelId): Promise<LevelLayout> {
-  const invalid = vi.fn();
-  const level = await new JsonLevelRepository(invalid).get(id);
-  if (!level.ok) throw new Error(`${level.error}: ${JSON.stringify(invalid.mock.calls)}`);
-  return level.value;
-}
-
-/** Fase real, física real e casos de uso reais; só tela e salvamento são dublês. */
-async function open(id: LevelId, completed: readonly LevelId[] = [], seed = 1) {
-  const layout = await loadLayout(id);
-  const done = new StarRating(true, false, false);
-  const progress = new PlayerProgress({
-    ...PlayerProgress.empty().data,
-    levels: new Map(completed.map((level) => [level, { stars: done, seconds: 100 }])),
-  });
-  const repository = new FakeProgressRepository(progress);
-  const game = createTestGame(progress, repository, [layout]);
-  const physics = await RapierPhysics.create();
-  buildColliders(physics, layout);
-  physics.step(FIXED_STEP_SECONDS);
-  const play = new LevelPlay({
-    layout,
-    physics,
-    events: game.events,
-    clock: game.clock,
-    actions: game,
-    session: game.session,
-    random: new SeededRandom(seed),
-  });
-  cleanups.push(() => {
-    play.dispose();
-    physics.dispose();
-  });
-  await game.play(id);
-  const bot = new LevelBot(layout, play, (listener) => game.events.on('PlayerRespawned', listener));
-  const isOver = () => game.session.attempt === null;
-  return { game, repository, play, isOver, bot };
+/** Como `openLevel`, mas descarta tudo no fim do teste. */
+async function open(...options: Parameters<typeof openLevel>) {
+  const run = await openLevel(...options);
+  cleanups.push(run.dispose);
+  return run;
 }
 
 describe('Fases da floresta, jogadas do início ao fim', () => {
@@ -123,9 +87,6 @@ describe('Fases da floresta, jogadas do início ao fim', () => {
   });
 });
 
-/** Tudo o que vem antes desta fase na campanha, já concluído. */
-const before = (id: LevelId): LevelId[] => LEVEL_IDS.slice(0, LEVEL_IDS.indexOf(id));
-
 /** Segue a rota até o fim da fase e confere o que vale para todas. */
 async function complete(id: LevelId, route: readonly Waypoint[], seed = 1) {
   const run = await open(id, before(id), seed);
@@ -155,7 +116,7 @@ describe('Fases do deserto, jogadas do início ao fim', () => {
     expect(game.errors).toEqual([]);
     expect(game.state.current).toBe('level_completed');
     // Uma onda de cada vez: todos saíram do chão, e não estavam lá no começo.
-    expect(play.combat.crawlers.every((crawler) => (crawler.appearsAt ?? 0) >= 5)).toBe(true);
+    expect(play.combat.crawlers.every(({ appearsAt }) => Number(appearsAt) >= 5)).toBe(true);
     expect(
       game.log.filter((e) => e.type === 'WorldCue' && e.cue === 'crawler_emerge'),
     ).toHaveLength(play.combat.crawlers.length);
@@ -231,5 +192,56 @@ describe('Fases do vulcão, jogadas do início ao fim', () => {
     const { game, bot } = await open('volcano-3', before('volcano-3'));
     bot.wait(25);
     expect(game.types()).toContain('PlayerHurt');
+  });
+});
+
+describe('Fases especiais, jogadas até o baú', () => {
+  it.each([
+    ['forest-special', FOREST_SPECIAL, 2],
+    ['desert-special', DESERT_SPECIAL, 3],
+    ['ice-special', ICE_SPECIAL, 1],
+    ['volcano-special', VOLCANO_SPECIAL, 0],
+  ] as const)('%s: o baú se abre dentro da meta', async (id, route, checkpoints) => {
+    const { bot, play, count, game } = await complete(id, route);
+    const { targetSeconds } = await loadLayout(id);
+    expect(bot.seconds).toBeLessThan(targetSeconds);
+    expect(count('CheckpointActivated')).toBeGreaterThanOrEqual(checkpoints);
+    // O baú se abre antes de o resultado aparecer.
+    expect(play.isEnding).toBe(true);
+    expect(game.log).toContainEqual(
+      expect.objectContaining({ type: 'WorldCue', cue: 'chest_open' }),
+    );
+    bot.wait(3);
+    expect(play.isEnding).toBe(false);
+  });
+
+  it('desert-special: em 75 s sem o baú, a corrida acaba', async () => {
+    const { game, bot } = await open('desert-special', before('desert-special'));
+    // O relógio para enquanto quem caiu não renasce; por isso, uma folga.
+    bot.wait(90);
+    await game.settle();
+    expect(game.log).toContainEqual(
+      expect.objectContaining({ type: 'LevelFailed', reason: 'time_up' }),
+    );
+  });
+
+  it('volcano-special: não há checkpoint', async () => {
+    expect((await loadLayout('volcano-special')).checkpoints).toEqual([]);
+  });
+
+  it('forest-special: do início ao baú, só plataformas', async () => {
+    const { terrain, exit } = await loadLayout('forest-special');
+    expect(terrain.grounds).toHaveLength(1);
+    expect(exit?.kind).toBe('chest');
+  });
+
+  it('ice-special: a ladeira leva sozinha quem não aperta nada', async () => {
+    const { play, bot } = await open('ice-special', before('ice-special'));
+    const { motor } = play.player;
+    play.player.respawn({ x: 0, y: 38.7, z: -8 }, 0);
+    bot.wait(2.5);
+    expect(motor.state.position.z).toBeLessThan(-25);
+    expect(motor.state.position.y).toBeLessThan(35);
+    expect(Math.abs(motor.state.velocity.z)).toBeGreaterThan(5);
   });
 });

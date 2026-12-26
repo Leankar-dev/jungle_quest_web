@@ -6,8 +6,10 @@ import { ExplorerView } from '../characters/ExplorerView';
 import { Stage, type StageContent, type StageContext } from '../scene/Stage';
 import { type SurfaceLayers } from '../materials/surfaceLayers';
 import { themeOf } from '../themes/themes';
+import { buildBoss } from './bossBuilders';
 import { ELEMENT_BUILDERS } from './elementBuilders';
 import { levelRequests } from './levelAssets';
+import { buildSpecial } from './specialBuilders';
 import { WORLD_BUILDERS } from './worldBuilders';
 import { type LevelView } from './LevelView';
 
@@ -43,6 +45,8 @@ export async function createLevelStage(
   const context = { stage, bundle, layout, view, camera, layers };
   for (const build of Object.values(ELEMENT_BUILDERS)) build(context);
   for (const build of Object.values(WORLD_BUILDERS)) build(context);
+  buildBoss(context);
+  buildSpecial(context);
   stage.add(new CombatParticles(stage.scene, bundle, camera, events, theme));
   if (createDebug) stage.add(createDebug(stage.scene, view));
   return stage;

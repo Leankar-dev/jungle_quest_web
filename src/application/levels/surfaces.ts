@@ -1,5 +1,11 @@
 import { type Vec3 } from '@domain/shared/Vec3';
-import { type Ground, type LevelLayout, type Platform, type SurfaceZone } from './LevelLayout';
+import {
+  type Ground,
+  type LevelLayout,
+  type Platform,
+  type Ramp,
+  type SurfaceZone,
+} from './LevelLayout';
 
 /** Retângulo em que se pisa. `y` é a altura. */
 export interface Surface {
@@ -55,6 +61,13 @@ export const isOnFirmGround = (
   surfaces.some(
     (surface) => Math.abs(y - surface.y) <= HEIGHT_TOLERANCE && covers(surface, x, z, margin),
   );
+
+/** Altura da ladeira neste ponto; nula fora dela. */
+export function rampHeight({ top, bottom, width }: Ramp, x: number, z: number): number | null {
+  const along = (z - top.z) / (bottom.z - top.z);
+  if (along < 0 || along > 1 || Math.abs(x - top.x) > width / 2) return null;
+  return top.y + (bottom.y - top.y) * along;
+}
 
 /** Distância horizontal entre as bordas. Zero quando se encostam ou se sobrepõem. */
 export function gapBetween(a: Surface, b: Surface): number {

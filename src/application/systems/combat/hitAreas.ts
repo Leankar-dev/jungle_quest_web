@@ -1,3 +1,4 @@
+import { type EntityId } from '@domain/shared/ids';
 import { vec3, type Vec3 } from '@domain/shared/Vec3';
 import { AXE, CRAWLER, PLAYER_BODY } from './combatConfig';
 
@@ -5,6 +6,15 @@ export interface HitSphere {
   readonly center: Vec3;
   readonly radius: number;
 }
+
+/** Corpo em pé de quem pode ser atingido do alto. */
+export interface UprightBody {
+  readonly height: number;
+  readonly radius: number;
+}
+
+/** O que caiu acertou este corpo? Cada um só é ferido uma vez por queda. */
+export type EnemyHitTest = (feet: Vec3, id: EntityId, body?: UprightBody) => boolean;
 
 const ahead = ({ x, y, z }: Vec3, facing: number, reach: number, height: number): Vec3 =>
   vec3(x + Math.sin(facing) * reach, y + height, z + Math.cos(facing) * reach);
@@ -28,6 +38,16 @@ export const crawlerBody = ({ x, y, z }: Vec3): HitSphere => ({
 export function touches(a: HitSphere, b: HitSphere): boolean {
   const { x, y, z } = a.center;
   return Math.hypot(x - b.center.x, y - b.center.y, z - b.center.z) <= a.radius + b.radius;
+}
+
+/** Direção (tamanho 1) e quanto falta para sair de dentro de um corpo; nulo se já está fora. */
+export function pushOut(feet: Vec3, center: Vec3, reach: number) {
+  const [dx, dz] = [feet.x - center.x, feet.z - center.z];
+  const distance = Math.hypot(dx, dz);
+  if (distance >= reach) return null;
+  // Exatamente no mesmo lugar, qualquer direção serve.
+  const [x, z] = distance > 0 ? [dx / distance, dz / distance] : [0, 1];
+  return { x, z, overlap: reach - distance };
 }
 
 /** Contra o corpo em pé do jogador: o ponto da altura dele mais próximo da esfera. */

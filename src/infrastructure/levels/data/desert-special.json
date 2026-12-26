@@ -1,0 +1,594 @@
+{
+  "schemaVersion": 1,
+  "id": "desert-special",
+  "world": "desert",
+  "name": "Corrida do Oásis",
+  "objective": {
+    "type": "open_chest",
+    "timeLimitSeconds": 75
+  },
+  "targetSeconds": 55,
+  "start": {
+    "position": [0, 0, 0]
+  },
+  "bounds": {
+    "min": [-26, -6, -250],
+    "max": [30, 25, 16]
+  },
+  "wind": {
+    "turn": 90,
+    "speed": 1.2,
+    "calm": 6,
+    "gust": 2
+  },
+  "terrain": {
+    "valley": -8,
+    "hills": 15,
+    "seed": 32,
+    "grounds": [
+      {
+        "id": "start",
+        "position": [0, 0, -18],
+        "size": [12, 46]
+      },
+      {
+        "id": "canyon",
+        "position": [0, 0, -68],
+        "size": [14, 44]
+      },
+      {
+        "id": "mesa",
+        "position": [4, 1, -117],
+        "size": [12, 42]
+      },
+      {
+        "id": "dunes",
+        "position": [4, 0, -166],
+        "size": [16, 44]
+      },
+      {
+        "id": "oasis",
+        "position": [4, 0.6, -213],
+        "size": [20, 38]
+      }
+    ],
+    "walls": [
+      {
+        "position": [-3, 0, -14],
+        "size": [3, 1.1, 0.8]
+      },
+      {
+        "position": [3, 0, -21],
+        "size": [3, 1.1, 0.8]
+      },
+      {
+        "position": [-4, 0, -52],
+        "size": [4, 2.6, 1.2]
+      },
+      {
+        "position": [4.5, 0, -68],
+        "size": [3, 3, 1.2]
+      },
+      {
+        "position": [1, 1, -106],
+        "size": [3, 1.1, 0.8]
+      },
+      {
+        "position": [7, 1, -114],
+        "size": [3, 1.1, 0.8]
+      },
+      {
+        "position": [1.5, 1, -126],
+        "size": [4, 2.6, 1.2]
+      }
+    ],
+    "zones": [
+      {
+        "id": "sand-1",
+        "surface": "quicksand",
+        "position": [0, 0, -30],
+        "size": [12, 5]
+      },
+      {
+        "id": "sand-2",
+        "surface": "quicksand",
+        "position": [0, 0, -60],
+        "size": [14, 6]
+      },
+      {
+        "id": "sand-3",
+        "surface": "quicksand",
+        "position": [0, 0, -76],
+        "size": [14, 5]
+      },
+      {
+        "id": "sand-4",
+        "surface": "quicksand",
+        "position": [4, 0, -160],
+        "size": [16, 6]
+      },
+      {
+        "id": "sand-5",
+        "surface": "quicksand",
+        "position": [4, 0, -174],
+        "size": [16, 6]
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "id": "stone-1",
+      "model": "block",
+      "position": [-2, 0.5, -60],
+      "size": [2.6, 1, 2.6]
+    },
+    {
+      "id": "stone-2",
+      "model": "block",
+      "position": [2, 0.5, -76],
+      "size": [2.6, 1, 2.6]
+    },
+    {
+      "id": "stone-3",
+      "model": "block",
+      "position": [4, 0.5, -160],
+      "size": [2.6, 1, 2.6]
+    },
+    {
+      "id": "stone-4",
+      "model": "block",
+      "position": [1, 0.5, -174],
+      "size": [2.6, 1, 2.6]
+    },
+    {
+      "id": "hop",
+      "model": "platform_small",
+      "position": [0, 0.5, -43.4]
+    },
+    {
+      "id": "bridge",
+      "model": "platform",
+      "position": [2, 0.8, -93]
+    },
+    {
+      "id": "leap",
+      "model": "platform_small",
+      "position": [4, 0.8, -141.2],
+      "collapses": true
+    },
+    {
+      "id": "leap-2",
+      "model": "platform_small",
+      "position": [4, 0.6, -190.9]
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "quiver_tree",
+        "position": [-6.6, 0.6, -222],
+        "turn": 0,
+        "scale": 4
+      },
+      {
+        "model": "quiver_tree",
+        "position": [10, 0.6, -227],
+        "turn": 60,
+        "scale": 4.4
+      },
+      {
+        "model": "quiver_tree",
+        "position": [13, 0.6, -216],
+        "turn": 120,
+        "scale": 3.6
+      },
+      {
+        "model": "quiver_tree",
+        "position": [-4, 0.6, -229],
+        "turn": 200,
+        "scale": 3.8
+      },
+      {
+        "model": "quiver_tree",
+        "position": [12, 0.6, -203],
+        "turn": 20,
+        "scale": 3
+      },
+      {
+        "model": "lion",
+        "position": [0, 0.6, -224],
+        "turn": 20,
+        "scale": 7
+      },
+      {
+        "model": "lion",
+        "position": [8, 0.6, -224],
+        "turn": -20,
+        "scale": 7
+      },
+      {
+        "model": "boulder",
+        "position": [-5, 0, -26],
+        "turn": 0,
+        "scale": 1
+      },
+      {
+        "model": "boulder",
+        "position": [5.4, 0, -84],
+        "turn": 90,
+        "scale": 1.1
+      },
+      {
+        "model": "boulder",
+        "position": [11, 0, -180],
+        "turn": 40,
+        "scale": 1.3
+      }
+    ],
+    "scatter": [
+      {
+        "model": "succulent",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -11.0],
+          "size": [12, 30]
+        },
+        "density": 5,
+        "seed": 11,
+        "scale": [1.2, 2.4],
+        "clump": 1.6
+      },
+      {
+        "model": "desert_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -11.0],
+          "size": [12, 30]
+        },
+        "density": 2.4,
+        "seed": 28,
+        "scale": [4, 9],
+        "clump": 2
+      },
+      {
+        "model": "succulent",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -68.0],
+          "size": [14, 42]
+        },
+        "density": 5,
+        "seed": 45,
+        "scale": [1.2, 2.4],
+        "clump": 1.6
+      },
+      {
+        "model": "desert_rock",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -68.0],
+          "size": [14, 42]
+        },
+        "density": 2.4,
+        "seed": 62,
+        "scale": [4, 9],
+        "clump": 2
+      },
+      {
+        "model": "succulent",
+        "on": "ground",
+        "area": {
+          "center": [4.0, -117.0],
+          "size": [12, 40]
+        },
+        "density": 5,
+        "seed": 79,
+        "scale": [1.2, 2.4],
+        "clump": 1.6
+      },
+      {
+        "model": "desert_rock",
+        "on": "ground",
+        "area": {
+          "center": [4.0, -117.0],
+          "size": [12, 40]
+        },
+        "density": 2.4,
+        "seed": 96,
+        "scale": [4, 9],
+        "clump": 2
+      },
+      {
+        "model": "succulent",
+        "on": "ground",
+        "area": {
+          "center": [4.0, -166.0],
+          "size": [16, 42]
+        },
+        "density": 5,
+        "seed": 113,
+        "scale": [1.2, 2.4],
+        "clump": 1.6
+      },
+      {
+        "model": "desert_rock",
+        "on": "ground",
+        "area": {
+          "center": [4.0, -166.0],
+          "size": [16, 42]
+        },
+        "density": 2.4,
+        "seed": 130,
+        "scale": [4, 9],
+        "clump": 2
+      },
+      {
+        "model": "succulent",
+        "on": "ground",
+        "area": {
+          "center": [4.0, -213.5],
+          "size": [20, 37]
+        },
+        "density": 5,
+        "seed": 147,
+        "scale": [1.2, 2.4],
+        "clump": 1.6
+      },
+      {
+        "model": "desert_rock",
+        "on": "ground",
+        "area": {
+          "center": [4.0, -213.5],
+          "size": [20, 37]
+        },
+        "density": 2.4,
+        "seed": 164,
+        "scale": [4, 9],
+        "clump": 2
+      },
+      {
+        "model": "succulent",
+        "on": "ground",
+        "area": {
+          "center": [4.0, -219.0],
+          "size": [20, 26]
+        },
+        "density": 22,
+        "seed": 181,
+        "scale": [1.6, 3],
+        "clump": 2
+      },
+      {
+        "model": "boulder",
+        "on": "valley",
+        "area": {
+          "center": [2.0, -53.0],
+          "size": [104, 154]
+        },
+        "density": 0.09,
+        "seed": 198,
+        "scale": [1.5, 3.2],
+        "clump": 0
+      },
+      {
+        "model": "quiver_tree",
+        "on": "valley",
+        "area": {
+          "center": [2.0, -53.0],
+          "size": [104, 154]
+        },
+        "density": 0.08,
+        "seed": 215,
+        "scale": [3, 4.5],
+        "clump": 0
+      },
+      {
+        "model": "succulent",
+        "on": "valley",
+        "area": {
+          "center": [2.0, -53.0],
+          "size": [104, 154]
+        },
+        "density": 0.45,
+        "seed": 232,
+        "scale": [2, 4],
+        "clump": 3
+      },
+      {
+        "model": "boulder",
+        "on": "valley",
+        "area": {
+          "center": [2.0, -195.0],
+          "size": [104, 130]
+        },
+        "density": 0.09,
+        "seed": 249,
+        "scale": [1.5, 3.2],
+        "clump": 0
+      },
+      {
+        "model": "quiver_tree",
+        "on": "valley",
+        "area": {
+          "center": [2.0, -195.0],
+          "size": [104, 130]
+        },
+        "density": 0.08,
+        "seed": 266,
+        "scale": [3, 4.5],
+        "clump": 0
+      },
+      {
+        "model": "succulent",
+        "on": "valley",
+        "area": {
+          "center": [2.0, -195.0],
+          "size": [104, 130]
+        },
+        "density": 0.45,
+        "seed": 283,
+        "scale": [2, 4],
+        "clump": 3
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [0, 1, -6]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [-3, 2.2, -14]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [3, 2.2, -21]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [0, 1.6, -30]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [0, 1, -37]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [0, 1.6, -43.4]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [3, 1, -51]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [-2, 1.6, -60]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [0, 1, -67]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [2, 1.6, -76]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [0, 1, -86]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [2, 1.9, -93]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [4, 2, -101]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [6.6, 2, -120]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [4, 2, -134]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [4, 1.9, -141.2]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [4, 1, -149]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [4, 1.6, -160]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [1, 1.6, -174]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [4, 1, -184]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "crawler-1",
+      "kind": "crawler",
+      "position": [5, 0.6, -203],
+      "patrol": 2
+    }
+  ],
+  "hazards": [
+    {
+      "id": "spikes-1",
+      "kind": "spikes",
+      "position": [0, 0, -54]
+    },
+    {
+      "id": "spikes-2",
+      "kind": "spikes",
+      "position": [-4, 0, -68]
+    },
+    {
+      "id": "spikes-3",
+      "kind": "spikes",
+      "position": [5, 1, -120]
+    },
+    {
+      "id": "spikes-4",
+      "kind": "spikes",
+      "position": [2.6, 1, -132]
+    },
+    {
+      "id": "spikes-5",
+      "kind": "spikes",
+      "position": [7, 0, -152]
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "checkpoint-1",
+      "position": [4.6, 0, -49.6],
+      "turn": -90
+    },
+    {
+      "id": "checkpoint-2",
+      "position": [6.4, 1, -99],
+      "turn": -90
+    },
+    {
+      "id": "checkpoint-3",
+      "position": [6.4, 0, -148],
+      "turn": -90
+    }
+  ],
+  "exit": {
+    "kind": "chest",
+    "position": [4, 0.6, -222],
+    "turn": 0
+  }
+}

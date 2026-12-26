@@ -1,18 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
-import { entityId, type LevelId } from '@domain/shared/ids';
+import { entityId, LEVEL_IDS, type LevelId } from '@domain/shared/ids';
 import { HudPresenter, type HudView } from '@presentation/hud/HudPresenter';
 import { createTestGame } from '../../doubles/createTestGame';
+import { progressWith } from '../../doubles/openLevel';
 
 const HALF_SECOND = 0.5;
 
 async function open(id: LevelId) {
-  const game = createTestGame();
+  const game = createTestGame(progressWith(LEVEL_IDS));
   const view = {
     showVitals: vi.fn(),
     showObjective: vi.fn(),
     showFragments: vi.fn(),
     showTime: vi.fn(),
     showBoss: vi.fn(),
+    showSkip: vi.fn(),
     setDiscreet: vi.fn(),
     announce: vi.fn(),
   } satisfies HudView;
@@ -33,7 +35,7 @@ describe('HUD', () => {
     const { view } = await open('forest-1');
     expect(view.showVitals).toHaveBeenCalledWith(3, 3);
     expect(view.showObjective).toHaveBeenCalledWith('Chegue ao portal');
-    expect(view.showFragments).toHaveBeenCalledWith(0, 20);
+    expect(view.showFragments).toHaveBeenCalledWith({ count: 0, total: 20 });
     expect(view.showBoss).toHaveBeenLastCalledWith(null);
   });
 
@@ -41,7 +43,7 @@ describe('HUD', () => {
     const { game, view, clear } = await open('forest-1');
     clear();
     for (let i = 0; i < 119; i++) game.clock.advance(1 / 60);
-    expect(view.showTime.mock.calls).toEqual([[1]]);
+    expect(view.showTime.mock.calls).toEqual([[1, false]]);
     expect(view.showVitals).not.toHaveBeenCalled();
     expect(view.showFragments).not.toHaveBeenCalled();
   });
@@ -58,7 +60,7 @@ describe('HUD', () => {
     ]);
     clear();
     game.collectItem.execute(fragment(1));
-    expect(view.showFragments.mock.calls).toEqual([[1, 20]]);
+    expect(view.showFragments.mock.calls).toEqual([[{ count: 1, total: 20 }]]);
     expect(view.setDiscreet.mock.calls).toEqual([['progress', false]]);
     clear();
     wait(4);
@@ -77,11 +79,30 @@ describe('HUD', () => {
     expect(view.setDiscreet).not.toHaveBeenCalledWith('vitals', true);
   });
 
-  it('mostra a barra do chefe nas fases de chefe', async () => {
-    const { game, view } = await open('forest-1');
+  it('a barra chega com o chefe, e não antes', async () => {
+    const { game, view } = await open('forest-boss');
+    expect(view.showBoss).toHaveBeenLastCalledWith(null);
+    expect(view.showFragments).toHaveBeenLastCalledWith(null);
+    game.events.publish({ type: 'BossArrived' });
+    const name = 'Guardião Musgoso';
+    expect(view.showBoss).toHaveBeenLastCalledWith({ name, current: 6, max: 6 });
+    expect(view.showSkip).toHaveBeenLastCalledWith(true);
+    game.events.publish({ type: 'BossFightStarted' });
+    expect(view.showSkip).toHaveBeenLastCalledWith(false);
+    game.events.publish({ type: 'BossStunned' });
+    expect(view.announce).toHaveBeenLastCalledWith('O núcleo está exposto. Ataque!');
     game.events.publish({ type: 'BossHurt', healthLeft: 4 });
-    expect(view.showBoss).toHaveBeenLastCalledWith({ current: 4, max: 6 });
+    expect(view.showBoss).toHaveBeenLastCalledWith({ name, current: 4, max: 6 });
     game.events.publish({ type: 'BossDefeated' });
     expect(view.showBoss).toHaveBeenLastCalledWith(null);
+  });
+
+  it('com limite de tempo, conta para trás e não se recolhe', async () => {
+    const { view, wait, clear } = await open('forest-special');
+    clear();
+    wait(5);
+    expect(view.showTime).toHaveBeenLastCalledWith(70, true);
+    expect(view.setDiscreet).not.toHaveBeenCalledWith('progress', true);
+    expect(view.setDiscreet).toHaveBeenCalledWith('objective', true);
   });
 });

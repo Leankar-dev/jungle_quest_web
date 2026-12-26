@@ -56,8 +56,59 @@ describe('Regras de sentido', () => {
       'objective.required',
     ]);
     expect(paths(level({ exit: null }))).toEqual(['exit']);
-    expect(paths(level({}, { type: 'defeat_boss' }))).toEqual(['objective.type']);
+    expect(paths(level({}, { type: 'open_chest' }))).toEqual(['exit']);
     expect(paths(level({ exit: null }, { type: 'survive', seconds: 30 }))).toEqual([]);
+  });
+
+  describe('Arena de chefe', () => {
+    const at = (id: string, x: number, z: number) => ({
+      id: entityId(id),
+      position: vec3(x, 0, z),
+    });
+    const arena = (change: Partial<LevelLayout> = {}, radius = 9) => {
+      const boss = { position: vec3(0, 0, 0), turnDegrees: 0, radius, pillars: [] };
+      const summoned = [1, 2].map((n) => ({
+        ...at(`minion-${String(n)}`, n, 2),
+        kind: 'crawler' as const,
+        patrolRadius: 2,
+        appearsAt: 'summoned' as const,
+      }));
+      return paths(
+        level({ collectibles: [], boss, enemies: summoned, ...change }, { type: 'defeat_boss' }),
+      );
+    };
+
+    it('não pede fragmentos, mas pede chefe, portal e chão no círculo inteiro', () => {
+      expect(arena()).toEqual([]);
+      expect(arena({ boss: null })).toEqual(['boss']);
+      expect(arena({ exit: null })).toEqual(['exit']);
+      expect(arena({}, 11)).toEqual(['boss.radius']);
+      const boss = { position: vec3(0, 0, 0), turnDegrees: 0, radius: 5, pillars: [] };
+      expect(paths(level({ boss }))).toEqual(['boss']);
+    });
+
+    it('cada chefe exige o que o atordoa e o que ele usa na segunda metade', () => {
+      expect(arena({ enemies: [] })).toEqual(['enemies']);
+      expect(arena({ world: 'desert' })).toEqual(['boss.pillars']);
+      expect(arena({ world: 'ice' })).toEqual(['hazards']);
+      expect(arena({ world: 'volcano' })).toEqual(['lava']);
+      const pillars = [at('p1', 4, 4), at('p2', -4, 4), at('p3', 4, -4), at('p4', 12, 0)];
+      const boss = { position: vec3(0, 0, 0), turnDegrees: 0, radius: 9, pillars };
+      expect(arena({ world: 'desert', boss })).toEqual(['boss.pillars[3].position']);
+    });
+  });
+
+  it('a ladeira desce ao longo de Z, nem plana nem íngreme demais', () => {
+    const { terrain } = level();
+    const ramp = (drop: number, x = 0) => {
+      const [top, bottom] = [vec3(0, 0, -10), vec3(x, -drop, -30)];
+      const ramps = [{ id: entityId('slide'), top, bottom, width: 6 }];
+      return paths(level({ terrain: { ...terrain, ramps } }));
+    };
+    expect(ramp(7)).toEqual([]);
+    expect(ramp(1)).toEqual(['terrain.ramps[0]']);
+    expect(ramp(20)).toEqual(['terrain.ramps[0]']);
+    expect(ramp(7, 2)).toEqual(['terrain.ramps[0]']);
   });
 
   it('exige chão firme no início, no portal e nos checkpoints', () => {

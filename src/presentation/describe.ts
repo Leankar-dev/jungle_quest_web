@@ -1,3 +1,4 @@
+import { ACHIEVEMENT_IDS } from '@domain/achievements/AchievementId';
 import { type LockReason } from '@domain/progress/UnlockPolicy';
 import { FRAGMENTS_PER_LEVEL, type LevelDefinition } from '@domain/level/LevelDefinition';
 import { type LevelResult } from '@domain/level/LevelResult';
@@ -5,6 +6,8 @@ import { type LevelRun } from '@domain/level/LevelRun';
 import { type Objective } from '@domain/level/Objective';
 import { MAX_HEARTS_LOST_TO_BOSS } from '@domain/level/rateStars';
 import { type StarRating } from '@domain/level/StarRating';
+import { type PlayerProgress } from '@domain/progress/PlayerProgress';
+import { LEVEL_IDS } from '@domain/shared/ids';
 import { formatTime } from './formatTime';
 import { texts } from './i18n/texts';
 
@@ -128,6 +131,30 @@ export function describeStarResults(
     objective.type === 'survive'
       ? line('mastery', words.surviveMasteryWon, words.surviveMasteryRule)
       : line('mastery', words.masteryWon(time, target), words.masteryMissed(time, target, over)),
+  ];
+}
+
+export interface EndingFact {
+  readonly name: string;
+  readonly value: string;
+}
+
+/** Os números da tela final. */
+export function describeJourney(progress: PlayerProgress): readonly EndingFact[] {
+  const { facts, outOf } = texts.ending;
+  const { fragments, enemiesDefeated } = progress.stats;
+  const seconds = LEVEL_IDS.reduce((sum, id) => sum + (progress.bestOf(id)?.seconds ?? 0), 0);
+  const levels = LEVEL_IDS.length;
+  return [
+    { name: facts.levels, value: outOf(progress.completedLevels, levels) },
+    { name: facts.stars, value: outOf(progress.totalStars, levels * STAR_KINDS.length) },
+    {
+      name: facts.achievements,
+      value: outOf(progress.data.achievements.size, ACHIEVEMENT_IDS.length),
+    },
+    { name: facts.fragments, value: String(fragments) },
+    { name: facts.enemies, value: String(enemiesDefeated) },
+    { name: facts.time, value: formatTime(seconds) },
   ];
 }
 

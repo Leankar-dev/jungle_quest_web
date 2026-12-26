@@ -25,7 +25,7 @@ export interface CrawlerSpawn {
   readonly id: EntityId;
   readonly position: Vec3;
   readonly patrolRadius: number;
-  readonly appearsAt: number | null;
+  readonly appearsAt: number | 'summoned' | null;
 }
 
 const ARRIVED = 0.3;
@@ -110,7 +110,7 @@ export class CrawlerActor {
     return this.emerged >= 1;
   }
 
-  get appearsAt(): number | null {
+  get appearsAt(): CrawlerSpawn['appearsAt'] {
     return this.spawn.appearsAt;
   }
 
