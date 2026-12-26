@@ -1,0 +1,801 @@
+{
+  "models": {
+    "characters/boss_golem_desert": {
+      "triangles": 22976,
+      "bytes": 1303296,
+      "size": [
+        3.46,
+        4.09,
+        1.6
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack_slam",
+        "attack_throw",
+        "roar",
+        "hit",
+        "stunned",
+        "death"
+      ]
+    },
+    "characters/boss_golem_forest": {
+      "triangles": 23024,
+      "bytes": 1246776,
+      "size": [
+        3.46,
+        4.11,
+        1.62
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack_slam",
+        "attack_throw",
+        "roar",
+        "hit",
+        "stunned",
+        "death"
+      ]
+    },
+    "characters/boss_golem_ice": {
+      "triangles": 23120,
+      "bytes": 1208712,
+      "size": [
+        4.34,
+        4.11,
+        2.38
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack_slam",
+        "attack_throw",
+        "roar",
+        "hit",
+        "stunned",
+        "death"
+      ]
+    },
+    "characters/boss_golem_volcano": {
+      "triangles": 23072,
+      "bytes": 827672,
+      "size": [
+        4.34,
+        4.11,
+        2.02
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack_slam",
+        "attack_throw",
+        "roar",
+        "hit",
+        "stunned",
+        "death"
+      ]
+    },
+    "characters/enemy_crawler_desert": {
+      "triangles": 8076,
+      "bytes": 1046908,
+      "size": [
+        1.42,
+        0.83,
+        1.1
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "death"
+      ]
+    },
+    "characters/enemy_crawler_forest": {
+      "triangles": 8076,
+      "bytes": 986324,
+      "size": [
+        1.42,
+        0.82,
+        1.1
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "death"
+      ]
+    },
+    "characters/enemy_crawler_ice": {
+      "triangles": 8076,
+      "bytes": 946116,
+      "size": [
+        1.42,
+        0.83,
+        1.1
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "death"
+      ]
+    },
+    "characters/enemy_crawler_volcano": {
+      "triangles": 8076,
+      "bytes": 561696,
+      "size": [
+        1.42,
+        0.83,
+        1.1
+      ],
+      "clips": [
+        "idle",
+        "walk",
+        "attack",
+        "death"
+      ]
+    },
+    "characters/explorer": {
+      "triangles": 7836,
+      "bytes": 2288492,
+      "clips": [
+        "idle",
+        "idle_look",
+        "walk",
+        "run",
+        "sprint",
+        "crouch_idle",
+        "victory",
+        "jump_start",
+        "jump_loop",
+        "land",
+        "hit",
+        "death",
+        "attack"
+      ]
+    },
+    "common/heart": {
+      "triangles": 1916,
+      "bytes": 42600,
+      "size": [
+        0.81,
+        0.8,
+        0.22
+      ],
+      "nodes": [
+        "ruby"
+      ]
+    },
+    "common/key": {
+      "triangles": 784,
+      "bytes": 9696,
+      "size": [
+        0.43,
+        0.94,
+        0.12
+      ],
+      "nodes": [
+        "gold",
+        "gem"
+      ]
+    },
+    "common/star": {
+      "triangles": 236,
+      "bytes": 8064,
+      "size": [
+        0.82,
+        0.78,
+        0.16
+      ],
+      "nodes": [
+        "gold"
+      ]
+    },
+    "common/stone_fire_pit": {
+      "triangles": 3887,
+      "bytes": 543052,
+      "size": [
+        1.45,
+        0.39,
+        1.43
+      ],
+      "nodes": [
+        "stone_fire_pit"
+      ]
+    },
+    "common/treasure_chest": {
+      "triangles": 14747,
+      "bytes": 749080,
+      "size": [
+        0.96,
+        0.62,
+        0.52
+      ],
+      "nodes": [
+        "treasure_chest_bottom",
+        "treasure_chest_lid",
+        "treasure_chest_handle_left",
+        "treasure_chest_handle_right",
+        "treasure_chest_lock"
+      ]
+    },
+    "common/wooden_axe_03": {
+      "triangles": 3886,
+      "bytes": 410212,
+      "size": [
+        0.05,
+        0.63,
+        0.16
+      ],
+      "nodes": [
+        "wooden_axe_03"
+      ]
+    },
+    "common/wooden_barrels_01": {
+      "triangles": 12252,
+      "bytes": 1168004,
+      "size": [
+        4.44,
+        0.95,
+        3.34
+      ],
+      "nodes": [
+        "wooden_barrels_01_barrel01",
+        "wooden_barrels_01_barrel02",
+        "wooden_barrels_01_piece01",
+        "wooden_barrels_01_piece02",
+        "wooden_barrels_01_piece03",
+        "wooden_barrels_01_piece04",
+        "wooden_barrels_01_piece05",
+        "wooden_barrels_01_piece06",
+        "wooden_barrels_01_piece07",
+        "wooden_barrels_01_piece08",
+        "wooden_barrels_01_piece09",
+        "wooden_barrels_01_piece10",
+        "wooden_barrels_01_piece11",
+        "wooden_barrels_01_piece12",
+        "wooden_barrels_01_piece13",
+        "wooden_barrels_01_piece14",
+        "wooden_barrels_01_piece15",
+        "wooden_barrels_01_piece16",
+        "wooden_barrels_01_piece17"
+      ]
+    },
+    "common/wooden_crate_01": {
+      "triangles": 6576,
+      "bytes": 376972,
+      "size": [
+        0.83,
+        0.35,
+        0.41
+      ],
+      "nodes": [
+        "wooden_crate_01_lid",
+        "wooden_crate_01",
+        "wooden_crate_01_latch"
+      ]
+    },
+    "desert/cheiridopsis_succulent": {
+      "triangles": 16100,
+      "bytes": 546008,
+      "size": [
+        2.16,
+        0.28,
+        0.99
+      ],
+      "nodes": [
+        "cheiridopsis_succulent_a_LOD0",
+        "cheiridopsis_succulent_b_LOD0",
+        "cheiridopsis_succulent_c_LOD0",
+        "cheiridopsis_succulent_d_LOD0",
+        "cheiridopsis_succulent_e_LOD0",
+        "cheiridopsis_succulent_f_LOD0",
+        "cheiridopsis_succulent_g_LOD0",
+        "cheiridopsis_succulent_h_LOD0",
+        "cheiridopsis_succulent_i_LOD0"
+      ]
+    },
+    "desert/dead_quiver_branch_01": {
+      "triangles": 7996,
+      "bytes": 541108,
+      "size": [
+        0.25,
+        0.44,
+        0.23
+      ],
+      "nodes": [
+        "dead_quiver_branch_01"
+      ]
+    },
+    "desert/kit": {
+      "triangles": 8824,
+      "bytes": 1715236,
+      "size": [
+        4.2,
+        5.98,
+        4
+      ],
+      "nodes": [
+        "platform",
+        "platform_small",
+        "portal",
+        "checkpoint",
+        "spikes",
+        "projectile"
+      ]
+    },
+    "desert/lion_head": {
+      "triangles": 12000,
+      "bytes": 449324,
+      "size": [
+        0.32,
+        0.44,
+        0.21
+      ],
+      "nodes": [
+        "lion_head"
+      ]
+    },
+    "desert/namaqualand_boulder_04": {
+      "triangles": 8000,
+      "bytes": 573084,
+      "size": [
+        2.52,
+        1.9,
+        2.49
+      ],
+      "nodes": [
+        "boulder_04"
+      ]
+    },
+    "desert/quiver_tree_02": {
+      "triangles": 27991,
+      "bytes": 776360,
+      "size": [
+        0.87,
+        1.47,
+        0.88
+      ],
+      "nodes": [
+        "quiver_tree_02"
+      ]
+    },
+    "desert/rock_09": {
+      "triangles": 7000,
+      "bytes": 344848,
+      "size": [
+        0.07,
+        0.03,
+        0.14
+      ],
+      "nodes": [
+        "rock_09_LOD0"
+      ]
+    },
+    "forest/calathea_orbifolia_01": {
+      "triangles": 16688,
+      "bytes": 333228,
+      "size": [
+        2.49,
+        0.42,
+        1.19
+      ],
+      "nodes": [
+        "calathea_orbifolia_01_a",
+        "calathea_orbifolia_01_b",
+        "calathea_orbifolia_01_c",
+        "calathea_orbifolia_01_d",
+        "calathea_orbifolia_01_e"
+      ]
+    },
+    "forest/fern_02": {
+      "triangles": 6232,
+      "bytes": 218952,
+      "size": [
+        1.97,
+        0.43,
+        1.72
+      ],
+      "nodes": [
+        "fern_02_b",
+        "fern_02_c",
+        "fern_02_a",
+        "fern_02_d"
+      ]
+    },
+    "forest/island_tree_02": {
+      "triangles": 79643,
+      "bytes": 2197852,
+      "size": [
+        4.21,
+        3.41,
+        4.04
+      ],
+      "nodes": [
+        "island_tree_02_LOD0"
+      ]
+    },
+    "forest/kit": {
+      "triangles": 8824,
+      "bytes": 1676528,
+      "size": [
+        4.2,
+        5.99,
+        4
+      ],
+      "nodes": [
+        "platform",
+        "platform_small",
+        "portal",
+        "checkpoint",
+        "spikes",
+        "projectile"
+      ]
+    },
+    "forest/pachira_aquatica_01": {
+      "triangles": 15586,
+      "bytes": 678148,
+      "size": [
+        6.87,
+        1.9,
+        1
+      ],
+      "nodes": [
+        "pachira_aquatica_01_bark_a",
+        "pachira_aquatica_01_bark_b",
+        "pachira_aquatica_01_bark_c",
+        "pachira_aquatica_01_bark_d",
+        "pachira_aquatica_01_leaves_a",
+        "pachira_aquatica_01_leaves_b",
+        "pachira_aquatica_01_leaves_c",
+        "pachira_aquatica_01_leaves_d"
+      ]
+    },
+    "forest/rock_moss_set_01": {
+      "triangles": 13988,
+      "bytes": 444340,
+      "size": [
+        8,
+        1.76,
+        6.94
+      ],
+      "nodes": [
+        "rock_moss_set_01_rock01",
+        "rock_moss_set_01_rock02",
+        "rock_moss_set_01_rock03",
+        "rock_moss_set_01_rock04",
+        "rock_moss_set_01_rock05",
+        "rock_moss_set_01_rock06"
+      ]
+    },
+    "forest/shrub_03": {
+      "triangles": 8287,
+      "bytes": 304100,
+      "size": [
+        1.37,
+        0.4,
+        0.15
+      ],
+      "nodes": [
+        "shrub_03_a",
+        "shrub_03_b",
+        "shrub_03_c",
+        "shrub_03_d"
+      ]
+    },
+    "forest/tree_stump_01": {
+      "triangles": 7993,
+      "bytes": 801100,
+      "size": [
+        1.43,
+        0.57,
+        1.59
+      ],
+      "nodes": [
+        "tree_stump_01"
+      ]
+    },
+    "ice/dead_tree_trunk": {
+      "triangles": 9990,
+      "bytes": 593044,
+      "size": [
+        3.05,
+        0.29,
+        0.28
+      ],
+      "nodes": [
+        "dead_tree_trunk"
+      ]
+    },
+    "ice/fir_sapling": {
+      "triangles": 65530,
+      "bytes": 3216280,
+      "size": [
+        2.74,
+        1.3,
+        0.82
+      ],
+      "nodes": [
+        "fir_sapling_a",
+        "fir_sapling_b",
+        "fir_sapling_c"
+      ]
+    },
+    "ice/kit": {
+      "triangles": 9440,
+      "bytes": 1349056,
+      "size": [
+        4.2,
+        5.98,
+        4
+      ],
+      "nodes": [
+        "platform",
+        "platform_small",
+        "portal",
+        "checkpoint",
+        "ice_crystals",
+        "icicle",
+        "spikes",
+        "projectile"
+      ]
+    },
+    "ice/moon_rock_01": {
+      "triangles": 5994,
+      "bytes": 213348,
+      "size": [
+        0.21,
+        0.08,
+        0.11
+      ],
+      "nodes": [
+        "moon_rock_01_LOD0",
+        "moon_rock_01_LOD1",
+        "moon_rock_01_LOD2",
+        "moon_rock_01_LOD3"
+      ]
+    },
+    "ice/namaqualand_boulder_05": {
+      "triangles": 8000,
+      "bytes": 700108,
+      "size": [
+        1.36,
+        0.53,
+        0.75
+      ],
+      "nodes": [
+        "namaqualand_boulder_05"
+      ]
+    },
+    "volcano/gothic_statue": {
+      "triangles": 12000,
+      "bytes": 940640,
+      "size": [
+        1.47,
+        1.74,
+        1.56
+      ],
+      "nodes": [
+        "gothic_statue"
+      ]
+    },
+    "volcano/kit": {
+      "triangles": 8824,
+      "bytes": 1047956,
+      "size": [
+        4.2,
+        5.99,
+        4
+      ],
+      "nodes": [
+        "platform",
+        "platform_small",
+        "portal",
+        "checkpoint",
+        "spikes",
+        "projectile"
+      ]
+    },
+    "volcano/rock_07": {
+      "triangles": 7000,
+      "bytes": 373220,
+      "size": [
+        0.17,
+        0.14,
+        0.32
+      ],
+      "nodes": [
+        "rock_07"
+      ]
+    },
+    "volcano/rock_face_01": {
+      "triangles": 9000,
+      "bytes": 645200,
+      "size": [
+        4.95,
+        3.56,
+        3.83
+      ],
+      "nodes": [
+        "rock_face_01"
+      ]
+    }
+  },
+  "textures": [
+    "textures/common/noise.webp",
+    "textures/common/water_normal.webp",
+    "textures/desert/ground_arm.webp",
+    "textures/desert/ground_color.webp",
+    "textures/desert/ground_normal.webp",
+    "textures/desert/rock_arm.webp",
+    "textures/desert/rock_color.webp",
+    "textures/desert/rock_normal.webp",
+    "textures/desert/structure_arm.webp",
+    "textures/desert/structure_color.webp",
+    "textures/desert/structure_normal.webp",
+    "textures/forest/ground_arm.webp",
+    "textures/forest/ground_color.webp",
+    "textures/forest/ground_normal.webp",
+    "textures/forest/rock_arm.webp",
+    "textures/forest/rock_color.webp",
+    "textures/forest/rock_normal.webp",
+    "textures/forest/structure_arm.webp",
+    "textures/forest/structure_color.webp",
+    "textures/forest/structure_normal.webp",
+    "textures/ice/ground_arm.webp",
+    "textures/ice/ground_color.webp",
+    "textures/ice/ground_normal.webp",
+    "textures/ice/ice_arm.webp",
+    "textures/ice/ice_color.webp",
+    "textures/ice/ice_normal.webp",
+    "textures/ice/rock_arm.webp",
+    "textures/ice/rock_color.webp",
+    "textures/ice/rock_normal.webp",
+    "textures/ice/structure_arm.webp",
+    "textures/ice/structure_color.webp",
+    "textures/ice/structure_normal.webp",
+    "textures/particles/ember.webp",
+    "textures/particles/leaf.webp",
+    "textures/particles/ring.webp",
+    "textures/particles/smoke.webp",
+    "textures/particles/snow.webp",
+    "textures/particles/soft.webp",
+    "textures/particles/spark.webp",
+    "textures/volcano/ground_arm.webp",
+    "textures/volcano/ground_color.webp",
+    "textures/volcano/ground_normal.webp",
+    "textures/volcano/lava_color.webp",
+    "textures/volcano/lava_emissive.webp",
+    "textures/volcano/lava_normal.webp",
+    "textures/volcano/rock_arm.webp",
+    "textures/volcano/rock_color.webp",
+    "textures/volcano/rock_normal.webp",
+    "textures/volcano/structure_arm.webp",
+    "textures/volcano/structure_color.webp",
+    "textures/volcano/structure_normal.webp"
+  ],
+  "hdri": [
+    "hdri/desert.hdr",
+    "hdri/forest.hdr",
+    "hdri/ice.hdr",
+    "hdri/volcano.hdr"
+  ],
+  "audio": [
+    "audio/ambience/desert.mp3",
+    "audio/ambience/desert.ogg",
+    "audio/ambience/forest.mp3",
+    "audio/ambience/forest.ogg",
+    "audio/ambience/ice.mp3",
+    "audio/ambience/ice.ogg",
+    "audio/ambience/volcano.mp3",
+    "audio/ambience/volcano.ogg",
+    "audio/music/boss.mp3",
+    "audio/music/boss.ogg",
+    "audio/music/desert.mp3",
+    "audio/music/desert.ogg",
+    "audio/music/forest.mp3",
+    "audio/music/forest.ogg",
+    "audio/music/ice.mp3",
+    "audio/music/ice.ogg",
+    "audio/music/menu.mp3",
+    "audio/music/menu.ogg",
+    "audio/music/volcano.mp3",
+    "audio/music/volcano.ogg",
+    "audio/sfx/achievement.mp3",
+    "audio/sfx/attack.mp3",
+    "audio/sfx/boss_death.mp3",
+    "audio/sfx/boss_hit.mp3",
+    "audio/sfx/boss_roar.mp3",
+    "audio/sfx/boss_slam.mp3",
+    "audio/sfx/boss_throw.mp3",
+    "audio/sfx/checkpoint.mp3",
+    "audio/sfx/chest.mp3",
+    "audio/sfx/game_over.mp3",
+    "audio/sfx/heart.mp3",
+    "audio/sfx/hit_enemy.mp3",
+    "audio/sfx/hurt.mp3",
+    "audio/sfx/ice_crack.mp3",
+    "audio/sfx/jump.mp3",
+    "audio/sfx/key.mp3",
+    "audio/sfx/land.mp3",
+    "audio/sfx/lava_burn.mp3",
+    "audio/sfx/level_complete.mp3",
+    "audio/sfx/portal.mp3",
+    "audio/sfx/star.mp3",
+    "audio/sfx/step_desert_1.mp3",
+    "audio/sfx/step_desert_2.mp3",
+    "audio/sfx/step_desert_3.mp3",
+    "audio/sfx/step_forest_1.mp3",
+    "audio/sfx/step_forest_2.mp3",
+    "audio/sfx/step_forest_3.mp3",
+    "audio/sfx/step_ice_1.mp3",
+    "audio/sfx/step_ice_2.mp3",
+    "audio/sfx/step_ice_3.mp3",
+    "audio/sfx/step_volcano_1.mp3",
+    "audio/sfx/step_volcano_2.mp3",
+    "audio/sfx/step_volcano_3.mp3",
+    "audio/sfx/ui_click.mp3",
+    "audio/sfx/ui_hover.mp3"
+  ],
+  "ui": [
+    "ui/achievements/constellation.svg",
+    "ui/achievements/crawler_hunter.svg",
+    "ui/achievements/desert_walker.svg",
+    "ui/achievements/fire_tamer.svg",
+    "ui/achievements/first_steps.svg",
+    "ui/achievements/forest_guardian.svg",
+    "ui/achievements/frost_breaker.svg",
+    "ui/achievements/legend.svg",
+    "ui/achievements/speedrunner.svg",
+    "ui/achievements/star_hunter.svg",
+    "ui/achievements/treasure_seeker.svg",
+    "ui/achievements/untouchable.svg",
+    "ui/favicon.svg",
+    "ui/icon-192.png",
+    "ui/icon-512.png",
+    "ui/icons/attack.svg",
+    "ui/icons/check.svg",
+    "ui/icons/close.svg",
+    "ui/icons/fullscreen.svg",
+    "ui/icons/gamepad.svg",
+    "ui/icons/heart_empty.svg",
+    "ui/icons/heart_full.svg",
+    "ui/icons/home.svg",
+    "ui/icons/jump.svg",
+    "ui/icons/key.svg",
+    "ui/icons/lock.svg",
+    "ui/icons/map.svg",
+    "ui/icons/pause.svg",
+    "ui/icons/play.svg",
+    "ui/icons/restart.svg",
+    "ui/icons/settings.svg",
+    "ui/icons/skull.svg",
+    "ui/icons/sound_off.svg",
+    "ui/icons/sound_on.svg",
+    "ui/icons/star_empty.svg",
+    "ui/icons/star_full.svg",
+    "ui/icons/target.svg",
+    "ui/icons/timer.svg",
+    "ui/icons/trophy.svg",
+    "ui/logo.webp",
+    "ui/worlds/desert.svg",
+    "ui/worlds/forest.svg",
+    "ui/worlds/ice.svg",
+    "ui/worlds/volcano.svg"
+  ],
+  "fonts": [
+    "fonts/OFL-Barlow.txt",
+    "fonts/OFL-Cinzel.txt",
+    "fonts/barlow-latin-400-normal.woff2",
+    "fonts/barlow-latin-600-normal.woff2",
+    "fonts/barlow-latin-700-normal.woff2",
+    "fonts/barlow-latin-ext-400-normal.woff2",
+    "fonts/barlow-latin-ext-600-normal.woff2",
+    "fonts/barlow-latin-ext-700-normal.woff2",
+    "fonts/cinzel-latin-700-normal.woff2",
+    "fonts/cinzel-latin-900-normal.woff2",
+    "fonts/cinzel-latin-ext-700-normal.woff2",
+    "fonts/cinzel-latin-ext-900-normal.woff2"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "jungle-quest-asset-pipeline",
+  "private": true,
+  "type": "module",
+  "description": "Scripts que baixam, convertem, geram e validam os assets do Jungle Quest",
+  "scripts": {
+    "polyhaven": "node 01-polyhaven.mjs",
+    "character": "node 02-character.mjs",
+    "creatures": "node 03-creatures.mjs",
+    "props": "node 04-props.mjs",
+    "textures": "node 05-procedural-textures.mjs",
+    "ui": "node 06-ui.mjs",
+    "validate": "node 08-validate.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.0.0",
+    "@gltf-transform/extensions": "^4.0.0",
+    "@gltf-transform/functions": "^4.0.0",
+    "meshoptimizer": "*",
+    "sharp": "*",
+    "three": "0.188.0"
+  }
+}
