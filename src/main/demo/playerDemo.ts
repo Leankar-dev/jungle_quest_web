@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, type Object3D, Scene } from 'three';
+import { Group, Mesh, type MeshStandardMaterial, type Object3D, Scene } from 'three';
 import { platformPosition } from '@application/systems/player/PlatformPath';
 import { type CameraConfig, DEFAULT_CAMERA } from '@application/systems/player/CameraRig';
 import { DEFAULT_MOVEMENT, type MovementConfig } from '@application/systems/player/MovementConfig';
@@ -11,14 +11,18 @@ import { RapierPhysics } from '@infrastructure/physics/RapierPhysics';
 import { type AssetRequest } from '@infrastructure/rendering/assets/AssetLoader';
 import { cloneModel, modelOf } from '@infrastructure/rendering/assets/threeAssets';
 import { EXPLORER_ASSETS, ExplorerView } from '@infrastructure/rendering/characters/ExplorerView';
-import { type SurfaceTextures } from '@infrastructure/rendering/materials/terrainMaterial';
 import { createBoxGeometry } from '@infrastructure/rendering/scene/createBox';
 import { createSign } from '@infrastructure/rendering/scene/createSign';
 import { Stage, type StageContext } from '@infrastructure/rendering/scene/Stage';
 import { forestTheme } from '@infrastructure/rendering/themes/forest';
 import { createTuningPanel, type TuningNumber } from '@presentation/dev/TuningPanel';
 import { ptBR } from '@presentation/i18n/pt-BR';
-import { enableShadows, surfaceOf, surfaceRequests } from './demoAssets';
+import {
+  createSurfaceMaterial,
+  enableShadows,
+  surfaceOf,
+  surfaceRequests,
+} from '@infrastructure/rendering/materials/surfaceMaterial';
 import {
   FLOOR,
   PLATFORM_PATH,
@@ -95,7 +99,7 @@ export async function createPlayerDemo(): Promise<Demo> {
       status.setAttribute('role', 'status');
       let device: 'keyboard' | 'gamepad' = 'keyboard';
       showStatus = () => {
-        status.textContent = paused ? texts.paused : texts.help[device];
+        status.textContent = paused ? texts.paused : ptBR.controls[device];
       };
       input = new BrowserInput(canvas, (next) => {
         device = next;
@@ -153,8 +157,8 @@ async function createTrackStage(context: StageContext, view: TrackView): Promise
   const pieces = new Group();
   stage.scene.add(pieces);
 
-  const ground = createMaterial(surfaceOf(bundle, forestTheme.terrain.ground));
-  const stone = createMaterial(surfaceOf(bundle, STRUCTURE));
+  const ground = createSurfaceMaterial(surfaceOf(bundle, forestTheme.terrain.ground));
+  const stone = createSurfaceMaterial(surfaceOf(bundle, STRUCTURE));
   const boxes: Mesh[] = [];
   const addBox = (size: Vec3, material: MeshStandardMaterial): Mesh => {
     const mesh = new Mesh(createBoxGeometry(size, material === ground ? 4 : 2), material);
@@ -207,17 +211,6 @@ async function createTrackStage(context: StageContext, view: TrackView): Promise
   });
   stage.add(new ExplorerView(stage.scene, bundle, camera, stage.focus, view.player));
   return stage;
-}
-
-function createMaterial({ color, normal, arm }: SurfaceTextures): MeshStandardMaterial {
-  for (const texture of [color, normal, arm]) texture.anisotropy = 8;
-  return new MeshStandardMaterial({
-    map: color,
-    normalMap: normal,
-    roughnessMap: arm,
-    aoMap: arm,
-    metalness: 0,
-  });
 }
 
 type NumberKey<T> = { [K in keyof T]: T[K] extends number ? K : never }[keyof T] & string;

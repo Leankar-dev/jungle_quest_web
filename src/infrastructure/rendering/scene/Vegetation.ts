@@ -1,4 +1,5 @@
 import {
+  type BufferGeometry,
   DoubleSide,
   InstancedMesh,
   type Material,
@@ -30,66 +31,118 @@ export interface PlantOptions {
   readonly castShadow?: boolean;
 }
 
+/** Cópias com o lugar já decidido por quem chama. */
+export interface PlantCopies extends Pick<PlantOptions, 'model' | 'nodes' | 'wind' | 'castShadow'> {
+  readonly matrices: readonly Matrix4[];
+  /** Desenha todas em qualquer qualidade: onde há colisor, precisa haver imagem. */
+  readonly essential?: boolean;
+  /** Além desta distância da câmera, some. Em metros. */
+  readonly maxDistance?: number;
+}
+
+interface PlantMesh {
+  readonly mesh: InstancedMesh;
+  readonly essential: boolean;
+  readonly maxDistance: number;
+}
+
+/** Lado dos blocos em que as cópias são separadas: cada um pode sumir sem os outros. */
+const CELL_METERS = 24;
 const LEAF_CUTOFF = 0.5;
 const UP = new Vector3(0, 1, 0);
 
 /** Muitas plantas iguais em poucas ordens de desenho (InstancedMesh). */
 export class Vegetation {
-  private readonly meshes: InstancedMesh[] = [];
+  private readonly plants: PlantMesh[] = [];
+  private readonly geometries: BufferGeometry[] = [];
   private readonly ownMaterials: Material[] = [];
 
   constructor(private readonly scene: Scene) {}
 
   add(options: PlantOptions): void {
-    const { points, wind, castShadow = true } = options;
-    if (points.length === 0) return;
-    const matrices = placementMatrices(options);
+    this.addCopies({ ...options, matrices: placementMatrices(options) });
+  }
 
-    const parts = bakeMeshes(options.model, options.nodes);
+  addCopies({ model, nodes, matrices, wind, ...options }: PlantCopies): void {
+    const { castShadow = true, essential = false, maxDistance = Infinity } = options;
+    if (matrices.length === 0) return;
+    // Sem distância máxima não há o que separar: um desenho só para todas.
+    const cells = maxDistance === Infinity ? [matrices] : splitByCell(matrices);
+
+    const parts = bakeMeshes(model, nodes);
     const height = Math.max(...parts.map(({ geometry }) => geometry.boundingBox?.max.y ?? 0));
     for (const part of parts) {
       const material = part.material.clone();
       this.ownMaterials.push(material);
+      this.geometries.push(part.geometry);
       if (material.transparent || material.alphaTest > 0) useCutout(material);
       if (wind) applyWind(material, wind, height);
+      const depth = wind && castShadow ? this.createDepthMaterial(material, wind, height) : null;
 
-      const mesh = new InstancedMesh(part.geometry, material, points.length);
-      matrices.forEach((matrix, index) => {
-        mesh.setMatrixAt(index, matrix);
-      });
-      mesh.computeBoundingSphere();
-      mesh.receiveShadow = true;
-      mesh.castShadow = castShadow;
-      if (wind && castShadow) {
-        // Recorte e vento também na sombra: sem o recorte, cada folha projetaria um retângulo.
-        const depth = new MeshDepthMaterial({ side: DoubleSide });
-        depth.map = 'map' in material ? (material.map as MeshDepthMaterial['map']) : null;
-        depth.alphaTest = material.alphaTest;
-        applyWind(depth, wind, height);
-        mesh.customDepthMaterial = depth;
-        this.ownMaterials.push(depth);
+      for (const cell of cells) {
+        const mesh = new InstancedMesh(part.geometry, material, cell.length);
+        cell.forEach((matrix, index) => {
+          mesh.setMatrixAt(index, matrix);
+        });
+        mesh.computeBoundingSphere();
+        mesh.receiveShadow = true;
+        mesh.castShadow = castShadow;
+        if (depth) mesh.customDepthMaterial = depth;
+        this.plants.push({ mesh, essential, maxDistance });
+        this.scene.add(mesh);
       }
-      this.meshes.push(mesh);
-      this.scene.add(mesh);
     }
   }
 
   /** Os pontos já vêm sorteados, então desenhar só os primeiros rareia por igual. */
   setDensity(fraction: number): void {
-    for (const mesh of this.meshes) {
-      mesh.count = Math.ceil(mesh.instanceMatrix.count * fraction);
+    for (const { mesh, essential } of this.plants) {
+      mesh.count = Math.ceil(mesh.instanceMatrix.count * (essential ? 1 : fraction));
+    }
+  }
+
+  /** Esconde os blocos distantes. Chame a cada quadro. */
+  hideFar(camera: Vector3): void {
+    for (const { mesh, maxDistance } of this.plants) {
+      const { boundingSphere } = mesh;
+      if (!boundingSphere) continue;
+      mesh.visible = boundingSphere.center.distanceTo(camera) - boundingSphere.radius < maxDistance;
     }
   }
 
   dispose(): void {
-    for (const mesh of this.meshes) {
+    for (const { mesh } of this.plants) {
       mesh.removeFromParent();
-      mesh.geometry.dispose();
       mesh.dispose();
     }
+    for (const geometry of this.geometries) geometry.dispose();
     // Só os clones de material; as texturas são do modelo, que o AssetLoader libera.
     for (const material of this.ownMaterials) material.dispose();
   }
+
+  /** Recorte e vento também na sombra: sem o recorte, cada folha projetaria um retângulo. */
+  private createDepthMaterial(material: Material, wind: Wind, height: number): MeshDepthMaterial {
+    const depth = new MeshDepthMaterial({ side: DoubleSide });
+    depth.map = 'map' in material ? (material.map as MeshDepthMaterial['map']) : null;
+    depth.alphaTest = material.alphaTest;
+    applyWind(depth, wind, height);
+    this.ownMaterials.push(depth);
+    return depth;
+  }
+}
+
+function splitByCell(matrices: readonly Matrix4[]): readonly (readonly Matrix4[])[] {
+  const cells = new Map<string, Matrix4[]>();
+  const position = new Vector3();
+  for (const matrix of matrices) {
+    position.setFromMatrixPosition(matrix);
+    const cellOf = (value: number) => String(Math.floor(value / CELL_METERS));
+    const key = `${cellOf(position.x)},${cellOf(position.z)}`;
+    const cell = cells.get(key) ?? [];
+    cells.set(key, cell);
+    cell.push(matrix);
+  }
+  return [...cells.values()];
 }
 
 /** Folha semitransparente exige ordenar tudo por distância. Recortar resolve e aceita sombra. */

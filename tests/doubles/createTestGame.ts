@@ -1,3 +1,4 @@
+import { type LevelLayout } from '@application/levels/LevelLayout';
 import { EventBus } from '@application/events/EventBus';
 import { type GameEvent, type GameEventMap } from '@application/events/GameEvent';
 import { AttemptClock } from '@application/systems/AttemptClock';
@@ -20,7 +21,9 @@ import { type LevelDefinition } from '@domain/level/LevelDefinition';
 import { PlayerProgress } from '@domain/progress/PlayerProgress';
 import { type LevelId } from '@domain/shared/ids';
 import { FakeLevelRepository } from './FakeLevelRepository';
+import { FakeLevelScene } from './FakeLevelScene';
 import { FakeProgressRepository } from './FakeProgressRepository';
+import { testLayout } from './testLayout';
 
 const LEVELS: readonly LevelDefinition[] = [
   { id: 'forest-1', objective: { type: 'reach_portal' }, targetSeconds: 90 },
@@ -63,6 +66,8 @@ const EVENT_TYPES: readonly GameEvent['type'][] = [
 export function createTestGame(
   progress = PlayerProgress.empty(),
   repository = new FakeProgressRepository(progress),
+  /** No lugar das fases mínimas de teste. */
+  layouts: readonly LevelLayout[] = LEVELS.map((level) => testLayout(level)),
 ) {
   const errors: unknown[] = [];
   const onError = (error: unknown) => errors.push(error);
@@ -72,8 +77,9 @@ export function createTestGame(
 
   const session = new GameSession(events, progress);
   const state = new GameStateMachine(events);
-  const levels = new FakeLevelRepository(LEVELS);
-  const deps = { events, session, state, levels, repository };
+  const levels = new FakeLevelRepository(layouts);
+  const scene = new FakeLevelScene();
+  const deps = { events, session, state, levels, scene, repository };
 
   const game = {
     ...deps,

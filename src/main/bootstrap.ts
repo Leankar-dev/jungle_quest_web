@@ -10,12 +10,13 @@ import { MemoryProgressRepository } from '@infrastructure/persistence/MemoryProg
 import { ResilientProgressRepository } from '@infrastructure/persistence/ResilientProgressRepository';
 import { SystemClock } from '@infrastructure/system/SystemClock';
 import { assetUrl } from '@main/config';
+import { type GameServices } from '@main/game/GameServices';
 import { showNotice } from '@presentation/components/Notice';
 import { ptBR } from '@presentation/i18n/pt-BR';
-import { showSplashScreen } from '@presentation/screens/SplashScreen';
+import { showSplashScreen, waitForPlay } from '@presentation/screens/SplashScreen';
 import { showStartupErrorScreen } from '@presentation/screens/StartupErrorScreen';
 
-async function loadProgress(): Promise<void> {
+async function createGameServices(): Promise<GameServices> {
   const events = new EventBus<GameEventMap>((error, event) => {
     console.error(`Falha ao reagir a ${event.type}:`, error);
   });
@@ -34,7 +35,9 @@ async function loadProgress(): Promise<void> {
       console.warn('Sem armazenamento; usando a memória:', cause);
     },
   );
-  await new LoadProgress({ events, session: new GameSession(events), repository }).execute();
+  const session = new GameSession(events);
+  await new LoadProgress({ events, session, repository }).execute();
+  return { events, session, repository };
 }
 
 /** Importação sob demanda: a página inicial não baixa Three.js nem Rapier à toa. */
@@ -68,8 +71,11 @@ async function bootstrap(root: HTMLElement): Promise<void> {
       await demo(root);
       return;
     }
-    await showSplashScreen(root, assetUrl('ui/logo.webp'));
-    await loadProgress();
+    const screen = await showSplashScreen(root, assetUrl('ui/logo.webp'));
+    const services = await createGameServices();
+    await waitForPlay(screen);
+    const { startGame } = await import('@main/game/startGame');
+    startGame(root, services);
   } catch (error) {
     console.error('Falha ao iniciar o Jungle Quest:', error);
     showStartupErrorScreen(root, () => {

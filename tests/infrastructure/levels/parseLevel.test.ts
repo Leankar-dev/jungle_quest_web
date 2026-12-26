@@ -1,0 +1,201 @@
+import { describe, expect, it, vi } from 'vitest';
+import { FRAGMENTS_PER_LEVEL } from '@domain/level/LevelDefinition';
+import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
+import { parseLevel } from '@infrastructure/levels/parseLevel';
+
+type Json = Record<string, unknown>;
+
+/** O menor arquivo válido. Cada teste estraga só um pedaço. */
+function validLevel(change: Json = {}): Json {
+  return {
+    schemaVersion: 1,
+    id: 'forest-1',
+    world: 'forest',
+    name: 'Teste',
+    objective: { type: 'reach_portal' },
+    targetSeconds: 60,
+    start: { position: [0, 0, 5] },
+    bounds: { min: [-30, -8, -30], max: [30, 20, 30] },
+    terrain: {
+      valley: -12,
+      hills: 5,
+      seed: 1,
+      grounds: [{ id: 'ground', position: [0, 0, 0], size: [20, 20] }],
+      walls: [],
+    },
+    platforms: [
+      { id: 'a', model: 'platform', position: [0, 0.8, -13] },
+      {
+        id: 'b',
+        model: 'platform_small',
+        position: [5, 1, -13],
+        move: { to: [9, 1, -13], seconds: 6 },
+      },
+      { id: 'c', model: 'block', position: [0, 1, -18], size: [4, 2, 4] },
+    ],
+    decoration: { props: [], scatter: [] },
+    collectibles: Array.from({ length: FRAGMENTS_PER_LEVEL }, (_, i) => ({
+      id: `f${String(i)}`,
+      kind: 'fragment',
+      position: [i % 5, 1, 0],
+    })),
+    enemies: [],
+    hazards: [],
+    checkpoints: [{ id: 'save', position: [3, 0, 3], turn: 90 }],
+    exit: { kind: 'portal', position: [0, 0, -5] },
+    ...change,
+  };
+}
+
+function issuesOf(data: unknown): string[] {
+  const level = parseLevel(data);
+  return level.ok ? [] : level.error.map(({ path, message }) => `${path}: ${message}`);
+}
+
+describe('Formato da fase', () => {
+  it('aceita um arquivo válido e completa o que é opcional', () => {
+    const level = parseLevel(validLevel());
+    if (!level.ok) throw new Error(JSON.stringify(level.error));
+    const [fixed, moving, block] = level.value.platforms;
+    expect(fixed).toMatchObject({ path: null, size: { x: 4, z: 4 } });
+    expect(moving?.path).toMatchObject({ from: { x: 5 }, to: { x: 9 }, periodSeconds: 6 });
+    expect(block?.size).toEqual({ x: 4, y: 2, z: 4 });
+    expect(level.value.start.turnDegrees).toBe(0);
+  });
+
+  it('indica o número exato que está errado', () => {
+    const platforms = [
+      { id: 'a', model: 'platform', position: [0, 0, 0] },
+      { id: 'b', model: 'platform', position: [0, 'alto', 0] },
+    ];
+    expect(issuesOf(validLevel({ platforms }))).toEqual([
+      'platforms[1].position[1]: esperava um número, recebeu "alto"',
+    ]);
+  });
+
+  it('mostra todos os problemas de uma vez', () => {
+    const issues = issuesOf(
+      validLevel({ name: '', targetSeconds: -1, start: { position: [0, 0] }, enemies: 'nenhum' }),
+    );
+    expect(issues.map((issue) => issue.split(':')[0])).toEqual([
+      'name',
+      'targetSeconds',
+      'start.position',
+      'enemies',
+    ]);
+  });
+
+  it.each<[string, Json, string]>([
+    ['campo faltando', { bounds: undefined }, 'bounds: esperava um objeto, recebeu nada'],
+    ['campo com nome errado', { plataforms: [] }, 'plataforms: campo desconhecido'],
+    ['versão futura', { schemaVersion: 2 }, 'schemaVersion: esta versão do jogo lê apenas 1'],
+    ['número quebrado', { schemaVersion: 1.5 }, 'schemaVersion: esperava um inteiro'],
+    ['fase desconhecida', { id: 'lua-1' }, 'id: esperava forest-1 | '],
+    ['mundo trocado', { world: 'ice' }, 'world: não combina com o id forest-1'],
+    ['objetivo desconhecido', { objective: { type: 'dormir' } }, 'objective.type: esperava'],
+    [
+      'quantidade zero',
+      { objective: { type: 'collect_keys', required: 0 } },
+      'objective.required: esperava um número a partir de 1',
+    ],
+    [
+      'peça do kit com tamanho',
+      { platforms: [{ id: 'a', model: 'platform', position: [0, 0, 0], size: [1, 1, 1] }] },
+      'platforms[0].size: a peça platform tem tamanho fixo',
+    ],
+    [
+      'bloco móvel',
+      {
+        platforms: [
+          {
+            id: 'a',
+            model: 'block',
+            position: [0, 0, 0],
+            size: [1, 1, 1],
+            move: { to: [1, 0, 0], seconds: 3 },
+          },
+        ],
+      },
+      'platforms[0].move: um bloco não se move',
+    ],
+    [
+      'planta que não existe',
+      { decoration: { props: [{ model: 'cacto', position: [0, 0, 0], scale: 1 }], scatter: [] } },
+      'decoration.props[0].model: esperava tree | ',
+    ],
+    [
+      'escala invertida',
+      {
+        decoration: {
+          props: [],
+          scatter: [
+            {
+              model: 'fern',
+              on: 'ground',
+              area: { center: [0, 0], size: [5, 5] },
+              density: 5,
+              seed: 1,
+              scale: [2, 1],
+            },
+          ],
+        },
+      },
+      'decoration.scatter[0].scale: a mínima é maior que a máxima',
+    ],
+    [
+      'giro impossível',
+      { start: { position: [0, 0, 0], turn: 900 } },
+      'start.turn: esperava um número de -360 a 360',
+    ],
+  ])('recusa %s', (_name, change, expected) => {
+    expect(issuesOf(validLevel(change)).join('\n')).toContain(expected);
+  });
+
+  it.each([null, 42, [], 'texto'])('recusa um arquivo que nem objeto é: %j', (data) => {
+    expect(issuesOf(data)[0]).toMatch(/^\(arquivo\): esperava um objeto/);
+  });
+
+  it.each<[Json, object]>([
+    [
+      { type: 'survive', seconds: 60 },
+      { type: 'survive', seconds: 60 },
+    ],
+    [
+      { type: 'open_chest', timeLimitSeconds: 75 },
+      { type: 'open_chest', timeLimitSeconds: 75 },
+    ],
+  ])('lê o objetivo %j', (objective, expected) => {
+    const level = parseLevel(validLevel({ objective }));
+    if (level.ok) expect(level.value.objective).toEqual(expected);
+    // O baú é lido, mas ainda não há como colocá-lo na fase.
+    else expect(level.error[0]?.path).toBe('objective.type');
+  });
+});
+
+describe('JsonLevelRepository', () => {
+  const file = (data: unknown) => ({ './data/forest-1.json': () => Promise.resolve(data) });
+
+  it('entrega a fase validada e sabe quais existem', async () => {
+    const levels = new JsonLevelRepository(vi.fn(), file(validLevel()));
+    expect(levels.available).toEqual(['forest-1']);
+    expect(await levels.get('forest-1')).toMatchObject({ ok: true, value: { name: 'Teste' } });
+    expect(await levels.get('ice-1')).toEqual({ ok: false, error: 'level_not_found' });
+  });
+
+  it('avisa o motivo quando a fase é inválida', async () => {
+    const onInvalid = vi.fn();
+    const levels = new JsonLevelRepository(onInvalid, file(validLevel({ name: 7 })));
+    expect(await levels.get('forest-1')).toEqual({ ok: false, error: 'level_invalid' });
+    expect(onInvalid).toHaveBeenCalledWith('forest-1', [
+      { path: 'name', message: 'esperava um texto, recebeu 7' },
+    ]);
+  });
+
+  it('o jogo traz as três fases da floresta', () => {
+    expect(new JsonLevelRepository(vi.fn()).available).toEqual([
+      'forest-1',
+      'forest-2',
+      'forest-3',
+    ]);
+  });
+});

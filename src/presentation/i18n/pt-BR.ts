@@ -2,6 +2,7 @@ export const ptBR = {
   splash: {
     logoAlt: 'Jungle Quest',
     tagline: 'Aventura por mundos',
+    play: 'Jogar',
   },
   startupError: {
     title: 'Não foi possível abrir o jogo',
@@ -15,6 +16,58 @@ export const ptBR = {
   loadError: {
     title: 'Não foi possível carregar a fase',
     message: 'Um dos arquivos não chegou. Verifique sua conexão e tente de novo.',
+    retry: 'Tentar de novo',
+  },
+  controls: {
+    keyboard:
+      'Clique para prender o mouse. WASD: andar · Shift: disparar · Espaço: pular · Clique ou J: atacar · P: pausar',
+    gamepad: 'Analógicos: andar e olhar · RT: disparar · A: pular · X: atacar · Start: pausar',
+  },
+  levels: {
+    title: 'Escolha a fase',
+    locked: 'Conclua a fase anterior para abrir',
+    stars: (count: number) => `${String(count)} de 3 estrelas`,
+    invalidTitle: 'Esta fase tem um erro',
+  },
+  objective: {
+    reach_portal: 'Chegue ao portal',
+    collect_keys: (keys: number, required: number) =>
+      keys < required
+        ? `Encontre as chaves: ${String(keys)} de ${String(required)}`
+        : 'O portal abriu! Entre nele',
+    defeat_enemies: (defeated: number, required: number) =>
+      `Desfaça os alvos: ${String(defeated)} de ${String(required)}`,
+    survive: 'Resista até o tempo acabar',
+    open_chest: 'Abra o baú',
+    defeat_boss: 'Derrote o chefe',
+  },
+  hud: {
+    label: 'Situação da partida',
+    hearts: (count: number) => `Corações: ${String(count)}`,
+    lives: (count: number) => `Vidas: ${String(count)}`,
+    fragments: (count: number, total: number) => `Fragmentos: ${String(count)} de ${String(total)}`,
+    time: 'Tempo',
+  },
+  pause: {
+    title: 'Pausa',
+    resume: 'Continuar',
+    leave: 'Sair para as fases',
+  },
+  result: {
+    title: 'Fase concluída!',
+    won: (text: string) => `★ ${text}`,
+    missed: (text: string) => `☆ ${text}`,
+    completion: 'Conclusão: objetivo cumprido',
+    exploration: (fragments: number, total: number) =>
+      `Exploração: ${String(fragments)} de ${String(total)} fragmentos`,
+    mastery: (time: string, target: string) => `Maestria: ${time} (meta: ${target})`,
+    next: 'Próxima fase',
+    again: 'Jogar de novo',
+    levels: 'Ver as fases',
+  },
+  gameOver: {
+    title: 'Fim de jogo',
+    message: 'Suas vidas acabaram, mas as estrelas já ganhas continuam com você.',
     retry: 'Tentar de novo',
   },
   dev: {
@@ -33,11 +86,6 @@ export const ptBR = {
     reload: 'Trocar de cena',
   },
   playerDemo: {
-    help: {
-      keyboard:
-        'Clique para prender o mouse. WASD: andar · Shift: disparar · Espaço: pular · Clique ou J: atacar · P: pausar',
-      gamepad: 'Analógicos: andar e olhar · RT: disparar · A: pular · X: atacar · Start: pausar',
-    },
     paused: 'Pausado. Clique na cena ou aperte P / Start para continuar.',
     tuning: {
       title: 'Ajustes ao vivo',

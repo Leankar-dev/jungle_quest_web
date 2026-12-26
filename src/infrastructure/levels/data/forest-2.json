@@ -1,0 +1,505 @@
+{
+  "schemaVersion": 1,
+  "id": "forest-2",
+  "world": "forest",
+  "name": "Ruínas Cobertas",
+  "objective": {
+    "type": "collect_keys",
+    "required": 3
+  },
+  "targetSeconds": 150,
+  "start": {
+    "position": [0, 0, -2]
+  },
+  "bounds": {
+    "min": [-40, -9, -72],
+    "max": [50, 25, 18]
+  },
+  "terrain": {
+    "valley": -13,
+    "hills": 17,
+    "seed": 8,
+    "grounds": [
+      {
+        "id": "courtyard",
+        "position": [0, 0, -14],
+        "size": [26, 32]
+      },
+      {
+        "id": "corridor",
+        "position": [8, 0, -43],
+        "size": [10, 22]
+      }
+    ],
+    "walls": [
+      {
+        "position": [-4.2, 0, -8],
+        "size": [1.2, 4.4, 1.2]
+      },
+      {
+        "position": [4.2, 0, -8],
+        "size": [1.2, 3, 1.2]
+      },
+      {
+        "position": [-4.2, 0, -16],
+        "size": [1.2, 2.4, 1.2]
+      },
+      {
+        "position": [4.2, 0, -16],
+        "size": [1.2, 4.8, 1.2]
+      },
+      {
+        "position": [-9.5, 0, -22],
+        "size": [5, 3.2, 1]
+      },
+      {
+        "position": [-9, 0, -2],
+        "size": [4, 1.6, 1]
+      },
+      {
+        "position": [10.8, 0, -3],
+        "size": [1, 2.6, 5]
+      },
+      {
+        "position": [9, 0, -20],
+        "size": [4.5, 2.2, 1]
+      },
+      {
+        "position": [8, 0, -53.3],
+        "size": [5, 3.4, 1]
+      },
+      {
+        "position": [3.7, 0, -51.5],
+        "size": [1, 2, 3]
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "id": "dais-1",
+      "model": "block",
+      "position": [0, 0.3, -26],
+      "size": [9, 1, 7]
+    },
+    {
+      "id": "dais-2",
+      "model": "block",
+      "position": [0, 0.6, -26.6],
+      "size": [7, 1, 5]
+    },
+    {
+      "id": "west-1",
+      "model": "platform",
+      "position": [-17, 0.9, -10]
+    },
+    {
+      "id": "west-2",
+      "model": "platform_small",
+      "position": [-21.5, 1.9, -13]
+    },
+    {
+      "id": "west-3",
+      "model": "platform",
+      "position": [-21.5, 2.9, -18]
+    },
+    {
+      "id": "west-4",
+      "model": "platform_small",
+      "position": [-17, 3.9, -20.2]
+    },
+    {
+      "id": "west-tower",
+      "model": "block",
+      "position": [-17, 4.9, -25],
+      "size": [6, 18, 5]
+    },
+    {
+      "id": "ferry",
+      "model": "platform",
+      "position": [17.2, 0, -10],
+      "move": {
+        "to": [25, 0, -10],
+        "seconds": 8
+      }
+    },
+    {
+      "id": "east-rock",
+      "model": "platform",
+      "position": [31.2, 0.5, -10]
+    },
+    {
+      "id": "lift",
+      "model": "platform_small",
+      "position": [31.2, 0.6, -15],
+      "move": {
+        "to": [31.2, 4.2, -15],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "east-tower",
+      "model": "block",
+      "position": [31.2, 4.4, -21],
+      "size": [6, 18, 6]
+    },
+    {
+      "id": "return-1",
+      "model": "platform",
+      "position": [23.8, 2, -21]
+    },
+    {
+      "id": "return-2",
+      "model": "platform",
+      "position": [17.4, 0.8, -20.5]
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "tree",
+        "position": [-10.5, 0, -26.8],
+        "turn": 30,
+        "scale": 3.2
+      },
+      {
+        "model": "tree",
+        "position": [10.4, 0, -27.2],
+        "turn": 200,
+        "scale": 2.6
+      },
+      {
+        "model": "tree",
+        "position": [-11.2, 0, 0.4],
+        "turn": 100,
+        "scale": 2
+      },
+      {
+        "model": "tree",
+        "position": [11, 0, -15],
+        "turn": 250,
+        "scale": 1.8
+      },
+      {
+        "model": "tree",
+        "position": [11.2, 0, -34.2],
+        "turn": 60,
+        "scale": 1.7
+      },
+      {
+        "model": "rock",
+        "position": [-7, 0, -13.5],
+        "turn": 20,
+        "scale": 0.9
+      },
+      {
+        "model": "stump",
+        "position": [7.4, 0, -7],
+        "turn": 10,
+        "scale": 1.2
+      },
+      {
+        "model": "rock",
+        "position": [6.8, 0, -24.6],
+        "turn": 100,
+        "scale": 0.8
+      }
+    ],
+    "scatter": [
+      {
+        "model": "fern",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -14.0],
+          "size": [26, 32]
+        },
+        "density": 16.2,
+        "seed": 11,
+        "scale": [0.8, 1.6],
+        "clump": 2.6
+      },
+      {
+        "model": "calathea",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -14.0],
+          "size": [26, 32]
+        },
+        "density": 1.9800000000000002,
+        "seed": 28,
+        "scale": [1.4, 2.2],
+        "clump": 2
+      },
+      {
+        "model": "shrub",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -14.0],
+          "size": [26, 32]
+        },
+        "density": 3.6,
+        "seed": 45,
+        "scale": [1.5, 2.5],
+        "clump": 2.5
+      },
+      {
+        "model": "fern",
+        "on": "ground",
+        "area": {
+          "center": [8.0, -43.0],
+          "size": [10, 22]
+        },
+        "density": 12.6,
+        "seed": 62,
+        "scale": [0.8, 1.6],
+        "clump": 2.6
+      },
+      {
+        "model": "calathea",
+        "on": "ground",
+        "area": {
+          "center": [8.0, -43.0],
+          "size": [10, 22]
+        },
+        "density": 1.54,
+        "seed": 79,
+        "scale": [1.4, 2.2],
+        "clump": 2
+      },
+      {
+        "model": "shrub",
+        "on": "ground",
+        "area": {
+          "center": [8.0, -43.0],
+          "size": [10, 22]
+        },
+        "density": 2.8,
+        "seed": 96,
+        "scale": [1.5, 2.5],
+        "clump": 2.5
+      },
+      {
+        "model": "pachira",
+        "on": "valley",
+        "area": {
+          "center": [5.0, -27.0],
+          "size": [90, 90]
+        },
+        "density": 0.9,
+        "seed": 113,
+        "scale": [4, 6.5],
+        "clump": 7
+      },
+      {
+        "model": "fern",
+        "on": "valley",
+        "area": {
+          "center": [5.0, -27.0],
+          "size": [90, 90]
+        },
+        "density": 1.2,
+        "seed": 130,
+        "scale": [2, 3.5],
+        "clump": 5
+      },
+      {
+        "model": "rock",
+        "on": "valley",
+        "area": {
+          "center": [5.0, -27.0],
+          "size": [90, 90]
+        },
+        "density": 0.12,
+        "seed": 147,
+        "scale": [1.5, 3],
+        "clump": 0
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "key-1",
+      "kind": "key",
+      "position": [-17, 6, -25.4]
+    },
+    {
+      "id": "key-2",
+      "kind": "key",
+      "position": [31.2, 5.5, -21.6]
+    },
+    {
+      "id": "key-3",
+      "kind": "key",
+      "position": [8, 1.1, -51.2]
+    },
+    {
+      "id": "heart-1",
+      "kind": "heart",
+      "position": [11.8, 1, -51.6]
+    },
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [0, 1, -7]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [0, 1, -11]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [0, 1, -15]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [-17, 2, -10]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [-21.5, 3, -13]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [-21.5, 4, -18]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [-17, 5, -20.2]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [-15.2, 6, -24]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [17.2, 1.2, -10]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [21.1, 1.4, -10]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [25, 1.2, -10]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [31.2, 1.6, -10]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [31.2, 3.1, -15]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [23.8, 3.1, -21]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [17.4, 1.9, -20.5]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [8, 1.9, -31]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [11, 1, -37.5]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [9.5, 1, -40]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [5, 1, -42.5]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [10.8, 1, -47.5]
+    }
+  ],
+  "enemies": [],
+  "hazards": [
+    {
+      "id": "spikes-1",
+      "kind": "spikes",
+      "position": [4.2, 0, -37.5]
+    },
+    {
+      "id": "spikes-2",
+      "kind": "spikes",
+      "position": [6.2, 0, -37.5]
+    },
+    {
+      "id": "spikes-3",
+      "kind": "spikes",
+      "position": [8.2, 0, -37.5]
+    },
+    {
+      "id": "spikes-4",
+      "kind": "spikes",
+      "position": [12, 0, -42.5]
+    },
+    {
+      "id": "spikes-5",
+      "kind": "spikes",
+      "position": [10, 0, -42.5]
+    },
+    {
+      "id": "spikes-6",
+      "kind": "spikes",
+      "position": [8, 0, -42.5]
+    },
+    {
+      "id": "spikes-7",
+      "kind": "spikes",
+      "position": [4.2, 0, -47.5]
+    },
+    {
+      "id": "spikes-8",
+      "kind": "spikes",
+      "position": [6.2, 0, -47.5]
+    },
+    {
+      "id": "spikes-9",
+      "kind": "spikes",
+      "position": [8.2, 0, -47.5]
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "checkpoint-1",
+      "position": [-3, 0, -4.6],
+      "turn": 90
+    },
+    {
+      "id": "checkpoint-2",
+      "position": [4.4, 0, -33.6],
+      "turn": 90
+    }
+  ],
+  "exit": {
+    "kind": "portal",
+    "position": [0, 0.6, -27],
+    "turn": 0
+  }
+}

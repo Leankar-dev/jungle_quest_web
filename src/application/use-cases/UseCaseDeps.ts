@@ -1,5 +1,6 @@
 import { type GameEventBus } from '@application/events/GameEvent';
 import { type LevelRepository } from '@application/ports/LevelRepository';
+import { type LevelScene } from '@application/ports/LevelScene';
 import { type ProgressRepository } from '@application/ports/ProgressRepository';
 import { type GameSession } from '@application/systems/GameSession';
 import { type GameStateMachine } from '@application/systems/GameStateMachine';
@@ -9,6 +10,7 @@ export interface UseCaseDeps {
   readonly session: GameSession;
   readonly state: GameStateMachine;
   readonly levels: LevelRepository;
+  readonly scene: LevelScene;
   readonly repository: ProgressRepository;
 }
 

@@ -178,6 +178,25 @@ describe('Quina de 1,7 m', () => {
 });
 
 describe('Plataforma, sensores e câmera', () => {
+  it('dá para andar sobre a plataforma, para qualquer lado', async () => {
+    for (const [x, z] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const start = track.PLATFORM_PATH.from;
+      const spawn = vec3(start.x, start.y + track.PLATFORM_SIZE.y / 2, start.z);
+      const { run, motor } = await startAt(spawn);
+      run(0.2, STILL);
+      const before = motor.state.position;
+      run(0.2, { ...STILL, x, z });
+      const { position } = motor.state;
+      const walked = (position.x - before.x) * x + (position.z - before.z) * z;
+      expect(walked).toBeGreaterThan(0.4);
+    }
+  });
+
   it('a plataforma carrega quem está parado nela', async () => {
     const { from, to } = track.PLATFORM_PATH;
     const top = track.PLATFORM_SIZE.y / 2;

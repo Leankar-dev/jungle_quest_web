@@ -13,7 +13,11 @@ import { Terrain } from '@infrastructure/rendering/scene/Terrain';
 import { type PlantOptions, Vegetation } from '@infrastructure/rendering/scene/Vegetation';
 import { forestTheme } from '@infrastructure/rendering/themes/forest';
 import { SeededRandom } from '@infrastructure/system/SeededRandom';
-import { enableShadows, surfaceOf, surfaceRequests } from './demoAssets';
+import {
+  enableShadows,
+  surfaceOf,
+  surfaceRequests,
+} from '@infrastructure/rendering/materials/surfaceMaterial';
 import { type Demo } from './runDemo';
 
 const MODELS = {

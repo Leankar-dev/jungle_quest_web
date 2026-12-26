@@ -3,6 +3,7 @@ import { createTerrainMaterial, type SurfaceTextures } from '../materials/terrai
 
 export interface TerrainOptions {
   readonly size: number;
+  readonly center?: { readonly x: number; readonly z: number };
   readonly segments: number;
   readonly heightAt: (x: number, z: number) => number;
   readonly tileMeters: number;
@@ -15,9 +16,10 @@ export class Terrain {
   private readonly mesh: Mesh;
 
   constructor(scene: Scene, options: TerrainOptions) {
-    const { size, segments, heightAt, tileMeters } = options;
+    const { size, segments, heightAt, tileMeters, center = { x: 0, z: 0 } } = options;
     const geometry = new PlaneGeometry(size, size, segments, segments);
     geometry.rotateX(-Math.PI / 2);
+    geometry.translate(center.x, 0, center.z);
     const position = geometry.getAttribute('position');
     const uv = geometry.getAttribute('uv');
     for (let i = 0; i < position.count; i++) {

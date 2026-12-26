@@ -56,9 +56,16 @@ const groups = (membership: number, accepts: number): number => (membership << 1
 const PLAYER_VS_SOLID = groups(GROUP.player, GROUP.solid);
 const PLAYER_VS_SENSORS = groups(GROUP.player, GROUP.item | GROUP.hazard);
 
+/**
+ * Colisor solto, sem corpo: com um corpo cinemático, o controlador do Rapier aplica por conta
+ * própria o atrito da plataforma, e o personagem não conseguia andar em cima dela.
+ */
 interface Platform {
-  readonly body: RAPIER.RigidBody;
   readonly collider: RAPIER.Collider;
+  /** Do centro da caixa até a posição usada em `movePlatform`. */
+  readonly centerY: number;
+  position: Vec3;
+  next: Vec3;
   /** Quanto andou no último passo. */
   delta: Vec3;
 }
@@ -115,10 +122,24 @@ export class RapierPhysics implements PhysicsPort {
     );
   }
 
-  addPlatform(id: EntityId, size: Vec3, position: Vec3): void {
-    const body = this.world.createRigidBody(kinematicAt(position));
-    const collider = this.world.createCollider(boxShape(size), body);
-    const platform: Platform = { body, collider, delta: vec3(0, 0, 0) };
+  /** Cilindro em pé, apoiado em `base`: troncos, pedras e pilares. */
+  addCylinder({ x, y, z }: Vec3, radius: number, height: number): void {
+    this.world.createCollider(
+      solid(RAPIER.ColliderDesc.cylinder(height / 2, radius)).setTranslation(x, y + height / 2, z),
+    );
+  }
+
+  /** `centerY`: onde fica o centro da caixa em relação à posição usada em `movePlatform`. */
+  addPlatform(id: EntityId, size: Vec3, position: Vec3, centerY = 0): void {
+    const { x, y, z } = position;
+    const collider = this.world.createCollider(boxShape(size).setTranslation(x, y + centerY, z));
+    const platform: Platform = {
+      collider,
+      centerY,
+      position,
+      next: position,
+      delta: vec3(0, 0, 0),
+    };
     this.platforms.set(id, platform);
     this.platformByCollider.set(collider.handle, platform);
   }
@@ -152,19 +173,18 @@ export class RapierPhysics implements PhysicsPort {
   }
 
   step(deltaSeconds: number): void {
-    const before = [...this.platforms.values()].map(
-      (platform) => [platform, platform.body.translation()] as const,
-    );
+    for (const platform of this.platforms.values()) {
+      const { collider, centerY, position: from, next: to } = platform;
+      collider.setTranslation({ x: to.x, y: to.y + centerY, z: to.z });
+      platform.delta = vec3(to.x - from.x, to.y - from.y, to.z - from.z);
+      platform.position = to;
+    }
     this.world.timestep = deltaSeconds;
     this.world.step();
-    for (const [platform, from] of before) {
-      const to = platform.body.translation();
-      platform.delta = vec3(to.x - from.x, to.y - from.y, to.z - from.z);
-    }
   }
 
   movePlatform(id: EntityId, position: Vec3): void {
-    known(this.platforms, id).body.setNextKinematicTranslation(position);
+    known(this.platforms, id).next = position;
   }
 
   moveCharacter(id: EntityId, displacement: Vec3): CharacterMovement {
@@ -431,11 +451,11 @@ export class RapierPhysics implements PhysicsPort {
   }
 }
 
-function boxShape(size: Vec3): RAPIER.ColliderDesc {
-  return RAPIER.ColliderDesc.cuboid(size.x / 2, size.y / 2, size.z / 2).setCollisionGroups(
-    groups(GROUP.solid, GROUP.player),
-  );
-}
+const solid = (shape: RAPIER.ColliderDesc): RAPIER.ColliderDesc =>
+  shape.setCollisionGroups(groups(GROUP.solid, GROUP.player));
+
+const boxShape = ({ x, y, z }: Vec3): RAPIER.ColliderDesc =>
+  solid(RAPIER.ColliderDesc.cuboid(x / 2, y / 2, z / 2));
 
 /** Cinemático: o código decide para onde vai; nada o empurra nem o derruba. */
 const kinematicAt = ({ x, y, z }: Vec3): RAPIER.RigidBodyDesc =>

@@ -25,6 +25,8 @@ export class KeyboardMouse {
   private lookX = 0;
   private lookY = 0;
   private used = false;
+  /** Quem soltou o mouse fomos nós, e não a pessoa com Esc. */
+  private freeing = false;
   private lastEscapeMs = -Infinity;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -63,6 +65,20 @@ export class KeyboardMouse {
     return reading;
   }
 
+  /** Prende o mouse para a câmera. */
+  capture(): void {
+    // O navegador só prende o mouse após um clique, e recusa logo depois de um Esc.
+    // Recusado, o jogo segue pelo teclado, e o próximo clique tenta de novo.
+    Promise.resolve(this.canvas.requestPointerLock()).catch(() => undefined);
+  }
+
+  /** Devolve o cursor para usar um menu. */
+  free(): void {
+    if (!this.isLocked) return;
+    this.freeing = true;
+    document.exitPointerLock();
+  }
+
   dispose(): void {
     this.listeners.abort();
     if (this.isLocked) document.exitPointerLock();
@@ -95,9 +111,7 @@ export class KeyboardMouse {
       this.buttons.press('MouseLeft');
       return;
     }
-    // O navegador só prende o mouse após um clique, e recusa logo depois de um Esc.
-    // Recusado, o jogo segue pelo teclado, e o próximo clique tenta de novo.
-    Promise.resolve(this.canvas.requestPointerLock()).catch(() => undefined);
+    this.capture();
   };
 
   private readonly handleMouseUp = (event: MouseEvent): void => {
@@ -117,7 +131,9 @@ export class KeyboardMouse {
     if (this.isLocked) return;
     // Com o mouse preso, o navegador fica com o Esc: soltar o mouse é o aviso que chega.
     const alreadyTold = event.timeStamp - this.lastEscapeMs < SAME_ESCAPE_MS;
-    if (alreadyTold) return;
+    const wasFreed = this.freeing;
+    this.freeing = false;
+    if (alreadyTold || wasFreed) return;
     this.release();
     if (document.hasFocus()) this.buttons.tap('Escape');
   };

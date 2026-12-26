@@ -1,0 +1,533 @@
+{
+  "schemaVersion": 1,
+  "id": "forest-3",
+  "world": "forest",
+  "name": "Ninho dos Rastejantes",
+  "objective": {
+    "type": "defeat_enemies",
+    "required": 8
+  },
+  "targetSeconds": 150,
+  "start": {
+    "position": [0, 0, 1]
+  },
+  "bounds": {
+    "min": [-42, -9, -92],
+    "max": [28, 28, 18]
+  },
+  "terrain": {
+    "valley": -13,
+    "hills": 18,
+    "seed": 14,
+    "grounds": [
+      {
+        "id": "clearing",
+        "position": [0, 0, -5],
+        "size": [14, 20]
+      },
+      {
+        "id": "garden",
+        "position": [6, 1.5, -36],
+        "size": [15, 14]
+      },
+      {
+        "id": "terrace",
+        "position": [-21.5, 2, -40],
+        "size": [13, 14]
+      },
+      {
+        "id": "nest",
+        "position": [-14, 4.4, -67.4],
+        "size": [18, 18]
+      }
+    ],
+    "walls": [
+      {
+        "position": [-4.6, 0, -6],
+        "size": [1.2, 3.8, 1.2]
+      },
+      {
+        "position": [4.6, 0, -6],
+        "size": [1.2, 2.2, 1.2]
+      },
+      {
+        "position": [12, 1.5, -31],
+        "size": [1, 2.6, 3]
+      },
+      {
+        "position": [1, 1.5, -42],
+        "size": [3, 1.8, 1]
+      },
+      {
+        "position": [-27, 2, -35.5],
+        "size": [1, 3.4, 4]
+      },
+      {
+        "position": [-16.5, 2, -34],
+        "size": [3, 1.6, 1]
+      },
+      {
+        "position": [-21.6, 4.4, -68],
+        "size": [1.2, 5, 1.2]
+      },
+      {
+        "position": [-6.4, 4.4, -68],
+        "size": [1.2, 3.4, 1.2]
+      },
+      {
+        "position": [-14, 4.4, -75.4],
+        "size": [6, 2.4, 1]
+      }
+    ]
+  },
+  "platforms": [
+    {
+      "id": "step-1",
+      "model": "platform",
+      "position": [2, 0.6, -19]
+    },
+    {
+      "id": "step-2",
+      "model": "platform",
+      "position": [5, 1.2, -25]
+    },
+    {
+      "id": "raft",
+      "model": "platform",
+      "position": [-5.4, 1.5, -38],
+      "move": {
+        "to": [-11, 1.5, -38],
+        "seconds": 7
+      }
+    },
+    {
+      "id": "step-3",
+      "model": "platform",
+      "position": [-22, 2.9, -51]
+    },
+    {
+      "id": "step-4",
+      "model": "platform_small",
+      "position": [-18, 3.8, -55.5]
+    }
+  ],
+  "decoration": {
+    "props": [
+      {
+        "model": "tree",
+        "position": [-5.6, 0, 1.5],
+        "turn": 20,
+        "scale": 2
+      },
+      {
+        "model": "tree",
+        "position": [5.7, 0, -11.5],
+        "turn": 190,
+        "scale": 1.8
+      },
+      {
+        "model": "tree",
+        "position": [12, 1.5, -41.6],
+        "turn": 80,
+        "scale": 2.2
+      },
+      {
+        "model": "tree",
+        "position": [-26.6, 2, -45.4],
+        "turn": 40,
+        "scale": 2
+      },
+      {
+        "model": "tree",
+        "position": [-20.6, 4.4, -75],
+        "turn": 10,
+        "scale": 3.6
+      },
+      {
+        "model": "tree",
+        "position": [-7, 4.4, -75.2],
+        "turn": 210,
+        "scale": 4.2
+      },
+      {
+        "model": "rock",
+        "position": [5, 0, 1.5],
+        "turn": 60,
+        "scale": 0.8
+      },
+      {
+        "model": "rock",
+        "position": [10.8, 1.5, -30.4],
+        "turn": 0,
+        "scale": 0.7
+      },
+      {
+        "model": "stump",
+        "position": [-18.6, 2, -34.5],
+        "turn": 0,
+        "scale": 1.1
+      },
+      {
+        "model": "stump",
+        "position": [-6.6, 4.4, -64],
+        "turn": 20,
+        "scale": 1.2
+      }
+    ],
+    "scatter": [
+      {
+        "model": "fern",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -5.0],
+          "size": [14, 20]
+        },
+        "density": 16.2,
+        "seed": 11,
+        "scale": [0.8, 1.6],
+        "clump": 2.6
+      },
+      {
+        "model": "calathea",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -5.0],
+          "size": [14, 20]
+        },
+        "density": 1.9800000000000002,
+        "seed": 28,
+        "scale": [1.4, 2.2],
+        "clump": 2
+      },
+      {
+        "model": "shrub",
+        "on": "ground",
+        "area": {
+          "center": [0.0, -5.0],
+          "size": [14, 20]
+        },
+        "density": 3.6,
+        "seed": 45,
+        "scale": [1.5, 2.5],
+        "clump": 2.5
+      },
+      {
+        "model": "fern",
+        "on": "ground",
+        "area": {
+          "center": [6.0, -36.0],
+          "size": [15.0, 14]
+        },
+        "density": 14.4,
+        "seed": 62,
+        "scale": [0.8, 1.6],
+        "clump": 2.6
+      },
+      {
+        "model": "calathea",
+        "on": "ground",
+        "area": {
+          "center": [6.0, -36.0],
+          "size": [15.0, 14]
+        },
+        "density": 1.7600000000000002,
+        "seed": 79,
+        "scale": [1.4, 2.2],
+        "clump": 2
+      },
+      {
+        "model": "shrub",
+        "on": "ground",
+        "area": {
+          "center": [6.0, -36.0],
+          "size": [15.0, 14]
+        },
+        "density": 3.2,
+        "seed": 96,
+        "scale": [1.5, 2.5],
+        "clump": 2.5
+      },
+      {
+        "model": "fern",
+        "on": "ground",
+        "area": {
+          "center": [-21.5, -40.0],
+          "size": [13, 14]
+        },
+        "density": 14.4,
+        "seed": 113,
+        "scale": [0.8, 1.6],
+        "clump": 2.6
+      },
+      {
+        "model": "calathea",
+        "on": "ground",
+        "area": {
+          "center": [-21.5, -40.0],
+          "size": [13, 14]
+        },
+        "density": 1.7600000000000002,
+        "seed": 130,
+        "scale": [1.4, 2.2],
+        "clump": 2
+      },
+      {
+        "model": "shrub",
+        "on": "ground",
+        "area": {
+          "center": [-21.5, -40.0],
+          "size": [13, 14]
+        },
+        "density": 3.2,
+        "seed": 147,
+        "scale": [1.5, 2.5],
+        "clump": 2.5
+      },
+      {
+        "model": "fern",
+        "on": "ground",
+        "area": {
+          "center": [-14.0, -67.4],
+          "size": [18, 18.000000000000007]
+        },
+        "density": 14.4,
+        "seed": 164,
+        "scale": [0.8, 1.6],
+        "clump": 2.6
+      },
+      {
+        "model": "calathea",
+        "on": "ground",
+        "area": {
+          "center": [-14.0, -67.4],
+          "size": [18, 18.000000000000007]
+        },
+        "density": 1.7600000000000002,
+        "seed": 181,
+        "scale": [1.4, 2.2],
+        "clump": 2
+      },
+      {
+        "model": "shrub",
+        "on": "ground",
+        "area": {
+          "center": [-14.0, -67.4],
+          "size": [18, 18.000000000000007]
+        },
+        "density": 3.2,
+        "seed": 198,
+        "scale": [1.5, 2.5],
+        "clump": 2.5
+      },
+      {
+        "model": "pachira",
+        "on": "valley",
+        "area": {
+          "center": [-7.0, -37.0],
+          "size": [70, 110]
+        },
+        "density": 0.9,
+        "seed": 215,
+        "scale": [4, 6.5],
+        "clump": 7
+      },
+      {
+        "model": "fern",
+        "on": "valley",
+        "area": {
+          "center": [-7.0, -37.0],
+          "size": [70, 110]
+        },
+        "density": 1.2,
+        "seed": 232,
+        "scale": [2, 3.5],
+        "clump": 5
+      },
+      {
+        "model": "rock",
+        "on": "valley",
+        "area": {
+          "center": [-7.0, -37.0],
+          "size": [70, 110]
+        },
+        "density": 0.12,
+        "seed": 249,
+        "scale": [1.5, 3],
+        "clump": 0
+      }
+    ]
+  },
+  "collectibles": [
+    {
+      "id": "fragment-01",
+      "kind": "fragment",
+      "position": [0, 1, -4]
+    },
+    {
+      "id": "fragment-02",
+      "kind": "fragment",
+      "position": [0, 1, -7]
+    },
+    {
+      "id": "fragment-03",
+      "kind": "fragment",
+      "position": [1, 1.9, -15.4]
+    },
+    {
+      "id": "fragment-04",
+      "kind": "fragment",
+      "position": [2, 1.7, -19]
+    },
+    {
+      "id": "fragment-05",
+      "kind": "fragment",
+      "position": [5, 2.3, -25]
+    },
+    {
+      "id": "fragment-06",
+      "kind": "fragment",
+      "position": [6, 2.5, -32]
+    },
+    {
+      "id": "fragment-07",
+      "kind": "fragment",
+      "position": [8, 2.5, -36]
+    },
+    {
+      "id": "fragment-08",
+      "kind": "fragment",
+      "position": [4, 2.5, -39]
+    },
+    {
+      "id": "fragment-09",
+      "kind": "fragment",
+      "position": [-8.2, 2.9, -38]
+    },
+    {
+      "id": "fragment-10",
+      "kind": "fragment",
+      "position": [-17, 3, -39.5]
+    },
+    {
+      "id": "fragment-11",
+      "kind": "fragment",
+      "position": [-22, 3, -37]
+    },
+    {
+      "id": "fragment-12",
+      "kind": "fragment",
+      "position": [-22.5, 3, -42]
+    },
+    {
+      "id": "fragment-13",
+      "kind": "fragment",
+      "position": [-22, 4, -51]
+    },
+    {
+      "id": "fragment-14",
+      "kind": "fragment",
+      "position": [-18, 4.9, -55.5]
+    },
+    {
+      "id": "fragment-15",
+      "kind": "fragment",
+      "position": [-17, 5.4, -60]
+    },
+    {
+      "id": "fragment-16",
+      "kind": "fragment",
+      "position": [-20, 5.4, -70]
+    },
+    {
+      "id": "fragment-17",
+      "kind": "fragment",
+      "position": [-14, 5.4, -67]
+    },
+    {
+      "id": "fragment-18",
+      "kind": "fragment",
+      "position": [-14, 5.4, -63.5]
+    },
+    {
+      "id": "fragment-19",
+      "kind": "fragment",
+      "position": [-8, 5.4, -70]
+    },
+    {
+      "id": "fragment-20",
+      "kind": "fragment",
+      "position": [-8, 5.4, -61.5]
+    },
+    {
+      "id": "heart-1",
+      "kind": "heart",
+      "position": [12, 2.5, -34.5]
+    },
+    {
+      "id": "heart-2",
+      "kind": "heart",
+      "position": [-21.4, 5.4, -73.6]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "crawler-1",
+      "kind": "crawler",
+      "position": [0, 0, -10]
+    },
+    {
+      "id": "crawler-2",
+      "kind": "crawler",
+      "position": [2.5, 1.5, -34]
+    },
+    {
+      "id": "crawler-3",
+      "kind": "crawler",
+      "position": [10, 1.5, -39.5]
+    },
+    {
+      "id": "crawler-4",
+      "kind": "crawler",
+      "position": [-19, 2, -36.5]
+    },
+    {
+      "id": "crawler-5",
+      "kind": "crawler",
+      "position": [-25, 2, -42.5]
+    },
+    {
+      "id": "crawler-6",
+      "kind": "crawler",
+      "position": [-18.4, 4.4, -66]
+    },
+    {
+      "id": "crawler-7",
+      "kind": "crawler",
+      "position": [-9.6, 4.4, -65.5]
+    },
+    {
+      "id": "crawler-8",
+      "kind": "crawler",
+      "position": [-14, 4.4, -72]
+    }
+  ],
+  "hazards": [],
+  "checkpoints": [
+    {
+      "id": "checkpoint-1",
+      "position": [2.8, 1.5, -30.6],
+      "turn": 90
+    },
+    {
+      "id": "checkpoint-2",
+      "position": [-17, 2, -45.6],
+      "turn": -90
+    },
+    {
+      "id": "checkpoint-3",
+      "position": [-20.6, 4.4, -61.4],
+      "turn": 90
+    }
+  ],
+  "exit": null
+}

@@ -26,6 +26,14 @@ export class BrowserInput implements InputPort {
     return this.active === 'gamepad' ? gamepad.intent : keyboard.intent;
   }
 
+  captureMouse(): void {
+    this.keyboard.capture();
+  }
+
+  freeMouse(): void {
+    this.keyboard.free();
+  }
+
   dispose(): void {
     this.keyboard.dispose();
   }

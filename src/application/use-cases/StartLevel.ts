@@ -8,10 +8,10 @@ import { type Deps } from './UseCaseDeps';
 export type StartLevelError = LevelLoadError | TransitionError | 'level_locked';
 
 export class StartLevel {
-  constructor(private readonly deps: Deps<'events' | 'session' | 'state' | 'levels'>) {}
+  constructor(private readonly deps: Deps<'events' | 'session' | 'state' | 'levels' | 'scene'>) {}
 
   async execute(id: LevelId): Promise<Result<void, StartLevelError>> {
-    const { events, session, state, levels } = this.deps;
+    const { events, session, state, levels, scene } = this.deps;
     if (!isLevelUnlocked(id, session.progress)) return err('level_locked');
     const loading = state.moveTo('loading');
     if (!loading.ok) return loading;
@@ -22,6 +22,8 @@ export class StartLevel {
         state.moveTo('map');
         return level;
       }
+      // O relógio só começa com o cenário pronto.
+      await scene.prepare(level.value);
       session.begin(level.value);
     } catch (error) {
       // Sem isto, o jogador ficaria preso na tela de carregamento.

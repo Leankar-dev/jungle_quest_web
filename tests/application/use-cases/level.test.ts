@@ -47,6 +47,22 @@ describe('Iniciar fase', () => {
     await expect(game.startLevel.execute('forest-1')).rejects.toThrow('rede caiu');
     expect(game.state.current).toBe('map');
   });
+
+  it('o relógio só começa com o cenário pronto, e um cenário com falha devolve ao mapa', async () => {
+    const game = createTestGame();
+    game.scene.onPrepare = () => {
+      expect(game.session.attempt).toBeNull();
+      return Promise.resolve();
+    };
+    await game.play('forest-1');
+    expect(game.scene.prepared.map(({ id }) => id)).toEqual(['forest-1']);
+
+    const broken = createTestGame();
+    broken.scene.crash = new Error('modelo não chegou');
+    await expect(broken.play('forest-1')).rejects.toThrow('modelo não chegou');
+    expect(broken.state.current).toBe('map');
+    expect(broken.session.attempt).toBeNull();
+  });
 });
 
 describe('Coletar', () => {
