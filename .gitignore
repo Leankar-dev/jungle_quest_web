@@ -1,2 +1,14 @@
 # Documentação e prompts (somente local)
 /docs/
+
+# Dependências e build
+node_modules/
+dist/
+
+# Relatórios de teste
+coverage/
+playwright-report/
+test-results/
+
+# Caches
+.cache/
