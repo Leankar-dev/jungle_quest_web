@@ -37,12 +37,35 @@ async function loadProgress(): Promise<void> {
   await new LoadProgress({ events, session: new GameSession(events), repository }).execute();
 }
 
+/** Importação sob demanda: a página inicial não baixa Three.js nem Rapier à toa. */
+const DEMOS: ReadonlyMap<string, (root: HTMLElement) => Promise<void>> = new Map([
+  [
+    'forest',
+    async (root) => {
+      const [{ runDemo }, { createForestDemo }] = await Promise.all([
+        import('@main/demo/runDemo'),
+        import('@main/demo/forestDemo'),
+      ]);
+      await runDemo(root, createForestDemo());
+    },
+  ],
+  [
+    'player',
+    async (root) => {
+      const [{ runDemo }, { createPlayerDemo }] = await Promise.all([
+        import('@main/demo/runDemo'),
+        import('@main/demo/playerDemo'),
+      ]);
+      await runDemo(root, await createPlayerDemo());
+    },
+  ],
+]);
+
 async function bootstrap(root: HTMLElement): Promise<void> {
   try {
-    if (new URLSearchParams(window.location.search).get('demo') === 'forest') {
-      // Importação sob demanda: a página inicial não baixa o Three.js à toa.
-      const { runDemo } = await import('@main/demo/runDemo');
-      await runDemo(root);
+    const demo = DEMOS.get(new URLSearchParams(window.location.search).get('demo') ?? '');
+    if (demo) {
+      await demo(root);
       return;
     }
     await showSplashScreen(root, assetUrl('ui/logo.webp'));

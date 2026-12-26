@@ -1,0 +1,113 @@
+import {
+  AnimationMixer,
+  Group,
+  Mesh,
+  type Object3D,
+  type PerspectiveCamera,
+  SkinnedMesh,
+  type Vector3,
+} from 'three';
+import { type PlayerFrame } from '@application/systems/player/PlayerController';
+import { type AssetRequest } from '../assets/AssetLoader';
+import { cloneModel, modelOf, type ThreeBundle } from '../assets/threeAssets';
+import { type StageContent } from '../scene/Stage';
+import { AnimationLayerPlayer } from './AnimationLayerPlayer';
+
+const EXPLORER = 'models/characters/explorer.glb';
+const AXE = 'models/common/wooden_axe_03.glb';
+export const EXPLORER_ASSETS: readonly AssetRequest[] = [
+  { path: EXPLORER, type: 'model' },
+  { path: AXE, type: 'model' },
+];
+
+/** As coxas saem do osso abaixo deste, então daqui para cima é só tronco. */
+const TORSO_ROOT = 'Bip01_Spine1';
+const HAND = 'Bip01_R_Hand';
+/** O esqueleto está em centímetros, sob um nó de escala 0,01. */
+const BONE_SCALE = 100;
+/** Encaixe do cabo na palma, ajustado olhando. Centímetros e radianos, no espaço do osso. */
+const AXE_GRIP = { position: [9, 3, 0], rotation: [Math.PI / 2, Math.PI / 2, 0] } as const;
+/** Mais perto que isto, o corpo taparia a tela. */
+const HIDE_DISTANCE = 0.9;
+const HEAD_HEIGHT = 1.5;
+
+/** Desenha o explorador. Só lê o `PlayerFrame`; nunca decide movimento. */
+export class ExplorerView implements StageContent {
+  private readonly model: Object3D;
+  private readonly mixer: AnimationMixer;
+  private readonly legs: AnimationLayerPlayer;
+  private readonly torso: AnimationLayerPlayer;
+
+  constructor(
+    scene: Object3D,
+    bundle: ThreeBundle,
+    private readonly camera: PerspectiveCamera,
+    /** Ponto que a sombra do sol acompanha. */
+    private readonly focus: Vector3,
+    private readonly frameAt: (alpha: number) => PlayerFrame,
+  ) {
+    const asset = modelOf(bundle, EXPLORER);
+    this.model = cloneModel(asset);
+    boneOf(this.model, HAND).add(createAxe(bundle));
+    this.model.traverse((object) => {
+      object.castShadow = object.receiveShadow = true;
+      // A caixa de recorte é a da pose parada: caído, sumiria com parte do corpo ainda na tela.
+      if (object instanceof SkinnedMesh) object.frustumCulled = false;
+    });
+
+    const torsoBones = new Set<string>();
+    boneOf(this.model, TORSO_ROOT).traverse((bone) => torsoBones.add(bone.name));
+    this.mixer = new AnimationMixer(this.model);
+    this.legs = new AnimationLayerPlayer(
+      this.mixer,
+      asset.animations,
+      (bone) => !torsoBones.has(bone),
+    );
+    this.torso = new AnimationLayerPlayer(this.mixer, asset.animations, (bone) =>
+      torsoBones.has(bone),
+    );
+    scene.add(this.model);
+  }
+
+  update(deltaSeconds: number, alpha: number): void {
+    const { position, facing, speed, pose, camera } = this.frameAt(alpha);
+    this.model.position.copy(position);
+    this.model.rotation.y = facing;
+    this.focus.copy(position);
+    this.camera.position.copy(camera.position);
+    this.camera.lookAt(camera.target.x, camera.target.y, camera.target.z);
+
+    this.legs.update(deltaSeconds, pose.legs, speed);
+    this.torso.update(deltaSeconds, pose.torso, speed, this.legs);
+    this.mixer.update(deltaSeconds);
+
+    const { x, y, z } = camera.position;
+    this.model.visible =
+      Math.hypot(x - position.x, y - position.y - HEAD_HEIGHT, z - position.z) > HIDE_DISTANCE;
+  }
+
+  dispose(): void {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.model);
+    this.model.removeFromParent();
+    // O clone tem esqueleto próprio, com uma textura de ossos; malha e materiais são do modelo.
+    this.model.traverse((object) => {
+      if (object instanceof SkinnedMesh) object.skeleton.dispose();
+    });
+  }
+}
+
+function createAxe(bundle: ThreeBundle): Object3D {
+  const axe = new Group();
+  axe.add(cloneModel(modelOf(bundle, AXE)));
+  axe.scale.setScalar(BONE_SCALE);
+  axe.position.set(...AXE_GRIP.position);
+  axe.rotation.set(...AXE_GRIP.rotation);
+  return axe;
+}
+
+function boneOf(model: Object3D, name: string): Object3D {
+  const bone = model.getObjectByName(name);
+  if (!bone || bone instanceof Mesh) throw new Error(`Osso ${name} não existe no explorador`);
+  return bone;
+}

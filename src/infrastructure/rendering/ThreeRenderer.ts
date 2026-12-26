@@ -40,6 +40,7 @@ export class ThreeRenderer implements RendererPort {
   /** Aumenta a cada pedido: uma fase que terminar de carregar atrasada é descartada. */
   private loadTicket = 0;
   private lastRenderMs = performance.now();
+  private lastAlpha = 1;
 
   constructor(private readonly options: ThreeRendererOptions) {
     // antialias desligado: o SMAA, no pós-processamento, cuida das bordas.
@@ -97,7 +98,7 @@ export class ThreeRenderer implements RendererPort {
     for (const feature of this.disabled) this.applyFeature(feature, false);
     this.setQuality(this.quality);
     // O primeiro quadro compila os shaders e envia as texturas: melhor travar aqui que no jogo.
-    this.render();
+    this.render(1);
   }
 
   unloadLevel(): void {
@@ -108,14 +109,14 @@ export class ThreeRenderer implements RendererPort {
     this.renderer.renderLists.dispose();
   }
 
-  /** O alfa de interpolação passa a ser usado quando houver personagens (fase 05). */
-  render(): void {
+  render(alpha: number): void {
+    this.lastAlpha = alpha;
     if (!this.current || this.renderer.getContext().isContextLost()) return;
     const now = performance.now();
     const delta = Math.min((now - this.lastRenderMs) / 1000, MAX_DELTA_SECONDS);
     this.lastRenderMs = now;
     this.renderer.info.reset();
-    this.current.stage.update(delta);
+    this.current.stage.update(delta, alpha);
     this.current.post.render(delta);
   }
 
@@ -166,7 +167,7 @@ export class ThreeRenderer implements RendererPort {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     // Mudar o tamanho apaga a tela; redesenhar já evita um quadro preto.
-    this.render();
+    this.render(this.lastAlpha);
   }
 
   /** O sistema pode tomar a placa de vídeo (outro programa, suspensão). O céu precisa ser refeito. */

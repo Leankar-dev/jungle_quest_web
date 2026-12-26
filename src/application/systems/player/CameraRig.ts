@@ -1,0 +1,119 @@
+import { type PhysicsPort } from '@application/ports/PhysicsPort';
+import { vec3, type Vec3 } from '@domain/shared/Vec3';
+import { lerp, smoothingFactor } from './smoothing';
+
+export interface CameraConfig {
+  readonly distance: number;
+  /** Altura do ponto observado, a partir dos pés. */
+  readonly height: number;
+  /** Rapidez com que a câmera alcança o jogador. */
+  readonly followRate: number;
+  /** Mais lenta na vertical: um pulo não sacode a tela inteira. */
+  readonly verticalFollowRate: number;
+  readonly sensitivity: number;
+  readonly invertY: boolean;
+}
+
+export const DEFAULT_CAMERA: CameraConfig = {
+  distance: 4.8,
+  height: 1.5,
+  followRate: 14,
+  verticalFollowRate: 7,
+  sensitivity: 1,
+  invertY: false,
+};
+
+export interface CameraView {
+  readonly position: Vec3;
+  readonly target: Vec3;
+}
+
+/** Menor que o corpo do jogador: partindo de dentro dele, a esfera nunca começa numa parede. */
+const COLLISION_RADIUS = 0.25;
+const HEAD_HEIGHT = 1.4;
+/** Aproximar é imediato, para não atravessar; afastar é suave, para não dar um salto. */
+const RETREAT_RATE = 5;
+/** Em radianos: pouco abaixo do horizonte até quase por cima. */
+const MIN_PITCH = -0.35;
+const MAX_PITCH = 1.25;
+const INITIAL_PITCH = 0.28;
+
+export class CameraRig {
+  config: CameraConfig = DEFAULT_CAMERA;
+
+  private yawAngle = 0;
+  private pitch = INITIAL_PITCH;
+  private followed: Vec3;
+  private distance = DEFAULT_CAMERA.distance;
+  private current: CameraView;
+
+  constructor(
+    private readonly physics: PhysicsPort,
+    player: Vec3,
+  ) {
+    this.followed = player;
+    this.current = this.place(player);
+  }
+
+  /** Zero olha para -Z. Aumenta para a esquerda. */
+  get yaw(): number {
+    return this.yawAngle;
+  }
+
+  get view(): CameraView {
+    return this.current;
+  }
+
+  turn(look: { readonly x: number; readonly y: number }): void {
+    const { sensitivity, invertY } = this.config;
+    this.yawAngle -= look.x * sensitivity;
+    const upward = look.y * sensitivity * (invertY ? -1 : 1);
+    // Olhar para cima é descer a câmera.
+    this.pitch = Math.min(MAX_PITCH, Math.max(MIN_PITCH, this.pitch - upward));
+  }
+
+  update(deltaSeconds: number, player: Vec3): void {
+    const { followRate, verticalFollowRate, distance } = this.config;
+    const horizontal = smoothingFactor(followRate, deltaSeconds);
+    this.followed = vec3(
+      lerp(this.followed.x, player.x, horizontal),
+      lerp(this.followed.y, player.y, smoothingFactor(verticalFollowRate, deltaSeconds)),
+      lerp(this.followed.z, player.z, horizontal),
+    );
+    this.distance = lerp(this.distance, distance, smoothingFactor(RETREAT_RATE, deltaSeconds));
+    this.current = this.place(player);
+  }
+
+  /** Sem atraso: ao renascer, a câmera não atravessa a fase inteira. */
+  snapTo(player: Vec3, yaw = 0): void {
+    this.followed = player;
+    this.yawAngle = yaw;
+    this.pitch = INITIAL_PITCH;
+    this.distance = this.config.distance;
+    this.current = this.place(player);
+  }
+
+  private place(player: Vec3): CameraView {
+    const head = vec3(player.x, player.y + HEAD_HEIGHT, player.z);
+    const { x, y, z } = this.followed;
+    // O ponto observado se atrasa e poderia ficar dentro de um bloco: confere também esse trecho.
+    const target = this.advance(head, vec3(x, y + this.config.height, z));
+
+    const flat = Math.cos(this.pitch) * this.distance;
+    const wanted = vec3(
+      target.x + Math.sin(this.yawAngle) * flat,
+      target.y + Math.sin(this.pitch) * this.distance,
+      target.z + Math.cos(this.yawAngle) * flat,
+    );
+    const reach = this.physics.castSphere(target, wanted, COLLISION_RADIUS);
+    this.distance *= reach;
+    return { target, position: between(target, wanted, reach) };
+  }
+
+  private advance(from: Vec3, to: Vec3): Vec3 {
+    return between(from, to, this.physics.castSphere(from, to, COLLISION_RADIUS));
+  }
+}
+
+export const between = (from: Vec3, to: Vec3, fraction: number): Vec3 =>
+  vec3(lerp(from.x, to.x, fraction), lerp(from.y, to.y, fraction), lerp(from.z, to.z, fraction));

@@ -14,7 +14,8 @@ export interface StageContext {
 
 /** O que o Stage precisa saber de cada peça do cenário. */
 export interface StageContent {
-  readonly update?: (deltaSeconds: number) => void;
+  /** `alpha` (0 a 1): quanto do próximo passo da simulação já passou. Veja o GameLoop. */
+  readonly update?: (deltaSeconds: number, alpha: number) => void;
   readonly applyQuality?: (quality: QualitySettings) => void;
   readonly dispose: () => void;
 }
@@ -44,8 +45,8 @@ export class Stage {
     this.contents.push(content);
   }
 
-  update(deltaSeconds: number): void {
-    for (const content of this.contents) content.update?.(deltaSeconds);
+  update(deltaSeconds: number, alpha: number): void {
+    for (const content of this.contents) content.update?.(deltaSeconds, alpha);
     this.sun.follow(this.focus);
   }
 

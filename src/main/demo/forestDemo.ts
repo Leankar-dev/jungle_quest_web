@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, Scene, type Object3D } from 'three';
+import { Group, type Object3D, Scene } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { type AssetRequest } from '@infrastructure/rendering/assets/AssetLoader';
 import {
@@ -7,13 +7,14 @@ import {
   textureOf,
   type ThreeBundle,
 } from '@infrastructure/rendering/assets/threeAssets';
-import { type SurfaceTextures } from '@infrastructure/rendering/materials/terrainMaterial';
 import { scatter } from '@infrastructure/rendering/scene/scatter';
 import { Stage, type StageContext } from '@infrastructure/rendering/scene/Stage';
 import { Terrain } from '@infrastructure/rendering/scene/Terrain';
 import { type PlantOptions, Vegetation } from '@infrastructure/rendering/scene/Vegetation';
 import { forestTheme } from '@infrastructure/rendering/themes/forest';
 import { SeededRandom } from '@infrastructure/system/SeededRandom';
+import { enableShadows, surfaceOf, surfaceRequests } from './demoAssets';
+import { type Demo } from './runDemo';
 
 const MODELS = {
   kit: 'models/forest/kit.glb',
@@ -28,12 +29,6 @@ const MODELS = {
   chest: 'models/common/treasure_chest.glb',
 } as const;
 const NOISE = 'textures/common/noise.webp';
-
-const surfaceRequests = (path: string): AssetRequest[] => [
-  { path: `${path}_color.webp`, type: 'color' },
-  { path: `${path}_normal.webp`, type: 'data' },
-  { path: `${path}_arm.webp`, type: 'data' },
-];
 
 const REQUESTS: readonly AssetRequest[] = [
   { path: forestTheme.hdri, type: 'hdri' },
@@ -74,7 +69,9 @@ function heightAt(x: number, z: number): number {
   return bumps + rise * (3 + hills);
 }
 
-export async function createForestDemo(context: StageContext): Promise<Stage> {
+export const createForestDemo = (): Demo => ({ createStage });
+
+async function createStage(context: StageContext): Promise<Stage> {
   const { renderer, assets, camera, onProgress } = context;
   const bundle = await assets.loadAll(REQUESTS, onProgress);
   const stage = new Stage(renderer, new Scene(), forestTheme, bundle);
@@ -116,14 +113,6 @@ export async function createForestDemo(context: StageContext): Promise<Stage> {
     },
   });
   return stage;
-}
-
-function surfaceOf(bundle: ThreeBundle, path: string): SurfaceTextures {
-  return {
-    color: textureOf(bundle, `${path}_color.webp`),
-    normal: textureOf(bundle, `${path}_normal.webp`),
-    arm: textureOf(bundle, `${path}_arm.webp`),
-  };
 }
 
 function addVegetation(stage: Stage, bundle: ThreeBundle): void {
@@ -264,14 +253,7 @@ function addPieces(stage: Stage, bundle: ThreeBundle): void {
   place(chest, -5.9, 0, 0.6, 40);
   pieces.add(chest);
 
-  pieces.traverse((object) => {
-    if (!(object instanceof Mesh)) return;
-    const { material } = object as Mesh;
-    // Portal e runas emitem luz própria; sombra neles pareceria errada.
-    const glows = material instanceof MeshStandardMaterial && material.emissive.getHex() !== 0;
-    object.castShadow = !glows;
-    object.receiveShadow = !glows;
-  });
+  enableShadows(pieces);
   stage.scene.add(pieces);
   stage.add({
     update: (deltaSeconds) => {

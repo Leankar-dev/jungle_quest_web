@@ -4,15 +4,23 @@ import { createAssetLoader } from '@infrastructure/rendering/assets/threeAssets'
 import { ThreeRenderer } from '@infrastructure/rendering/ThreeRenderer';
 import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
-import { createForestDemo } from '@main/demo/forestDemo';
+import { type Stage, type StageContext } from '@infrastructure/rendering/scene/Stage';
 import { DevPanel } from '@presentation/dev/DevPanel';
 import { LoadingScreen } from '@presentation/screens/LoadingScreen';
 import { showLoadErrorScreen } from '@presentation/screens/LoadErrorScreen';
 
 const DEMO_LEVEL: LevelId = 'forest-1';
 
-/** Cena de demonstração em /?demo=forest. */
-export async function runDemo(root: HTMLElement): Promise<void> {
+export interface Demo {
+  createStage(context: StageContext): Promise<Stage>;
+  /** Chamado uma vez, com a tela já criada: hora de ligar controles e painéis. */
+  connect?(root: HTMLElement, canvas: HTMLCanvasElement): void;
+  /** Um passo fixo da simulação. */
+  update?(deltaSeconds: number): void;
+}
+
+/** Cenas de demonstração, abertas com /?demo=nome. */
+export async function runDemo(root: HTMLElement, demo: Demo): Promise<void> {
   const container = document.createElement('div');
   container.className = 'game-stage';
   root.replaceChildren(container);
@@ -22,7 +30,7 @@ export async function runDemo(root: HTMLElement): Promise<void> {
   const renderer = new ThreeRenderer({
     container,
     assets: createAssetLoader(assetUrl),
-    createStage: (_id, context) => createForestDemo(context),
+    createStage: (_id, context) => demo.createStage(context),
     onError: showFailure,
   });
 
@@ -39,9 +47,9 @@ export async function runDemo(root: HTMLElement): Promise<void> {
 
   const loop = new GameLoop({
     scheduler: new BrowserFrameScheduler(),
-    update: () => undefined,
-    render: () => {
-      renderer.render();
+    update: (deltaSeconds) => demo.update?.(deltaSeconds),
+    render: (alpha) => {
+      renderer.render(alpha);
       panel.frame(renderer.stats);
     },
   });
@@ -67,5 +75,6 @@ export async function runDemo(root: HTMLElement): Promise<void> {
     showLoadErrorScreen(overlay, () => void load());
   }
 
+  demo.connect?.(root, renderer.canvas);
   await load();
 }
