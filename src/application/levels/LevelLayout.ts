@@ -74,6 +74,17 @@ export interface Terrain {
   readonly walls: readonly Wall[];
   readonly zones: readonly SurfaceZone[];
   readonly ramps: readonly Ramp[];
+  /** Altura da água no fundo do vale. Só paisagem: quem cai já caiu antes de chegar nela. */
+  readonly water: number | null;
+  /** Lâminas de água rasa sobre o chão. Só se vê: pisa-se nelas como no resto. */
+  readonly ponds: readonly Pond[];
+}
+
+/** A posição é o centro, na altura do chão. */
+export interface Pond {
+  readonly position: Vec3;
+  readonly width: number;
+  readonly depth: number;
 }
 
 /** Ladeira de gelo ao longo de Z, por onde se desliza. `top` e `bottom` são o meio de cada ponta. */

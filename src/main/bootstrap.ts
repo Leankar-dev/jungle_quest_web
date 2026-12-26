@@ -4,6 +4,7 @@ import '@presentation/styles/base.css';
 import '@presentation/styles/components.css';
 import '@presentation/styles/screens.css';
 import '@presentation/styles/hud.css';
+import '@presentation/styles/touch.css';
 import '@presentation/styles/dev.css';
 
 import { EventBus } from '@application/events/EventBus';
@@ -20,6 +21,7 @@ import { SystemClock } from '@infrastructure/system/SystemClock';
 import { assetUrl } from '@main/config';
 // `import type`, e não `{ type Game }`: esse ainda carregaria o módulo, e o Three.js com ele.
 import type { Game } from '@main/game/Game';
+import { connectOffline } from '@main/connectOffline';
 import { createFreePlay } from '@main/freePlay';
 import { type GameServices } from '@main/game/GameServices';
 import { GameUi } from '@main/ui/GameUi';
@@ -128,6 +130,7 @@ async function openGame(root: HTMLElement): Promise<void> {
     showMenu(screen);
   };
 
+  connectOffline(services);
   showMenu(first);
   state.moveTo('menu');
   events.on('GameStateChanged', ({ to }) => {

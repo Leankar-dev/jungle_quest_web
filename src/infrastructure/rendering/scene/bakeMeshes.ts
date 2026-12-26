@@ -42,7 +42,7 @@ export function bakeMeshes(root: Object3D, nodeNames: readonly string[]): readon
 }
 
 /** Vértices compactados são inteiros de 16 bits e não aguentariam a transformação. */
-function toFloatGeometry(source: BufferGeometry): BufferGeometry {
+export function toFloatGeometry(source: BufferGeometry): BufferGeometry {
   const geometry = source.clone();
   for (const name of ['position', 'normal', 'tangent']) {
     const attribute = source.getAttribute(name) as BufferAttribute | undefined;

@@ -29,6 +29,7 @@ import { type GameSession } from './GameSession';
 import { LevelEnding } from './LevelEnding';
 import { type PlatformPath, platformPosition } from './player/PlatformPath';
 import { PlayerController } from './player/PlayerController';
+import { MoveCues } from './player/MoveCues';
 import { lerp } from './player/smoothing';
 import { WorldMechanics } from './world/WorldMechanics';
 
@@ -96,6 +97,7 @@ export class LevelPlay {
   private hitFrom: Vec3 | null = null;
   private frozen = false;
   private readonly ending: LevelEnding;
+  private readonly moveCues = new MoveCues();
   /** Botões tocados durante a pausa do impacto: valem assim que o jogo voltar a andar. */
   private heldBack = { jump: false, attack: false };
 
@@ -265,6 +267,7 @@ export class LevelPlay {
       attack: !isArriving && (intent.attack || this.heldBack.attack),
     });
     this.heldBack = { jump: false, attack: false };
+    this.announceMove(deltaSeconds);
     this.updateBoss(deltaSeconds);
     this.combat.update(deltaSeconds, this.lockedPose === null);
     // A apresentação não gasta o tempo da meta.
@@ -323,6 +326,12 @@ export class LevelPlay {
         },
       ],
     ]);
+  }
+
+  private announceMove(deltaSeconds: number): void {
+    const { state } = this.player.motor;
+    const cue = this.moveCues.next(state, deltaSeconds);
+    if (cue) this.options.events.publish({ type: 'MoveCue', cue, position: state.position });
   }
 
   private updateBoss(deltaSeconds: number): void {

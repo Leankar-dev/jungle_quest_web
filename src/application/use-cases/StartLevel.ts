@@ -1,5 +1,6 @@
 import { type LevelLoadError } from '@application/ports/LevelRepository';
 import { type TransitionError } from '@application/systems/GameStateMachine';
+import { type Assistance, NO_ASSISTANCE } from '@domain/level/Assistance';
 import { isLevelUnlocked } from '@domain/progress/UnlockPolicy';
 import { type LevelId } from '@domain/shared/ids';
 import { err, ok, type Result } from '@domain/shared/Result';
@@ -11,6 +12,8 @@ export type StartLevelError = LevelLoadError | TransitionError | 'level_locked';
 export class StartLevel {
   constructor(
     private readonly deps: Deps<'events' | 'session' | 'state' | 'levels' | 'scene' | 'repository'>,
+    /** Consultada a cada tentativa: a pessoa pode ligar uma ajuda entre uma e outra. */
+    private readonly assistance: () => Assistance = () => NO_ASSISTANCE,
   ) {}
 
   async execute(id: LevelId): Promise<Result<void, StartLevelError>> {
@@ -29,7 +32,7 @@ export class StartLevel {
       }
       // O relógio só começa com o cenário pronto.
       await scene.prepare(level.value);
-      session.begin(level.value);
+      session.begin(level.value, this.assistance());
     } catch (error) {
       // Sem isto, o jogador ficaria preso na tela de carregamento.
       state.moveTo('map');

@@ -1,6 +1,7 @@
 import { DirectionalLight, Matrix4, Quaternion, type Scene, Vector3 } from 'three';
 import { type QualitySettings } from '../quality';
 import { type WorldTheme } from '../themes/WorldTheme';
+import { SHADOW_ONLY_LAYER } from '../scene/layers';
 import { snapToShadowGrid } from './snapToShadowGrid';
 
 const DISTANCE = 60;
@@ -15,6 +16,7 @@ export class SunLight {
   constructor(scene: Scene, theme: WorldTheme['sun'], direction: Vector3) {
     this.light = new DirectionalLight(theme.color, theme.intensity);
     this.light.castShadow = true;
+    this.light.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     this.light.shadow.normalBias = 0.03;
     this.light.shadow.bias = -0.0004;
     this.light.shadow.radius = 2.5;

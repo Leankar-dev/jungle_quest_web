@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@application/events/EventBus';
 import { type GameEventMap } from '@application/events/GameEvent';
 import { type LevelExit } from '@application/levels/LevelLayout';
-import { connectBossMusic } from '@application/systems/BossMusic';
 import { ENDING } from '@application/systems/boss/bossConfig';
 import { LevelEnding } from '@application/systems/LevelEnding';
 import { vec3 } from '@domain/shared/Vec3';
@@ -56,22 +55,5 @@ describe('Cena do fim da fase', () => {
     expect(onPortal).toHaveBeenCalledTimes(1);
     expect(cues).toEqual(['portal_open']);
     expect(ending.isPlaying).toBe(false);
-  });
-});
-
-describe('Música do chefe', () => {
-  it('entra com ele, continua na pausa e sai quando a luta acaba', () => {
-    const events = new EventBus<GameEventMap>(vi.fn());
-    const playMusic = vi.fn();
-    connectBossMusic(events, { playMusic });
-    events.publish({ type: 'BossArrived' });
-    events.publish({ type: 'GameStateChanged', from: 'playing', to: 'paused' });
-    events.publish({ type: 'GameStateChanged', from: 'paused', to: 'playing' });
-    expect(playMusic.mock.calls).toEqual([['boss']]);
-    events.publish({ type: 'BossDefeated' });
-    expect(playMusic).toHaveBeenLastCalledWith(null);
-    events.publish({ type: 'BossArrived' });
-    events.publish({ type: 'GameStateChanged', from: 'paused', to: 'map' });
-    expect(playMusic).toHaveBeenLastCalledWith(null);
   });
 });

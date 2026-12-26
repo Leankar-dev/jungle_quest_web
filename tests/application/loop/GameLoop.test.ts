@@ -101,4 +101,13 @@ describe('Laço do jogo', () => {
     loop.start();
     expect(scheduler.pendingFrames).toBe(1);
   });
+
+  it('mais devagar, dá menos passos por segundo, todos do mesmo tamanho', () => {
+    const { loop, scheduler, update } = createLoop();
+    loop.speed = 0.8;
+    loop.start();
+    for (let i = 0; i <= 60; i++) scheduler.frame((i * 1000) / 60);
+    expect(update).toHaveBeenCalledTimes(48);
+    expect(update).toHaveBeenLastCalledWith(FIXED_STEP_SECONDS);
+  });
 });

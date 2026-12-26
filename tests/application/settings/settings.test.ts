@@ -38,7 +38,7 @@ describe('Opções salvas', () => {
     const create = () => new SettingsStore(new LocalSettingsRepository(() => storage), vi.fn());
     const change: Partial<Settings> = {
       quality: 'low',
-      volumes: { music: 0, effects: 0.4, ambience: 1 },
+      volumes: { music: 0, effects: 0.4, ambience: 1, interface: 0.3 },
       textScale: 1.5,
       reducedMotion: false,
       keys: rebind(DEFAULT_KEYS, 'jump', 'KeyK'),
@@ -84,5 +84,13 @@ describe('Opções salvas', () => {
     };
     expect(new LocalSettingsRepository(blocked).load()).toEqual(DEFAULT_SETTINGS);
     expect(new LocalSettingsRepository(() => createStorage('{')).load()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('a assistência volta na próxima visita, e um valor estranho nela conta como desligado', () => {
+    const assistance = { extraHearts: true, noTimeLimit: true, slowGame: false };
+    expect(load({ assistance }).assistance).toEqual(assistance);
+    expect(load({ assistance: { slowGame: 'sim' } }).assistance).toEqual(
+      DEFAULT_SETTINGS.assistance,
+    );
   });
 });

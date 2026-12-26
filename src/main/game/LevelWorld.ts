@@ -2,6 +2,7 @@ import { type LevelLayout } from '@application/levels/LevelLayout';
 import { FIXED_STEP_SECONDS } from '@application/loop/GameLoop';
 import { type PlayerIntent } from '@application/ports/InputPort';
 import { type LevelScene } from '@application/ports/LevelScene';
+import { type EmitterView } from '@application/systems/audio/Emitters';
 import { LevelPlay, type LevelPlayOptions } from '@application/systems/LevelPlay';
 import { type CameraConfig, type CameraView } from '@application/systems/player/CameraRig';
 import { buildColliders } from '@infrastructure/levels/buildColliders';
@@ -89,6 +90,18 @@ export class LevelWorld implements LevelScene {
   /** De onde se ouve a fase; nulo se não há fase aberta. */
   get listener(): CameraView | null {
     return this.current?.play.player.camera.view ?? null;
+  }
+
+  /** O que os sons contínuos perguntam a cada passo; nulo se não há fase aberta. */
+  get scenery(): EmitterView | null {
+    if (!this.current) return null;
+    const { layout, play } = this.current;
+    return {
+      layout,
+      isPortalOpen: play.isPortalOpen,
+      playerPosition: play.player.motor.state.position,
+      lavaHeight: play.world.lavaHeightAt(1),
+    };
   }
 
   /** A vitória já vale, mas o chefe ainda está caindo ou o baú abrindo. */

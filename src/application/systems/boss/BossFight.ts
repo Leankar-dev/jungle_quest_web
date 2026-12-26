@@ -70,6 +70,8 @@ export class BossFight {
   /** Quanto a investida atual já andou, e se ela já acertou. */
   private charged = 0;
   private chargeLanded = false;
+  /** A pancada deste passo, que ainda não disse se prendeu os punhos. */
+  private hasSlammed = false;
 
   constructor(private readonly options: BossFightOptions) {
     const { config, arena, random, physics } = options;
@@ -178,7 +180,7 @@ export class BossFight {
         this.cue('boss_slam', this.wave.center);
         this.options.player.camera.shake(IMPACT.hurtShake);
         this.strategy.onSlam?.(this.options.surroundings);
-        this.happen('slam_landed');
+        this.hasSlammed = true;
         break;
       case 'throw':
         this.stones.launch(mover.hand, this.landingOf(target), this.options.config.stoneSeconds);
@@ -243,7 +245,16 @@ export class BossFight {
 
   private updateWave(deltaSeconds: number, target: Vec3 | null): void {
     this.wave.update(deltaSeconds);
-    if (target && this.wave.strikes(target)) this.options.hurtPlayer(this.wave.center);
+    const { hasSlammed } = this;
+    this.hasSlammed = false;
+    const isHit = target !== null && this.wave.strikes(target);
+    if (isHit) this.options.hurtPlayer(this.wave.center);
+    if (isHit && this.strategy.freedByWave) {
+      // De perto, a onda acerta no mesmo passo: ele nem chega a ficar preso.
+      this.brain.breakFree();
+      return;
+    }
+    if (hasSlammed) this.happen('slam_landed');
   }
 
   private updateStones(deltaSeconds: number, target: Vec3 | null): void {

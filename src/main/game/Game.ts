@@ -1,20 +1,23 @@
 import { type LevelIssue, type LevelLayout } from '@application/levels/LevelLayout';
 import { GameLoop } from '@application/loop/GameLoop';
 import { buildWorldMap } from '@application/queries/worldMap';
-import { connectBossMusic } from '@application/systems/BossMusic';
-import { COMBAT_SOUNDS, connectCombatSounds } from '@application/systems/CombatSounds';
+import { Emitters } from '@application/systems/audio/Emitters';
+import { startTitleMusic } from '@application/systems/audio/Music';
 import { connectLevelFlow } from '@application/systems/LevelFlow';
+import { VOLUME_CHANNELS } from '@application/settings/Settings';
 import { AbandonLevel } from '@application/use-cases/AbandonLevel';
 import { CompleteLevel } from '@application/use-cases/CompleteLevel';
 import { FailLevel } from '@application/use-cases/FailLevel';
 import { StartLevel } from '@application/use-cases/StartLevel';
+import { speedWith } from '@domain/level/Assistance';
 import { FRAGMENTS_PER_LEVEL } from '@domain/level/LevelDefinition';
 import { type LevelResult } from '@domain/level/LevelResult';
 import { isLevelUnlocked } from '@domain/progress/UnlockPolicy';
 import { type LevelId } from '@domain/shared/ids';
-import { HowlerEffects } from '@infrastructure/audio/HowlerEffects';
-import { HowlerMusic } from '@infrastructure/audio/HowlerMusic';
+import { type HowlerAudio } from '@infrastructure/audio/HowlerAudio';
 import { BrowserInput } from '@infrastructure/input/BrowserInput';
+import { TouchReader } from '@infrastructure/input/TouchReader';
+import { connectVibration, findVibration } from '@infrastructure/input/Vibration';
 import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
 import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
@@ -26,6 +29,7 @@ import { formatTime } from '@presentation/formatTime';
 import { ControlsHint } from '@presentation/hud/ControlsHint';
 import { Hud } from '@presentation/hud/Hud';
 import { HudPresenter } from '@presentation/hud/HudPresenter';
+import { TouchControls } from '@presentation/hud/TouchControls';
 import { texts } from '@presentation/i18n/texts';
 import { EndingScreen } from '@presentation/screens/EndingScreen';
 import { ErrorScreen } from '@presentation/screens/ErrorScreen';
@@ -34,6 +38,7 @@ import { LoadingScreen } from '@presentation/screens/LoadingScreen';
 import { MapScreen } from '@presentation/screens/MapScreen';
 import { ResultScreen } from '@presentation/screens/ResultScreen';
 import { pauseWindow } from '@presentation/windows/pauseWindow';
+import { createAudio } from './createAudio';
 import { createWorld } from './createWorld';
 import { createDevPanel, listenForDebugKey } from './devTools';
 import { type GameServices } from './GameServices';
@@ -52,7 +57,9 @@ export class Game {
   private readonly input: BrowserInput;
   private readonly hud: Hud;
   private readonly hint: ControlsHint;
-  private readonly music: HowlerMusic;
+  private readonly touch: TouchControls;
+  private readonly audio: HowlerAudio;
+  private readonly emitters: Emitters;
   private readonly devPanel: DevPanel | null;
   private readonly startLevel: StartLevel;
   private readonly abandonLevel: AbandonLevel;
@@ -93,18 +100,31 @@ export class Game {
     this.hud = new Hud(ui.stage, assetUrl);
     new HudPresenter(events, session, this.hud);
     this.hint = new ControlsHint(ui.stage);
+    this.touch = new TouchControls(ui.stage);
     this.input = new BrowserInput(
       this.world.renderer.canvas,
       () => settings.current.keys,
+      new TouchReader(ui.stage, (stick) => {
+        this.touch.showStick(stick);
+      }),
       () => {
-        this.updateHint();
+        this.showDevice();
       },
+    );
+    this.showDevice();
+    connectVibration(
+      events,
+      () => settings.current.vibration && this.input.device === 'touch',
+      findVibration(),
     );
     this.devPanel = createDevPanel(ui.stage, this.world);
     if (import.meta.env.DEV) listenForDebugKey(this.world);
 
     const deps = { ...services, levels: this.levels };
-    this.startLevel = new StartLevel({ ...deps, scene: this.world });
+    this.startLevel = new StartLevel(
+      { ...deps, scene: this.world },
+      () => settings.current.assistance,
+    );
     this.abandonLevel = new AbandonLevel(deps);
     this.loop = new GameLoop({
       scheduler: new BrowserFrameScheduler(),
@@ -125,17 +145,18 @@ export class Game {
         console.error('Falha ao encerrar a fase:', error);
       },
     });
-    const sounds = new HowlerEffects(COMBAT_SOUNDS, assetUrl, () => this.world.listener);
-    connectCombatSounds(events, sounds);
-    this.music = new HowlerMusic(assetUrl);
-    connectBossMusic(events, this.music);
-    settings.follow(({ quality, volumes, sensitivity, invertY, cameraShake }) => {
-      sounds.setVolume('effects', volumes.effects);
-      this.music.setVolume('music', volumes.music);
+    this.audio = createAudio(events, this.world);
+    this.emitters = new Emitters(events, this.audio);
+    settings.follow(({ quality, volumes, sensitivity, invertY, cameraShake, assistance }) => {
+      for (const channel of VOLUME_CHANNELS) this.audio.setVolume(channel, volumes[channel]);
       const { renderer } = this.world;
+      renderer.setCalm(this.ui.reducedMotion);
+      this.loop.speed = renderer.speed = speedWith(assistance);
       const level = quality === 'auto' ? renderer.suggestedQuality : quality;
       // Só quando muda: refazer sombras a cada passo de uma barra travaria a tela.
       if (level !== renderer.qualityLevel) renderer.setQuality(level);
+      // Quem escolheu um nível recebe exatamente ele, sem ajuste nenhum.
+      renderer.setAdaptive(quality === 'auto');
       this.world.setCamera({
         sensitivity,
         invertY,
@@ -145,7 +166,11 @@ export class Game {
       if (services.state.current === 'menu') this.moveTitle();
     });
     this.connectStates();
-    if (services.state.current === 'menu') void this.showForest();
+    if (services.state.current === 'menu') {
+      // O menu já estava na tela quando este arquivo chegou: a mudança de estado passou sem ele.
+      startTitleMusic(this.audio);
+      void this.showForest();
+    }
   }
 
   /** Carrega a fase e entra nela. Também recomeça a que está aberta. */
@@ -177,12 +202,20 @@ export class Game {
     if (intent.pause) state.moveTo('paused');
     if (state.current !== 'paused' && state.current !== 'menu') {
       this.world.update(deltaSeconds, intent);
+      this.hearScenery();
     }
     const { victory } = this;
     if (!victory || this.world.isEnding) return;
     this.victory = null;
     if (victory.levelId === LAST_LEVEL) this.showEnding(victory);
     else void this.showResult(victory);
+  }
+
+  private hearScenery(): void {
+    const { state } = this.services;
+    const { scenery } = this.world;
+    const isHeard = state.current === 'playing' || state.current === 'level_completed';
+    if (scenery && isHeard) this.emitters.update(scenery);
   }
 
   private connectStates(): void {
@@ -221,7 +254,7 @@ export class Game {
       if (state.current === 'map') void this.showMap();
     });
     document.addEventListener('visibilitychange', () => {
-      this.music.setMuted(document.hidden);
+      this.audio.setMuted(document.hidden);
       // Fora da partida a mudança é recusada, e nada acontece.
       if (document.hidden) state.moveTo('paused');
     });
@@ -233,17 +266,27 @@ export class Game {
     this.hud.setVisible(true);
     this.input.setEnabled(true);
     this.input.captureMouse();
+    this.showDevice();
     this.loop.start();
   }
 
   private leaveControls(): void {
     this.input.setEnabled(false);
     this.input.freeMouse();
+    this.touch.setVisible(false);
     this.hint.setVisible(false);
   }
 
   private updateHint(): void {
     this.hint.show(this.input.device, this.services.settings.current.keys);
+  }
+
+  /** Os controles na tela só existem para quem usa o dedo. */
+  private showDevice(): void {
+    const { device } = this.input;
+    document.documentElement.dataset.input = device;
+    this.touch.setVisible(device === 'touch' && this.services.state.current === 'playing');
+    this.updateHint();
   }
 
   /** A abertura já está na tela: a floresta aparece atrás dela quando ficar pronta. */

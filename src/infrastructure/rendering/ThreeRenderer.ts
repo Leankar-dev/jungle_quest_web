@@ -1,11 +1,13 @@
 import { NoToneMapping, PCFShadowMap, PerspectiveCamera, WebGLRenderer } from 'three';
 import { type RendererPort } from '@application/ports/RendererPort';
 import { type LevelId } from '@domain/shared/ids';
+import { AdaptiveResolution } from './AdaptiveResolution';
 import { type ThreeAssetLoader } from './assets/threeAssets';
 import { PostProcessing } from './post/PostProcessing';
 import { chooseQuality, QUALITY, type QualityLevel } from './quality';
 import { readHardware } from './readHardware';
 import { type Stage, type StageContext } from './scene/Stage';
+import { warmUp } from './scene/warmUp';
 
 export interface ThreeRendererOptions {
   readonly container: HTMLElement;
@@ -32,11 +34,16 @@ const MAX_DELTA_SECONDS = 0.1;
 
 export class ThreeRenderer implements RendererPort {
   readonly camera = new PerspectiveCamera(55, 1, 0.1, 400);
+  /** Vento, água e animações acompanham a velocidade do jogo. */
+  speed = 1;
   private readonly renderer: WebGLRenderer;
   private readonly resizeObserver: ResizeObserver;
   private readonly disabled = new Set<RenderFeature>();
   private readonly suggested: QualityLevel;
   private quality: QualityLevel;
+  private calm = false;
+  private readonly resolution = new AdaptiveResolution();
+  private adaptive = false;
   private current: { id: LevelId; stage: Stage; post: PostProcessing } | null = null;
   /** Aumenta a cada pedido: uma fase que terminar de carregar atrasada é descartada. */
   private loadTicket = 0;
@@ -101,11 +108,28 @@ export class ThreeRenderer implements RendererPort {
     }
 
     renderer.toneMappingExposure = stage.theme.exposure;
-    this.current = { id, stage, post: new PostProcessing(renderer, stage.scene, camera) };
+    stage.applyQuality(QUALITY[this.quality]);
+    // As listas de plantas e a posição do sol, que decidem o que é preparado.
+    stage.update(0, 1);
+    await warmUp(renderer, stage.scene, camera, () => ticket !== this.loadTicket);
+    if (ticket !== this.loadTicket) {
+      stage.dispose();
+      return;
+    }
+
+    this.current = {
+      id,
+      stage,
+      post: new PostProcessing(renderer, stage.scene, camera, stage.theme.heat),
+    };
+    stage.applyCalm(this.calm);
+    this.current.post.setCalm(this.calm);
     for (const feature of this.disabled) this.applyFeature(feature, false);
     this.setQuality(this.quality);
-    // O primeiro quadro compila os shaders e envia as texturas: melhor travar aqui que no jogo.
-    this.render(1);
+    // O que o aquecimento não alcança, como a sombra, se prepara neste quadro, e não no jogo.
+    this.draw(1);
+    this.lastRenderMs = performance.now();
+    this.resolution.startOver();
   }
 
   unloadLevel(): void {
@@ -117,11 +141,18 @@ export class ThreeRenderer implements RendererPort {
   }
 
   render(alpha: number): void {
+    const now = performance.now();
+    const elapsed = (now - this.lastRenderMs) / 1000;
+    this.lastRenderMs = now;
+    this.draw(alpha, Math.min(elapsed, MAX_DELTA_SECONDS) * this.speed);
+    // Um intervalo enorme é a aba que dormiu, e não a placa que cansou.
+    if (!this.adaptive || elapsed > MAX_DELTA_SECONDS) return;
+    if (this.resolution.measure(elapsed)) this.resize();
+  }
+
+  private draw(alpha: number, delta = 0): void {
     this.lastAlpha = alpha;
     if (!this.current || this.renderer.getContext().isContextLost()) return;
-    const now = performance.now();
-    const delta = Math.min((now - this.lastRenderMs) / 1000, MAX_DELTA_SECONDS);
-    this.lastRenderMs = now;
     this.renderer.info.reset();
     this.current.stage.update(delta, alpha);
     this.current.post.render(delta);
@@ -132,6 +163,23 @@ export class ThreeRenderer implements RendererPort {
     this.current?.stage.applyQuality(QUALITY[level]);
     this.current?.post.applyQuality(QUALITY[level]);
     this.resize();
+  }
+
+  /** Muda a resolução sozinho para manter 60 quadros por segundo, ou o ritmo do monitor. Desligado, volta ao normal. */
+  setAdaptive(adaptive: boolean): void {
+    if (adaptive === this.adaptive) return;
+    this.adaptive = adaptive;
+    const { scale } = this.resolution;
+    this.resolution.reset();
+    if (scale !== 1) this.resize();
+  }
+
+  /** "Menos movimento". Vale para esta cena e as próximas. */
+  setCalm(calm: boolean): void {
+    if (calm === this.calm) return;
+    this.calm = calm;
+    this.current?.stage.applyCalm(calm);
+    this.current?.post.setCalm(calm);
   }
 
   setFeature(feature: RenderFeature, enabled: boolean): void {
@@ -168,13 +216,14 @@ export class ThreeRenderer implements RendererPort {
     const { clientWidth: width, clientHeight: height } = this.options.container;
     if (width === 0 || height === 0) return;
     const { maxPixelRatio } = QUALITY[this.quality];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio));
+    const ratio = Math.min(window.devicePixelRatio, maxPixelRatio);
+    this.renderer.setPixelRatio(ratio * this.resolution.scale);
     this.renderer.setSize(width, height);
     this.current?.post.setSize(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     // Mudar o tamanho apaga a tela; redesenhar já evita um quadro preto.
-    this.render(this.lastAlpha);
+    this.draw(this.lastAlpha);
   }
 
   /** O sistema pode tomar a placa de vídeo (outro programa, suspensão). O céu precisa ser refeito. */

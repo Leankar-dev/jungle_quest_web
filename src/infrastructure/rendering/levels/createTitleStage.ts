@@ -11,6 +11,9 @@ const SWAY_SPEED = 0.12;
 /** A floresta viva atrás do menu de abertura. */
 export async function createTitleStage(context: StageContext): Promise<Stage> {
   const { camera } = context;
+  // Já no lugar: o primeiro quadro escolhe as plantas pelo que a câmera vê.
+  camera.position.set(0, HEIGHT, RADIUS);
+  camera.lookAt(0, LOOK_HEIGHT, 0);
   const stage = await createForestClearing(context);
   let seconds = 0;
   stage.add({

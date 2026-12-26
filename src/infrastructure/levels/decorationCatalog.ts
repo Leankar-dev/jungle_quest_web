@@ -11,7 +11,12 @@ export interface DecorationModel {
   };
   /** Quanto balança, em fração da altura. */
   readonly wind?: number;
-  readonly castShadow: boolean;
+  /** Até onde do jogador faz sombra, em metros. Zero: nunca. Sem valor: em toda a área do sol. */
+  readonly shadowDistance?: number;
+  /** A partir desta distância da câmera, vira uma imagem. Só para modelos muito pesados. */
+  readonly impostorFrom?: number;
+  /** Material que fica fora da sombra, por pesar mais do que aparece. */
+  readonly shadowSkips?: string;
   /** Some além desta distância da câmera, em metros. */
   readonly maxDistance: number;
   /** Quanto enterrar a base, na escala 1. */
@@ -33,7 +38,10 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     // O tronco nasce fora do centro da copa.
     collider: { x: -0.05, z: -0.85, radius: 0.36, height: 1.6 },
     wind: 0.012,
-    castShadow: true,
+    impostorFrom: 6,
+    shadowDistance: 14,
+    // 64 mil dos 80 mil triângulos. Tronco e folhas já desenham a sombra.
+    shadowSkips: 'island_tree_02_branches',
     maxDistance: 75,
     sink: 0.08,
   },
@@ -44,7 +52,7 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
       `pachira_aquatica_01_leaves_${v}`,
     ]),
     wind: 0.03,
-    castShadow: true,
+    shadowDistance: 18,
     maxDistance: 60,
     sink: 0.03,
   },
@@ -52,7 +60,7 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/forest/fern_02.glb',
     variants: lettered('fern_02_', 'a,b,c,d'),
     wind: 0.05,
-    castShadow: true,
+    shadowDistance: 12,
     maxDistance: 38,
     sink: 0.02,
   },
@@ -60,7 +68,7 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/forest/calathea_orbifolia_01.glb',
     variants: lettered('calathea_orbifolia_01_', 'a,b,c'),
     wind: 0.05,
-    castShadow: true,
+    shadowDistance: 12,
     maxDistance: 38,
     sink: 0.02,
   },
@@ -68,7 +76,7 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/forest/shrub_03.glb',
     variants: lettered('shrub_03_', 'a,b,c,d'),
     wind: 0.05,
-    castShadow: false,
+    shadowDistance: 0,
     maxDistance: 32,
     sink: 0.02,
   },
@@ -76,7 +84,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/forest/rock_moss_set_01.glb',
     variants: ['1', '3', '4', '6'].map((v) => [`rock_moss_set_01_rock0${v}`]),
     collider: { x: 0, z: 0, radius: 0.85, height: 0.65 },
-    castShadow: true,
     maxDistance: 70,
     sink: 0,
   },
@@ -84,7 +91,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/forest/tree_stump_01.glb',
     variants: [['tree_stump_01']],
     collider: { x: 0, z: 0, radius: 0.45, height: 0.32 },
-    castShadow: true,
     maxDistance: 45,
     sink: 0.02,
   },
@@ -93,14 +99,13 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
   succulent: {
     path: 'models/desert/cheiridopsis_succulent.glb',
     variants: lettered('cheiridopsis_succulent_', 'a_LOD0,b_LOD0,c_LOD0,f_LOD0'),
-    castShadow: false,
+    shadowDistance: 0,
     maxDistance: 34,
     sink: 0.01,
   },
   dead_branch: {
     path: 'models/desert/dead_quiver_branch_01.glb',
     variants: [['dead_quiver_branch_01']],
-    castShadow: true,
     maxDistance: 45,
     sink: 0.02,
   },
@@ -108,7 +113,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/desert/lion_head.glb',
     variants: [['lion_head']],
     collider: { x: 0, z: 0, radius: 0.13, height: 0.44 },
-    castShadow: true,
     maxDistance: 90,
     sink: 0.01,
   },
@@ -116,7 +120,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/desert/namaqualand_boulder_04.glb',
     variants: [['boulder_04']],
     collider: { x: 0, z: 0, radius: 1.05, height: 1.6 },
-    castShadow: true,
     maxDistance: 110,
     sink: 0.12,
   },
@@ -125,14 +128,13 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     variants: [['quiver_tree_02']],
     collider: { x: 0, z: 0, radius: 0.09, height: 0.9 },
     wind: 0.008,
-    castShadow: true,
+    impostorFrom: 28,
     maxDistance: 80,
     sink: 0.02,
   },
   desert_rock: {
     path: 'models/desert/rock_09.glb',
     variants: [['rock_09_LOD0']],
-    castShadow: true,
     maxDistance: 40,
     sink: 0.004,
   },
@@ -141,7 +143,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
   fallen_trunk: {
     path: 'models/ice/dead_tree_trunk.glb',
     variants: [['dead_tree_trunk']],
-    castShadow: true,
     maxDistance: 55,
     sink: 0.03,
     takesSnow: true,
@@ -151,7 +152,7 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     variants: lettered('fir_sapling_', 'a,b,c'),
     collider: { x: 0, z: 0, radius: 0.06, height: 0.8 },
     wind: 0.01,
-    castShadow: true,
+    impostorFrom: 18,
     maxDistance: 60,
     sink: 0.02,
     takesSnow: true,
@@ -160,7 +161,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/ice/moon_rock_01.glb',
     // A versão leve: de perto, a neve cobre a diferença.
     variants: [['moon_rock_01_LOD1']],
-    castShadow: true,
     maxDistance: 60,
     sink: 0.01,
     takesSnow: true,
@@ -169,7 +169,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/ice/namaqualand_boulder_05.glb',
     variants: [['namaqualand_boulder_05']],
     collider: { x: 0, z: 0, radius: 0.42, height: 0.45 },
-    castShadow: true,
     maxDistance: 90,
     sink: 0.05,
     takesSnow: true,
@@ -178,7 +177,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/ice/kit.glb',
     variants: [['ice_crystals']],
     collider: { x: 0, z: 0, radius: 0.6, height: 1.5 },
-    castShadow: true,
     maxDistance: 100,
     sink: 0.05,
     isGlass: true,
@@ -189,21 +187,18 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/volcano/gothic_statue.glb',
     variants: [['gothic_statue']],
     collider: { x: 0, z: 0, radius: 0.5, height: 1.7 },
-    castShadow: true,
     maxDistance: 90,
     sink: 0.01,
   },
   red_rock: {
     path: 'models/volcano/rock_07.glb',
     variants: [['rock_07']],
-    castShadow: true,
     maxDistance: 45,
     sink: 0.01,
   },
   rock_face: {
     path: 'models/volcano/rock_face_01.glb',
     variants: [['rock_face_01']],
-    castShadow: true,
     maxDistance: 130,
     sink: 0.2,
   },
@@ -211,7 +206,6 @@ export const DECORATION: Readonly<Record<string, DecorationModel>> = {
     path: 'models/common/stone_fire_pit.glb',
     variants: [['stone_fire_pit']],
     collider: { x: 0, z: 0, radius: 0.7, height: 0.35 },
-    castShadow: true,
     maxDistance: 45,
     sink: 0.01,
   },

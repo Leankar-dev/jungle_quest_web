@@ -34,6 +34,8 @@ export const volcanoTheme: WorldTheme = {
     },
   ],
   snow: 0,
+  heat: 1,
+  water: 0x201414,
   energy: [3.2, 0.8, 0.2],
   // Azul destoa do fogo em volta.
   warning: { light: '#5ad8ff', spark: [0.5, 2, 3.2] },

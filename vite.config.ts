@@ -1,3 +1,4 @@
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -7,6 +8,36 @@ export default defineConfig({
   // strictPort: se a porta estiver ocupada, avisa em vez de abrir em outra sem você notar.
   server: { port: 5173, strictPort: true },
   build: { target: 'es2022' },
+  plugins: [
+    VitePWA({
+      // O service worker é nosso (src/main/sw.ts); o plugin só o monta e lista os arquivos.
+      strategies: 'injectManifest',
+      srcDir: 'src/main',
+      filename: 'sw.ts',
+      injectRegister: false,
+      injectManifest: {
+        globPatterns: ['**/*.{html,js,css,svg,png,webp,woff2,glb,hdr,ogg,mp3}'],
+        maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
+      },
+      manifest: {
+        name: 'Jungle Quest',
+        short_name: 'Jungle Quest',
+        description: 'Aventura 3D por quatro mundos, com ou sem internet.',
+        lang: 'pt-BR',
+        start_url: '.',
+        scope: '.',
+        display: 'fullscreen',
+        background_color: '#0f1f17',
+        theme_color: '#0f1f17',
+        categories: ['games'],
+        icons: [192, 512].map((size) => ({
+          src: `ui/icon-${String(size)}.png`,
+          sizes: `${String(size)}x${String(size)}`,
+          type: 'image/png',
+        })),
+      },
+    }),
+  ],
   test: {
     environment: 'node',
     // Os testes de contraste leem as cores do próprio CSS.

@@ -7,8 +7,6 @@ export interface SurfaceTextures {
   readonly arm: Texture;
 }
 
-const ANISOTROPY = 8;
-
 const VERTEX_DECLARATIONS = /* glsl */ `
 #include <common>
 varying vec3 vTerrainPosition;
@@ -32,12 +30,22 @@ varying float vTerrainUp;
 float terrainRock;
 float terrainNoise;
 
-// Chão em duas escalas, misturadas pelo ruído: a repetição da textura deixa de aparecer.
+// Só lê a imagem que vai aparecer: quase todo ponto é só chão ou só rocha. Dentro de um "if", a
+// placa não sabe calcular a nitidez sozinha: por isso o textureGrad.
 vec4 terrainSample(sampler2D ground, sampler2D rock, vec2 uv) {
-  vec4 near = texture2D(ground, uv);
-  vec4 wide = texture2D(ground, uv.yx * 0.43 + 0.37);
-  float wideAmount = smoothstep(0.35, 0.65, terrainNoise) * 0.4;
-  return mix(mix(near, wide, wideAmount), texture2D(rock, uv * 0.6), terrainRock);
+  vec2 dx = dFdx(uv);
+  vec2 dy = dFdy(uv);
+  vec4 value = vec4(0.0);
+  if (terrainRock < 0.99) value += textureGrad(ground, uv, dx, dy) * (1.0 - terrainRock);
+  if (terrainRock > 0.01) value += textureGrad(rock, uv * 0.6, dx * 0.6, dy * 0.6) * terrainRock;
+  return value;
+}
+
+// A cor é lida em duas escalas, misturadas pelo ruído: a repetição da textura deixa de aparecer.
+vec4 terrainColor(sampler2D ground, sampler2D rock, vec2 uv) {
+  vec4 near = terrainSample(ground, rock, uv);
+  float wide = smoothstep(0.35, 0.65, terrainNoise) * 0.4 * (1.0 - terrainRock);
+  return mix(near, texture2D(ground, uv.yx * 0.43 + 0.37), wide);
 }
 `;
 
@@ -54,9 +62,6 @@ export function createTerrainMaterial(
   rock: SurfaceTextures,
   noise: Texture,
 ): MeshStandardMaterial {
-  for (const { color, normal, arm } of [ground, rock]) {
-    for (const texture of [color, normal, arm]) texture.anisotropy = ANISOTROPY;
-  }
   const material = new MeshStandardMaterial({
     map: ground.color,
     normalMap: ground.normal,
@@ -64,9 +69,6 @@ export function createTerrainMaterial(
     aoMap: ground.arm,
     metalness: 0,
   });
-
-  const sampleBoth = (chunk: string, map: string, uv: string, rockMap: string) =>
-    replaceOnce(chunk, `texture2D( ${map}, ${uv} )`, `terrainSample(${map}, ${rockMap}, ${uv})`);
 
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
@@ -91,16 +93,19 @@ export function createTerrainMaterial(
       [
         '#include <map_fragment>',
         FRAGMENT_START +
-          sampleBoth(ShaderChunk.map_fragment, 'map', 'vMapUv', 'rockColorMap') +
+          replaceOnce(
+            ShaderChunk.map_fragment,
+            'texture2D( map, vMapUv )',
+            'terrainColor(map, rockColorMap, vMapUv)',
+          ) +
           '\ndiffuseColor.rgb *= mix(0.55, 1.05, terrainNoise);',
       ],
       [
         '#include <roughnessmap_fragment>',
-        sampleBoth(
+        replaceOnce(
           ShaderChunk.roughnessmap_fragment,
-          'roughnessMap',
-          'vRoughnessMapUv',
-          'rockArmMap',
+          'texture2D( roughnessMap, vRoughnessMapUv )',
+          'terrainSample(roughnessMap, rockArmMap, vRoughnessMapUv)',
         ),
       ],
       [
@@ -113,7 +118,8 @@ export function createTerrainMaterial(
       ],
       [
         '#include <aomap_fragment>',
-        sampleBoth(ShaderChunk.aomap_fragment, 'aoMap', 'vAoMapUv', 'rockArmMap'),
+        // A oclusão está na mesma imagem da aspereza, que acabou de ser lida.
+        replaceOnce(ShaderChunk.aomap_fragment, 'texture2D( aoMap, vAoMapUv )', 'texelRoughness'),
       ],
     ];
     for (const [search, replacement] of replacements) {

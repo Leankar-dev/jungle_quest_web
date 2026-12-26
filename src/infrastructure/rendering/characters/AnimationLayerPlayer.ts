@@ -9,6 +9,7 @@ import {
   type AnimationLayer,
   type AnimationState,
 } from '@application/systems/player/PlayerAnimation';
+import { type Side, strikesBetween } from './stepStrikes';
 import { type ClipSettings, EXPLORER_CLIPS, timeScaleFor } from './explorerClips';
 
 /** Toca as animações de uma parte do corpo, misturando a que entra com as que saem. */
@@ -16,6 +17,7 @@ export class AnimationLayerPlayer {
   private readonly actions: ReadonlyMap<AnimationState, AnimationAction>;
   private current: AnimationState | null = null;
   private entry = -1;
+  private lastPhase = 0;
 
   constructor(
     mixer: AnimationMixer,
@@ -58,6 +60,15 @@ export class AnimationLayerPlayer {
     active.setEffectiveWeight(weight);
   }
 
+  /** Os pés que tocaram o chão desde a última pergunta. Chame depois de o mixer andar. */
+  takeStrikes(): readonly Side[] {
+    const strikes = this.current === null ? undefined : EXPLORER_CLIPS[this.current].strikes;
+    if (!strikes) return [];
+    const before = this.lastPhase;
+    this.lastPhase = this.stepPhase();
+    return strikesBetween(strikes, before, this.lastPhase);
+  }
+
   private enter({ state, entry }: AnimationLayer, lead?: AnimationLayerPlayer): void {
     const next = this.actionOf(state);
     const { loop, startAt = 0, naturalSpeed } = EXPLORER_CLIPS[state];
@@ -71,6 +82,7 @@ export class AnimationLayerPlayer {
     const guide = lead?.current === state ? lead : this;
     if (naturalSpeed !== undefined) next.time = guide.stepPhase() * next.getClip().duration;
     next.setEffectiveWeight(weight).play();
+    this.lastPhase = next.time / next.getClip().duration;
     this.current = state;
     this.entry = entry;
   }

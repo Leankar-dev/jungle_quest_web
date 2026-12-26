@@ -77,6 +77,11 @@ export class Boss {
     };
   }
 
+  /** Solta-se antes da hora: a abertura se perde. */
+  breakFree(): Boss {
+    return this.isVulnerable ? new Boss(this.world, this.health, 'idle', 0, 0) : this;
+  }
+
   tick(deltaSeconds: number): Boss {
     assertSeconds(deltaSeconds, 'Intervalo');
     if (this.state !== 'stunned') return this;

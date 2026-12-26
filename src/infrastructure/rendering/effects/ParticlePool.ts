@@ -12,75 +12,72 @@ export interface Burst {
   readonly color: readonly [r: number, g: number, b: number];
 }
 
-/** Listas de tamanho fixo, prontas para a placa de vídeo. Lotado, reutiliza a partícula antiga. */
+/**
+ * Listas de tamanho fixo com a partida de cada partícula: de onde, para onde e quando saiu. O resto
+ * do caminho é conta da placa de vídeo. Lotado, reutiliza a partícula mais antiga.
+ */
 export class ParticlePool {
-  readonly positions: Float32Array;
-  /** Cor e opacidade. */
+  readonly origins: Float32Array;
+  readonly velocities: Float32Array;
   readonly colors: Float32Array;
+  /** Nascimento, duração e gravidade. */
+  readonly lives: Float32Array;
   readonly sizes: Float32Array;
-  private readonly velocities: Float32Array;
-  private readonly ages: Float32Array;
-  private readonly bursts: (Burst | null)[];
+  /** Relógio próprio, em segundos. */
+  now = 0;
+  /** Fração de cada estouro que sai, conforme a qualidade. */
+  density = 1;
+  /** Muda a cada estouro: quem desenha sabe que há algo novo para enviar. */
+  revision = 0;
   private next = 0;
+  private lastDeath = 0;
 
   constructor(
     readonly capacity: number,
     private readonly random: () => number = Math.random,
   ) {
-    this.positions = new Float32Array(capacity * 3);
-    this.colors = new Float32Array(capacity * 4);
-    this.sizes = new Float32Array(capacity);
+    this.origins = new Float32Array(capacity * 3);
     this.velocities = new Float32Array(capacity * 3);
-    this.ages = new Float32Array(capacity);
-    this.bursts = Array.from({ length: capacity }, () => null);
+    this.colors = new Float32Array(capacity * 3);
+    this.lives = new Float32Array(capacity * 3);
+    this.sizes = new Float32Array(capacity * 2);
+  }
+
+  get isEmpty(): boolean {
+    return this.now >= this.lastDeath;
   }
 
   get activeCount(): number {
-    return this.bursts.filter((burst) => burst !== null).length;
+    let count = 0;
+    for (let i = 0; i < this.capacity; i++) {
+      const [birth = 0, seconds = 0] = this.lives.subarray(i * 3, i * 3 + 2);
+      if (this.now < birth + seconds) count++;
+    }
+    return count;
   }
 
   emit(burst: Burst, { x, y, z }: Vec3): void {
-    for (let n = 0; n < burst.count; n++) {
+    const { count, speed: topSpeed, lift, gravity, seconds, size, color } = burst;
+    for (let n = 0; n < Math.ceil(count * this.density); n++) {
       const i = this.next;
       this.next = (this.next + 1) % this.capacity;
       const angle = this.random() * Math.PI * 2;
       const upward = this.random() * 2 - 1;
       const flat = Math.sqrt(1 - upward ** 2);
-      const speed = burst.speed * (0.5 + this.random() * 0.5);
-      this.velocities.set(
-        [
-          Math.sin(angle) * flat * speed,
-          upward * speed + burst.lift,
-          Math.cos(angle) * flat * speed,
-        ],
-        i * 3,
-      );
-      this.positions.set([x, y, z], i * 3);
-      this.ages[i] = 0;
-      this.bursts[i] = burst;
+      const speed = topSpeed * (0.5 + this.random() * 0.5);
+      this.velocities[i * 3] = Math.sin(angle) * flat * speed;
+      this.velocities[i * 3 + 1] = upward * speed + lift;
+      this.velocities[i * 3 + 2] = Math.cos(angle) * flat * speed;
+      this.origins[i * 3] = x;
+      this.origins[i * 3 + 1] = y;
+      this.origins[i * 3 + 2] = z;
+      this.colors.set(color, i * 3);
+      this.sizes.set(size, i * 2);
+      this.lives[i * 3] = this.now;
+      this.lives[i * 3 + 1] = seconds;
+      this.lives[i * 3 + 2] = gravity;
     }
-  }
-
-  update(deltaSeconds: number): void {
-    const { positions, velocities, colors, sizes, ages } = this;
-    for (const [i, burst] of this.bursts.entries()) {
-      if (!burst) continue;
-      const age = (ages[i] ?? 0) + deltaSeconds;
-      ages[i] = age;
-      const life = age / burst.seconds;
-      if (life >= 1) {
-        this.bursts[i] = null;
-        sizes[i] = 0;
-        continue;
-      }
-      velocities[i * 3 + 1] = (velocities[i * 3 + 1] ?? 0) - burst.gravity * deltaSeconds;
-      for (let axis = i * 3; axis < i * 3 + 3; axis++) {
-        positions[axis] = (positions[axis] ?? 0) + (velocities[axis] ?? 0) * deltaSeconds;
-      }
-      const [from, to] = burst.size;
-      sizes[i] = from + (to - from) * life;
-      colors.set(burst.color, i * 4);
-      colors[i * 4 + 3] = 1 - life;
-    }
+    this.lastDeath = Math.max(this.lastDeath, this.now + seconds);
+    this.revision++;
   }
 }

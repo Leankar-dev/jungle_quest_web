@@ -33,7 +33,7 @@ const fragment = (n: number) => ({ kind: 'fragment', id: entityId(`f${String(n)}
 describe('HUD', () => {
   it('abre com tudo à vista', async () => {
     const { view } = await open('forest-1');
-    expect(view.showVitals).toHaveBeenCalledWith(3, 3);
+    expect(view.showVitals).toHaveBeenCalledWith(3, 3, 3);
     expect(view.showObjective).toHaveBeenCalledWith('Chegue ao portal');
     expect(view.showFragments).toHaveBeenCalledWith({ count: 0, total: 20 });
     expect(view.showBoss).toHaveBeenLastCalledWith(null);
@@ -70,7 +70,7 @@ describe('HUD', () => {
   it('com um só coração, o perigo continua à vista', async () => {
     const { game, view, wait, clear } = await open('forest-1');
     game.damagePlayer.execute({ source: 'hit' });
-    expect(view.showVitals).toHaveBeenLastCalledWith(2, 3);
+    expect(view.showVitals).toHaveBeenLastCalledWith(2, 3, 3);
     wait(2);
     game.damagePlayer.execute({ source: 'hit' });
     expect(view.announce).toHaveBeenLastCalledWith('Você se feriu. Corações: 1.');

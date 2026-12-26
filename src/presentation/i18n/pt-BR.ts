@@ -145,6 +145,14 @@ export const ptBR = {
     }) =>
       `Clique para usar o mouse na câmera. ${keys.move}: andar · ${keys.sprint}: disparar · ${keys.jump}: pular · Clique ou ${keys.attack}: atacar · ${keys.pause}: pausar`,
     gamepad: 'Analógicos: andar e olhar · RT: disparar · A: pular · X: atacar · Start: pausar',
+    touch: 'Dedo esquerdo: andar; até o aro, disparar. Dedo direito: olhar em volta.',
+  },
+  touch: {
+    label: 'Controles de toque',
+    jump: 'Pular',
+    attack: 'Atacar',
+    pause: 'Pausar',
+    rotate: 'Gire o aparelho para enxergar melhor.',
   },
   hud: {
     label: 'Situação da partida',
@@ -249,18 +257,29 @@ export const ptBR = {
       image: 'Imagem',
       sound: 'Som',
       camera: 'Câmera e movimento',
+      assistance: 'Assistência',
       keys: 'Teclas',
       progress: 'Progresso',
     },
     quality: 'Gráficos',
     qualities: { auto: 'Automático', low: 'Baixo', medium: 'Médio', high: 'Alto' },
     textScale: 'Tamanho do texto',
-    volumes: { music: 'Música', effects: 'Efeitos', ambience: 'Ambiente' },
+    volumes: { music: 'Música', effects: 'Efeitos', ambience: 'Ambiente', interface: 'Interface' },
     percent: (value: number) => `${String(value)}%`,
     sensitivity: 'Sensibilidade',
     invertY: 'Inverter eixo vertical',
     cameraShake: 'Tremor de câmera',
     reducedMotion: 'Menos movimento',
+    vibration: 'Vibração',
+    enterFullscreen: 'Entrar em tela cheia',
+    exitFullscreen: 'Sair da tela cheia',
+    assistance: {
+      hint: 'Jogue do seu jeito. Estrelas e conquistas valem igual.',
+      extraHearts: 'Mais corações (5 em vez de 3)',
+      noTimeLimit: 'Sem limite de tempo',
+      slowGame: 'Jogo mais lento (80% da velocidade)',
+      whenItStarts: 'Corações e tempo mudam na próxima tentativa. A velocidade, na hora.',
+    },
     on: 'Ligado',
     off: 'Desligado',
     actions: {
@@ -396,6 +415,11 @@ export const ptBR = {
   },
   notice: {
     close: 'Entendi',
+    later: 'Agora não',
+  },
+  update: {
+    ready: 'Há uma versão nova do jogo. Seu progresso continua.',
+    install: 'Atualizar',
   },
   save: {
     corrupted:

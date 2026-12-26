@@ -17,7 +17,7 @@ export interface BossStatus {
 
 /** O que o presenter pede à tela. Nos testes, um dublê anota os pedidos. */
 export interface HudView {
-  showVitals(hearts: number, lives: number): void;
+  showVitals(hearts: number, maxHearts: number, lives: number): void;
   showObjective(text: string): void;
   /** Nulo: esta fase não tem fragmentos. */
   showFragments(found: { readonly count: number; readonly total: number } | null): void;
@@ -93,10 +93,10 @@ export class HudPresenter {
     const { attempt } = this.session;
     if (!attempt) return;
     const { run, vitals } = attempt;
-    const hearts = vitals.hearts.current;
+    const { current: hearts, max } = vitals.hearts;
     const lives = vitals.lives.count;
-    this.show('vitals', `${String(hearts)}|${String(lives)}`, () => {
-      this.view.showVitals(hearts, lives);
+    this.show('vitals', `${String(hearts)}|${String(max)}|${String(lives)}`, () => {
+      this.view.showVitals(hearts, max, lives);
     });
     const objective = describeObjective(run);
     this.show('objective', objective, () => {

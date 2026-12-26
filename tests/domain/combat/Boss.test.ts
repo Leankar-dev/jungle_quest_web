@@ -77,6 +77,13 @@ describe('Vulnerabilidade do chefe', () => {
     expect(recovered).toMatchObject({ state: 'idle', isVulnerable: false });
   });
 
+  it('soltar-se antes da hora fecha a abertura, e só existe para quem está atordoado', () => {
+    const free = stunned().breakFree();
+    expect(free).toMatchObject({ state: 'idle', isVulnerable: false });
+    expect(free.hit().events).toEqual([{ type: 'BossHitBlocked' }]);
+    expect(free.breakFree()).toBe(free);
+  });
+
   it('atordoar de novo não prolonga a vulnerabilidade', () => {
     const again = stunned().tick(2).stun();
     expect(again.events).toEqual([]);

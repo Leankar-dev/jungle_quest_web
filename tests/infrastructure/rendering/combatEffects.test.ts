@@ -20,15 +20,25 @@ const BURST: Burst = {
 describe('ParticlePool', () => {
   it('não cresce, e as partículas somem no fim do tempo', () => {
     const pool = new ParticlePool(32, () => 0.5);
-    const { positions } = pool;
+    const { origins } = pool;
     for (let i = 0; i < 100; i++) pool.emit(BURST, vec3(0, 0, 0));
     expect(pool.activeCount).toBe(32);
-    expect(pool.positions).toBe(positions);
-    pool.update(0.25);
-    expect(pool.sizes[0]).toBeCloseTo(0.5);
-    pool.update(0.3);
+    expect(pool.origins).toBe(origins);
+    expect(origins).toHaveLength(32 * 3);
+    pool.now += 0.25;
+    expect(pool.isEmpty).toBe(false);
+    pool.now += 0.3;
     expect(pool.activeCount).toBe(0);
-    expect([...pool.sizes].every((size) => size === 0)).toBe(true);
+    expect(pool.isEmpty).toBe(true);
+  });
+
+  it('na qualidade baixa solta menos, mas nunca nenhuma', () => {
+    const pool = new ParticlePool(32, () => 0.5);
+    pool.density = 0.35;
+    pool.emit(BURST, vec3(0, 0, 0));
+    expect(pool.activeCount).toBe(4);
+    pool.emit({ ...BURST, count: 1 }, vec3(0, 0, 0));
+    expect(pool.activeCount).toBe(5);
   });
 });
 

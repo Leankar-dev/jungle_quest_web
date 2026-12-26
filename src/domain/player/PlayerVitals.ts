@@ -21,8 +21,8 @@ export class PlayerVitals {
     private readonly invincibleSeconds: number,
   ) {}
 
-  static initial(lives: Lives = Lives.initial()): PlayerVitals {
-    return new PlayerVitals(Hearts.full(), lives, 0);
+  static initial(lives: Lives = Lives.initial(), maxHearts?: number): PlayerVitals {
+    return new PlayerVitals(Hearts.full(maxHearts), lives, 0);
   }
 
   get isInvincible(): boolean {

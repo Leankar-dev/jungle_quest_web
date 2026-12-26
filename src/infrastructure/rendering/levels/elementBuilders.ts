@@ -2,12 +2,13 @@ import {
   type BufferGeometry,
   Group,
   InstancedMesh,
-  type Material,
   Matrix4,
   Mesh,
   type Object3D,
+  type PerspectiveCamera,
   Quaternion,
   Vector3,
+  type WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type LevelLayout, type Platform } from '@application/levels/LevelLayout';
@@ -19,7 +20,8 @@ import { type DecorationModel } from '@infrastructure/levels/decorationCatalog';
 import { placeDecoration } from '@infrastructure/levels/placeDecoration';
 import { valleyHeight } from '@infrastructure/levels/valleyHeight';
 import { cloneModel, modelOf, textureOf, type ThreeBundle } from '../assets/threeAssets';
-import { CrawlerView } from '../characters/CrawlerView';
+import { CRAWLER_BODY, CrawlerView } from '../characters/CrawlerView';
+import { mergeParts } from '../characters/mergeRigidParts';
 import { BarrelParts, BarrelView } from '../effects/BarrelView';
 import { applyLayers, type SurfaceLayers } from '../materials/surfaceLayers';
 import { createSurfaceMaterial, enableShadows, surfaceOf } from '../materials/surfaceMaterial';
@@ -28,19 +30,23 @@ import { bakeMeshes } from '../scene/bakeMeshes';
 import { createBoxGeometry } from '../scene/createBox';
 import { createRockGeometry } from '../scene/createRock';
 import { createCliff } from '../scene/createCliff';
+import { type SceneDepth } from '../scene/SceneDepth';
 import { type Stage } from '../scene/Stage';
 import { Terrain } from '../scene/Terrain';
 import { Vegetation } from '../scene/Vegetation';
 import { BARRELS, crawlerOf, HEART, KEY, kitOf, NOISE, STAR, structureOf } from './levelAssets';
 import { type LevelView } from './LevelView';
-import { addPieces, floatAt, meshWithMaterial, ownMaterial, pieceOf, placeAt } from './pieces';
+import { addPieces, floatAt, pieceOf } from './pieces';
 
 export interface BuildContext {
+  readonly renderer: WebGLRenderer;
   readonly stage: Stage;
   readonly bundle: ThreeBundle;
   readonly layout: LevelLayout;
   readonly view: LevelView;
-  readonly camera: { readonly position: Vector3 };
+  readonly camera: PerspectiveCamera;
+  /** Para o transparente se dissolver perto do que é sólido. */
+  readonly depth: SceneDepth;
   /** Neve e brilho da lava, conforme o mundo. */
   readonly layers: SurfaceLayers;
 }
@@ -52,8 +58,6 @@ const STRUCTURE_TILE_METERS = 2;
 const SPIN_SPEED = 1.4;
 /** Maior que o real: a chave é o objetivo e precisa ser vista de longe. */
 const KEY_SCALE = 1.4;
-const PORTAL_OPEN_SECONDS = 0.7;
-const RUNE_OFF_INTENSITY = 0.12;
 const UP = new Vector3(0, 1, 0);
 
 /** Um construtor por tipo de elemento, como em `buildColliders`. */
@@ -68,8 +72,6 @@ export const ELEMENT_BUILDERS: Readonly<Record<string, (context: BuildContext) =
   hazards: buildHazards,
   launchers: buildLaunchers,
   barrels: buildBarrels,
-  checkpoints: buildCheckpoints,
-  exit: buildExit,
 };
 
 function buildLandscape({ stage, bundle, layout, layers }: BuildContext): void {
@@ -166,9 +168,13 @@ function buildPlatforms(context: BuildContext): void {
   });
 }
 
-function buildDecoration({ stage, bundle, layout, camera, layers }: BuildContext): void {
-  const vegetation = new Vegetation(stage.scene);
+function buildDecoration(context: BuildContext): void {
+  const { stage, bundle, layout, camera, renderer, layers } = context;
+  const { scene, focus, sunDirection } = stage;
+  const vegetation = new Vegetation({ scene, renderer, camera, focus, sunDirection });
   const time = { value: 0 };
+  // O mesmo ponto que a sombra acompanha: as plantas sabem do jogador sem mais nada por quadro.
+  const visitor = { value: stage.focus };
   const groups = new Map<
     string,
     { model: DecorationModel; variant: number; matrices: Matrix4[] }
@@ -190,21 +196,25 @@ function buildDecoration({ stage, bundle, layout, camera, layers }: BuildContext
       model: modelOf(bundle, model.path).scene,
       nodes: model.variants[variant] ?? [],
       matrices,
-      castShadow: model.castShadow,
+      shadowDistance: model.shadowDistance,
+      impostorFrom: model.impostorFrom,
+      shadowSkips: model.shadowSkips,
       essential: model.collider !== undefined,
       maxDistance: model.maxDistance,
       isGlass: model.isGlass === true,
       layers: { ...layers, snow: model.takesSnow ? layers.snow : undefined },
-      ...(model.wind === undefined ? {} : { wind: { time, strength: model.wind } }),
+      ...(model.wind === undefined
+        ? {}
+        : { wind: { time, strength: model.wind, ...(model.collider ? {} : { visitor }) } }),
     });
   }
   stage.add({
     update: (deltaSeconds) => {
       time.value += deltaSeconds;
-      vegetation.hideFar(camera.position);
+      vegetation.update();
     },
-    applyQuality: ({ vegetationDensity }) => {
-      vegetation.setDensity(vegetationDensity);
+    applyQuality: (quality) => {
+      vegetation.applyQuality(quality);
     },
     dispose: () => {
       vegetation.dispose();
@@ -264,9 +274,22 @@ function buildPickups({ stage, bundle, layout, view }: BuildContext): void {
 function buildCrawlers({ stage, bundle, layout, view }: BuildContext): void {
   if (view.combat.crawlers.length === 0) return;
   const model = modelOf(bundle, crawlerOf(layout.world));
+  const body = mergeParts(model.scene, CRAWLER_BODY);
+  stage.add({
+    dispose: () => {
+      body.dispose();
+    },
+  });
   for (const crawler of view.combat.crawlers) {
     stage.add(
-      new CrawlerView(stage.scene, model, (alpha) => crawler.frameAt(alpha), stage.theme.warning),
+      new CrawlerView(
+        stage.scene,
+        model,
+        body,
+        (alpha) => crawler.frameAt(alpha),
+        stage.focus,
+        stage.theme.warning,
+      ),
     );
   }
 }
@@ -358,55 +381,6 @@ function buildHazards({ stage, bundle, layout }: BuildContext): void {
       return [piece];
     }),
   );
-}
-
-function buildCheckpoints({ stage, bundle, layout, view }: BuildContext): void {
-  const kit = modelOf(bundle, kitOf(layout.world)).scene;
-  const checkpoints = layout.checkpoints.map(({ id, position, turnDegrees }) => {
-    const piece = pieceOf(kit, 'checkpoint');
-    placeAt(piece, position, turnDegrees);
-    return { id, piece, rune: ownMaterial(piece, 'glow') };
-  });
-  addPieces(
-    stage,
-    checkpoints.map(({ piece }) => piece),
-    checkpoints.map(({ rune }) => rune),
-  );
-  const fullIntensity = checkpoints[0]?.rune.emissiveIntensity ?? 1;
-  stage.add({
-    update: () => {
-      for (const { id, rune } of checkpoints) {
-        const isActive = view.activeCheckpoint === id;
-        rune.emissiveIntensity = fullIntensity * (isActive ? 1 : RUNE_OFF_INTENSITY);
-      }
-    },
-    dispose: () => undefined,
-  });
-}
-
-function buildExit({ stage, bundle, layout, view }: BuildContext): void {
-  const { exit } = layout;
-  if (exit?.kind !== 'portal') return;
-  const portal = pieceOf(modelOf(bundle, kitOf(layout.world)).scene, 'portal');
-  placeAt(portal, exit.position, exit.turnDegrees);
-  const energy = meshWithMaterial(portal, 'portal');
-  const material = (energy.material as Material).clone();
-  // Sem névoa, a luz do portal aparece de longe: é o marco que diz para onde ir.
-  if ('fog' in material) material.fog = false;
-  energy.material = material;
-  addPieces(stage, [portal], [material]);
-  const fullSize = energy.scale.clone();
-  // Já aberto quando a fase começa, não há o que animar.
-  let opened = view.isPortalOpen ? 1 : 0;
-  stage.add({
-    update: (deltaSeconds) => {
-      energy.visible = view.isPortalOpen;
-      if (!energy.visible || opened === 1) return;
-      opened = Math.min(1, opened + deltaSeconds / PORTAL_OPEN_SECONDS);
-      energy.scale.copy(fullSize).multiplyScalar(1 - (1 - opened) ** 3);
-    },
-    dispose: () => undefined,
-  });
 }
 
 interface Box {

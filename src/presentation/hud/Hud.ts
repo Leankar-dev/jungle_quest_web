@@ -1,4 +1,3 @@
-import { Hearts } from '@domain/player/Hearts';
 import { type AssetUrl } from '@presentation/AssetUrl';
 import { h } from '@presentation/components/dom';
 import { createIcon } from '@presentation/components/Icon';
@@ -9,7 +8,7 @@ import { type BossStatus, type HudGroup, type HudView } from './HudPresenter';
 
 /** O desenho do HUD. Quem decide o que mostrar é o HudPresenter. */
 export class Hud implements HudView {
-  private readonly hearts: readonly HTMLImageElement[];
+  private readonly hearts = h('span', { class: 'hud__hearts', 'aria-hidden': 'true' });
   private readonly vitalsText = h('span', { class: 'visually-hidden' });
   private readonly lives = h('span', { 'aria-hidden': 'true' });
   private readonly objective = h('p', { class: 'hud__group hud__objective', role: 'status' });
@@ -35,10 +34,9 @@ export class Hud implements HudView {
     root: HTMLElement,
     private readonly assetUrl: AssetUrl,
   ) {
-    this.hearts = Array.from({ length: Hearts.full().max }, () => h('img', { alt: '' }));
     this.fragmentsPart = [starIcon(assetUrl, true), this.fragments, this.fragmentsText];
     this.groups = {
-      vitals: h('p', { class: 'hud__group' }, ...this.hearts, this.lives, this.vitalsText),
+      vitals: h('p', { class: 'hud__group' }, this.hearts, this.lives, this.vitalsText),
       objective: this.objective,
       progress: h(
         'p',
@@ -64,10 +62,13 @@ export class Hud implements HudView {
     this.element.hidden = !visible;
   }
 
-  showVitals(hearts: number, lives: number): void {
-    this.hearts.forEach((icon, i) => {
-      icon.src = this.assetUrl(`ui/icons/heart_${i < hearts ? 'full' : 'empty'}.svg`);
-    });
+  showVitals(hearts: number, maxHearts: number, lives: number): void {
+    this.hearts.replaceChildren(
+      ...Array.from({ length: maxHearts }, (_, i) => {
+        const src = this.assetUrl(`ui/icons/heart_${i < hearts ? 'full' : 'empty'}.svg`);
+        return h('img', { alt: '', src });
+      }),
+    );
     this.lives.textContent = `×${String(lives)}`;
     this.vitalsText.textContent = `${texts.hud.hearts(hearts)}. ${texts.hud.lives(lives)}`;
   }

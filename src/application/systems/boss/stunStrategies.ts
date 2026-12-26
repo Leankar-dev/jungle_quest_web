@@ -16,13 +16,19 @@ export interface StunStrategy {
   stunnedBy(moment: FightMoment): boolean;
   /** A pancada também prepara a arena. */
   onSlam?(arena: StunArena): void;
+  /** A onda da pancada acertou o jogador: ele se solta. Só quem desvia ganha a abertura. */
+  readonly freedByWave?: boolean;
   /** Os outros atiram pedras que só se evita. */
   readonly stoneReturns: boolean;
 }
 
 export const STUN_STRATEGIES: Readonly<Record<StunKind, StunStrategy>> = {
   // Bate com tanta força que os punhos ficam presos no chão.
-  stuck_fists: { stunnedBy: (moment) => moment === 'slam_landed', stoneReturns: false },
+  stuck_fists: {
+    stunnedBy: (moment) => moment === 'slam_landed',
+    freedByWave: true,
+    stoneReturns: false,
+  },
   // Corre em linha reta: basta haver um pilar no caminho.
   broken_pillar: { stunnedBy: (moment) => moment === 'pillar_hit', stoneReturns: false },
   // A pancada solta as estalactites, e uma precisa cair sobre ele.

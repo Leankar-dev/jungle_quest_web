@@ -1,4 +1,5 @@
 import { type GameEvent, type GameEventBus } from '@application/events/GameEvent';
+import { definitionWith, heartsWith, NO_ASSISTANCE } from '@domain/level/Assistance';
 import { type LevelDefinition } from '@domain/level/LevelDefinition';
 import { LevelRun } from '@domain/level/LevelRun';
 import { PlayerVitals } from '@domain/player/PlayerVitals';
@@ -31,8 +32,11 @@ export class GameSession {
     return attempt?.run.status === 'in_progress' && !attempt.vitals.isDown ? attempt : null;
   }
 
-  begin(definition: LevelDefinition): void {
-    this.currentAttempt = { run: LevelRun.start(definition), vitals: PlayerVitals.initial() };
+  begin(definition: LevelDefinition, assistance = NO_ASSISTANCE): void {
+    this.currentAttempt = {
+      run: LevelRun.start(definitionWith(definition, assistance)),
+      vitals: PlayerVitals.initial(undefined, heartsWith(assistance)),
+    };
   }
 
   end(): void {

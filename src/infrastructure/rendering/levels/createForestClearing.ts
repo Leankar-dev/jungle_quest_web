@@ -80,15 +80,20 @@ export async function createForestClearing(context: StageContext): Promise<Stage
       noise: textureOf(bundle, NOISE),
     }),
   );
-  addVegetation(stage, bundle);
+  addVegetation(stage, bundle, context);
   addPieces(stage, bundle);
 
   return stage;
 }
 
-function addVegetation(stage: Stage, bundle: ThreeBundle): void {
+function addVegetation(
+  stage: Stage,
+  bundle: ThreeBundle,
+  { renderer, camera }: StageContext,
+): void {
   const random = new SeededRandom(2026);
-  const vegetation = new Vegetation(stage.scene);
+  const { scene, focus, sunDirection } = stage;
+  const vegetation = new Vegetation({ scene, renderer, camera, focus, sunDirection });
   const time = { value: 0 };
   const wind = { time, strength: forestTheme.wind };
 
@@ -111,6 +116,8 @@ function addVegetation(stage: Stage, bundle: ThreeBundle): void {
       to: 30,
       scale: [1.7, 2.4],
       wind: { ...wind, strength: 0.012 },
+      impostorFrom: 9,
+      shadowSkips: 'island_tree_02_branches',
       sink: 0.15,
     },
     {
@@ -152,7 +159,7 @@ function addVegetation(stage: Stage, bundle: ThreeBundle): void {
       to: 22,
       scale: [1.5, 2.5],
       wind,
-      castShadow: false,
+      shadowDistance: 0,
     },
     {
       model: MODELS.rocks,
@@ -193,9 +200,10 @@ function addVegetation(stage: Stage, bundle: ThreeBundle): void {
   stage.add({
     update: (deltaSeconds) => {
       time.value += deltaSeconds;
+      vegetation.update();
     },
-    applyQuality: ({ vegetationDensity }) => {
-      vegetation.setDensity(vegetationDensity);
+    applyQuality: (quality) => {
+      vegetation.applyQuality(quality);
     },
     dispose: () => {
       vegetation.dispose();

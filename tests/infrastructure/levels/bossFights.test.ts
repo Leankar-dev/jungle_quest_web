@@ -125,6 +125,45 @@ describe('O que atordoa cada chefe', () => {
     expect(count('BossStunned')).toBe(1);
   });
 
+  it('Guardião Musgoso: a onda que acerta o jogador solta os punhos', async () => {
+    const { boss, step, skipArrival, count, play } = await enter('forest', mostly('slam', 'throw'));
+    skipArrival();
+    step({}, () => boss.brain.phase === 'stunned');
+    // Parado no caminho da onda, sem pular.
+    play.player.respawn(boss.mover.ahead(5));
+    step({}, () => count('PlayerHurt') > 0, 1.5);
+    step({}, () => boss.brain.phase === 'walking', 0.1);
+    expect(boss.brain.health).toBe(BOSS_HEALTH.forest);
+  });
+
+  it('Guardião Musgoso: de perto, sem pular, ele nem chega a ficar preso', async () => {
+    const { boss, step, skipArrival, count, play } = await enter('forest', mostly('slam', 'throw'));
+    skipArrival();
+    step({}, () => boss.brain.phase === 'warning' && boss.brain.isAimLocked);
+    play.player.respawn(boss.mover.ahead(1.7));
+    step({}, () => boss.brain.phase === 'recovering', 2);
+    expect(count('PlayerHurt')).toBe(1);
+    expect(count('BossStunned')).toBe(0);
+  });
+
+  it.each(['forest', 'desert', 'ice', 'volcano'] as const)(
+    '%s: avançar apertando ataque, sem desviar, não vence',
+    async (world) => {
+      const { boss, play, count, isOver, skipArrival } = await enter(world);
+      skipArrival();
+      for (let i = 0; i < 60 * 180 && !isOver(); i++) {
+        const { x, z } = play.player.motor.state.position;
+        const [dx, dz] = [boss.mover.position.x - x, boss.mover.position.z - z];
+        const distance = Math.max(0.01, Math.hypot(dx, dz));
+        const { yaw } = play.player.camera;
+        const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+        const move = { x: (dx * cos - dz * sin) / distance, y: (-dx * sin - dz * cos) / distance };
+        play.update(STEP, { ...NO_INTENT, move, attack: i % 8 === 0 });
+      }
+      expect(count('BossDefeated')).toBe(0);
+    },
+  );
+
   it('Colosso de Arenito: a investida contra um pilar, que quebra e volta', async () => {
     const { boss, boxer, skipArrival, play } = await enter('desert', mostly('charge', 'throw'));
     skipArrival();

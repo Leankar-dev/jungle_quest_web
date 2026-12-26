@@ -6,7 +6,8 @@ import { PlayerController } from '@application/systems/player/PlayerController';
 import { FIXED_STEP_SECONDS } from '@application/loop/GameLoop';
 import { entityId, type EntityId } from '@domain/shared/ids';
 import { type Vec3 } from '@domain/shared/Vec3';
-import { BrowserInput } from '@infrastructure/input/BrowserInput';
+import { BrowserInput, type InputDevice } from '@infrastructure/input/BrowserInput';
+import { TouchReader } from '@infrastructure/input/TouchReader';
 import { RapierPhysics } from '@infrastructure/physics/RapierPhysics';
 import { type AssetRequest } from '@infrastructure/rendering/assets/AssetLoader';
 import { cloneModel, modelOf } from '@infrastructure/rendering/assets/threeAssets';
@@ -99,17 +100,18 @@ export async function createPlayerDemo(): Promise<Demo> {
       const status = document.createElement('p');
       status.className = 'hint';
       status.setAttribute('role', 'status');
-      let device: 'keyboard' | 'gamepad' = 'keyboard';
+      let device: InputDevice = 'keyboard';
       showStatus = () => {
         status.textContent = paused
           ? texts.paused
-          : device === 'gamepad'
-            ? ptBR.controls.gamepad
-            : describeKeyboard(DEFAULT_KEYS);
+          : device === 'keyboard'
+            ? describeKeyboard(DEFAULT_KEYS)
+            : ptBR.controls[device];
       };
       input = new BrowserInput(
         canvas,
         () => DEFAULT_KEYS,
+        new TouchReader(root, () => undefined),
         (next) => {
           device = next;
           showStatus();

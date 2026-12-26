@@ -14,22 +14,34 @@ import { createSwitch } from '@presentation/components/Switch';
 import { texts } from '@presentation/i18n/texts';
 import { KeyList } from './KeyList';
 
+export interface FullscreenOption {
+  readonly isOn: () => boolean;
+  readonly toggle: () => void;
+}
+
 export interface OptionsWindowOptions {
   readonly settings: () => Settings;
   /** A escolha da pessoa ou, sem ela, a do sistema. */
   readonly reducedMotion: boolean;
+  /** Nulo onde a página não pode ocupar a tela toda. */
+  readonly fullscreen: FullscreenOption | null;
+  /** Se este aparelho vibra. */
+  readonly canVibrate: boolean;
   readonly onChange: (change: Partial<Settings>) => void;
   /** Nulo durante uma fase: apagar ali deixaria a partida sem sentido. */
   readonly onErase: (() => void) | null;
 }
 
+const ASSISTANCE_OPTIONS = ['extraHearts', 'noTimeLimit', 'slowGame'] as const;
+
 const percent = (value: number) => texts.options.percent(Math.round(value * 100));
 
 /** Cada mudança vale na hora; não há "Salvar" para esquecer. */
 export function optionsWindow(options: OptionsWindowOptions): ModalOptions {
-  const { settings, reducedMotion, onChange, onErase } = options;
+  const { settings, reducedMotion, fullscreen, canVibrate, onChange, onErase } = options;
   const words = texts.options;
   const { quality, textScale, volumes, sensitivity, invertY, cameraShake, keys } = settings();
+  const { vibration } = settings();
 
   return {
     title: words.title,
@@ -53,6 +65,7 @@ export function optionsWindow(options: OptionsWindowOptions): ModalOptions {
             onChange({ textScale: value });
           },
         }),
+        fullscreen && fullscreenButton(fullscreen),
       ),
       section(
         words.sections.sound,
@@ -90,6 +103,21 @@ export function optionsWindow(options: OptionsWindowOptions): ModalOptions {
         createSwitch(words.reducedMotion, reducedMotion, (value) => {
           onChange({ reducedMotion: value });
         }),
+        canVibrate
+          ? createSwitch(words.vibration, vibration, (value) => {
+              onChange({ vibration: value });
+            })
+          : null,
+      ),
+      section(
+        words.sections.assistance,
+        h('p', {}, words.assistance.hint),
+        ...ASSISTANCE_OPTIONS.map((name) =>
+          createSwitch(words.assistance[name], settings().assistance[name], (value) => {
+            onChange({ assistance: { ...settings().assistance, [name]: value } });
+          }),
+        ),
+        h('p', { class: 'options__note' }, words.assistance.whenItStarts),
       ),
       section(
         words.sections.keys,
@@ -105,6 +133,19 @@ export function optionsWindow(options: OptionsWindowOptions): ModalOptions {
       ),
     ],
   };
+}
+
+function fullscreenButton({ isOn, toggle }: FullscreenOption): HTMLButtonElement {
+  const button = createButton({ label: '', onClick: toggle });
+  const showState = () => {
+    // A janela pode já ter fechado: aí não há mais o que atualizar.
+    if (!button.isConnected) document.removeEventListener('fullscreenchange', showState);
+    button.textContent = isOn() ? texts.options.exitFullscreen : texts.options.enterFullscreen;
+  };
+  // O Esc também sai da tela cheia, sem passar por este botão.
+  document.addEventListener('fullscreenchange', showState);
+  showState();
+  return button;
 }
 
 export interface EraseOptions {

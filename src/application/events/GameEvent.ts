@@ -52,6 +52,12 @@ export type WorldCue =
   | 'chest_open'
   | 'portal_open';
 
+/** De que é feito o chão, para som, poeira e pegadas. As regras usam `SurfaceProfile`. */
+export type Footing = 'soil' | 'sand' | 'snow' | 'stone' | 'ice';
+
+/** O jogador saiu do chão ou voltou a ele. */
+export type MoveCue = 'jump' | 'land';
+
 type ApplicationEvent =
   | { readonly type: 'GameStateChanged'; readonly from: GameState; readonly to: GameState }
   | { readonly type: 'LevelStarted'; readonly levelId: LevelId }
@@ -65,6 +71,16 @@ type ApplicationEvent =
   | { readonly type: 'PlayerRespawned'; readonly position: Vec3 | null }
   | { readonly type: 'CombatCue'; readonly cue: CombatCue; readonly position: Vec3 }
   | { readonly type: 'WorldCue'; readonly cue: WorldCue; readonly position: Vec3 }
+  | { readonly type: 'MoveCue'; readonly cue: MoveCue; readonly position: Vec3 }
+  /** Um pé tocou o chão na animação. Quem anuncia é o desenho; nenhuma regra escuta. */
+  | {
+      readonly type: 'FootStep';
+      readonly side: 'left' | 'right';
+      readonly position: Vec3;
+      readonly facing: number;
+      readonly speed: number;
+      readonly footing: Footing;
+    }
   | { readonly type: 'EnemyCounted'; readonly id: EntityId; readonly defeated: number }
   /** A apresentação começou; `BossFightStarted` avisa que acabou, vista ou pulada. */
   | { readonly type: 'BossArrived' }

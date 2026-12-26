@@ -5,7 +5,6 @@ import {
   type MeshStandardMaterial,
   PlaneGeometry,
   PointLight,
-  type PerspectiveCamera,
   type Texture,
 } from 'three';
 import { type SurfaceZone } from '@application/levels/LevelLayout';
@@ -24,12 +23,8 @@ import { type BuildContext } from './elementBuilders';
 import { changesArena, ICE, kitOf, LAVA, NOISE, particle, SOFT } from './levelAssets';
 import { addPieces, pieceOf } from './pieces';
 
-export interface WorldBuildContext extends Omit<BuildContext, 'camera'> {
-  readonly camera: PerspectiveCamera;
-}
-
 /** Uma peça de cenário por mecânica. Só aparece o que a fase declara. */
-export const WORLD_BUILDERS: Readonly<Record<string, (context: WorldBuildContext) => void>> = {
+export const WORLD_BUILDERS: Readonly<Record<string, (context: BuildContext) => void>> = {
   zones: buildZones,
   lava: buildLava,
   collapsing: buildCollapsing,
@@ -57,7 +52,7 @@ const FALL_VISIBLE_SECONDS = 1.2;
 const RETURN_SECONDS = 0.35;
 const SHADOW_LIFT = 0.03;
 
-function buildZones({ stage, bundle, layout }: WorldBuildContext): void {
+function buildZones({ stage, bundle, layout }: BuildContext): void {
   const { zones } = layout.terrain;
   const of = (surface: SurfaceZone['surface']) => zones.filter((zone) => zone.surface === surface);
 
@@ -128,7 +123,7 @@ function addPatch(
 }
 
 const lavaOf = (
-  { bundle }: Pick<WorldBuildContext, 'bundle'>,
+  { bundle }: Pick<BuildContext, 'bundle'>,
   time: { value: number },
   hasSoftEdge: boolean,
 ) =>
@@ -143,7 +138,7 @@ const lavaOf = (
   );
 
 /** O mar de lava, e poucas luzes que acompanham o jogador em vez de uma por poça. */
-function buildLava({ stage, bundle, layout, view, layers }: WorldBuildContext): void {
+function buildLava({ stage, bundle, layout, view, layers }: BuildContext): void {
   const { lavaHeight } = layers;
   if (!layout.lava || !lavaHeight) return;
   const { min, max } = layout.bounds;
@@ -170,9 +165,9 @@ function buildLava({ stage, bundle, layout, view, layers }: WorldBuildContext): 
         light.intensity = LAVA_LIGHT.intensity * (0.8 + 0.2 * Math.sin(time.value * 2.3 + phase));
       }
     },
-    applyQuality: ({ ambientOcclusion }) => {
+    applyQuality: ({ pointLights }) => {
       // No nível mais leve, só o brilho por altura, que não custa quase nada.
-      for (const { light } of lights) light.visible = ambientOcclusion !== 'off';
+      for (const { light } of lights) light.visible = pointLights;
     },
     dispose: () => {
       sea.removeFromParent();
@@ -183,7 +178,7 @@ function buildLava({ stage, bundle, layout, view, layers }: WorldBuildContext): 
   });
 }
 
-function buildCollapsing({ stage, bundle, layout, view }: WorldBuildContext): void {
+function buildCollapsing({ stage, bundle, layout, view }: BuildContext): void {
   const { collapsing } = view.world;
   if (collapsing.length === 0) return;
   const kit = modelOf(bundle, kitOf(layout.world)).scene;
@@ -222,7 +217,7 @@ function buildCollapsing({ stage, bundle, layout, view }: WorldBuildContext): vo
   });
 }
 
-function buildIcicles({ stage, bundle, layout, view }: WorldBuildContext): void {
+function buildIcicles({ stage, bundle, layout, view }: BuildContext): void {
   const { icicles } = view.world;
   if (icicles.length === 0) return;
   const kit = modelOf(bundle, kitOf(layout.world)).scene;
@@ -282,7 +277,7 @@ function buildIcicles({ stage, bundle, layout, view }: WorldBuildContext): void 
   });
 }
 
-function buildWeather({ stage, bundle, layout, view, camera }: WorldBuildContext): void {
+function buildWeather({ stage, bundle, layout, view, camera, depth }: BuildContext): void {
   const { wind } = layout;
   const heading = ((wind?.turnDegrees ?? 0) * Math.PI) / 180;
   const speed = wind?.speed ?? 0;
@@ -301,7 +296,7 @@ function buildWeather({ stage, bundle, layout, view, camera }: WorldBuildContext
   const add = (layers: readonly WeatherLayer[], presence?: () => number): void => {
     for (const layer of layers) {
       const map = textureOf(bundle, particle(layer.texture));
-      stage.add(new Weather(stage.scene, layer, map, camera, { flow, presence }));
+      stage.add(new Weather(stage.scene, layer, map, camera, depth, { flow, presence }));
     }
   };
   add(theme.weather);

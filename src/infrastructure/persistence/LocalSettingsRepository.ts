@@ -42,6 +42,7 @@ export class LocalSettingsRepository implements SettingsRepository {
 export function parseSettings(raw: unknown): Settings {
   const saved = fieldsOf(raw);
   const volumes = fieldsOf(saved.volumes);
+  const assistance = fieldsOf(saved.assistance);
   const { reducedMotion, sensitivity } = saved;
   return {
     quality: oneOf(QUALITY_OPTIONS, saved.quality, DEFAULT_SETTINGS.quality),
@@ -60,6 +61,12 @@ export function parseSettings(raw: unknown): Settings {
     cameraShake: flag(saved.cameraShake, DEFAULT_SETTINGS.cameraShake),
     reducedMotion: typeof reducedMotion === 'boolean' ? reducedMotion : null,
     textScale: oneOf(TEXT_SCALES, saved.textScale, DEFAULT_SETTINGS.textScale),
+    vibration: flag(saved.vibration, DEFAULT_SETTINGS.vibration),
+    assistance: {
+      extraHearts: flag(assistance.extraHearts, false),
+      noTimeLimit: flag(assistance.noTimeLimit, false),
+      slowGame: flag(assistance.slowGame, false),
+    },
     keys: parseKeys(saved.keys),
   };
 }

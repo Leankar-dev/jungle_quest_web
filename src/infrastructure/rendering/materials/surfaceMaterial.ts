@@ -3,8 +3,6 @@ import { type AssetRequest } from '../assets/AssetLoader';
 import { textureOf, type ThreeBundle } from '../assets/threeAssets';
 import { type SurfaceTextures } from './terrainMaterial';
 
-const ANISOTROPY = 8;
-
 /** Uma superfície são três imagens: cor, relevo e "arm" (oclusão, aspereza e metal). */
 export const surfaceRequests = (path: string): AssetRequest[] => [
   { path: `${path}_color.webp`, type: 'color' },
@@ -25,7 +23,6 @@ export function createSurfaceMaterial({
   normal,
   arm,
 }: SurfaceTextures): MeshStandardMaterial {
-  for (const texture of [color, normal, arm]) texture.anisotropy = ANISOTROPY;
   return new MeshStandardMaterial({
     map: color,
     normalMap: normal,

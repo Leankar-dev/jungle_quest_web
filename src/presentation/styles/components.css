@@ -141,6 +141,7 @@
   font: 700 min(var(--text-large), 6vw) / 1.3 var(--font-title);
 }
 
+.options__note,
 .situation {
   color: var(--color-text-muted);
 }
@@ -265,6 +266,11 @@
   background: var(--color-gold);
   color: var(--color-background);
   font-weight: 700;
+}
+
+/* A escolha não depende só da cor. */
+.choice__item:has(:checked) span::before {
+  content: '✓ ';
 }
 
 .choice__item:has(:focus-visible),

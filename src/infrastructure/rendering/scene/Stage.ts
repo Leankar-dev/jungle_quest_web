@@ -1,4 +1,11 @@
-import { type PerspectiveCamera, type Scene, Vector3, type WebGLRenderer } from 'three';
+import {
+  type PerspectiveCamera,
+  RepeatWrapping,
+  type Scene,
+  type Texture,
+  Vector3,
+  type WebGLRenderer,
+} from 'three';
 import { type ThreeAssetLoader, type ThreeBundle, hdriOf } from '../assets/threeAssets';
 import { Environment } from '../lighting/Environment';
 import { SunLight } from '../lighting/SunLight';
@@ -17,6 +24,8 @@ export interface StageContent {
   /** `alpha` (0 a 1): quanto do próximo passo da simulação já passou. Veja o GameLoop. */
   readonly update?: (deltaSeconds: number, alpha: number) => void;
   readonly applyQuality?: (quality: QualitySettings) => void;
+  /** "Menos movimento": o que só enfeita fica mais lento e mais raro. */
+  readonly applyCalm?: (calm: boolean) => void;
   readonly dispose: () => void;
 }
 
@@ -41,6 +50,11 @@ export class Stage {
     this.sun = new SunLight(scene, theme.sun, this.environment.sunDirection);
   }
 
+  /** Para onde fica o sol. */
+  get sunDirection(): Vector3 {
+    return this.environment.sunDirection;
+  }
+
   add(content: StageContent): void {
     this.contents.push(content);
   }
@@ -51,8 +65,15 @@ export class Stage {
   }
 
   applyQuality(quality: QualitySettings): void {
+    for (const asset of this.bundle.all) {
+      if (asset.kind === 'texture') sharpen(asset.texture, quality.anisotropy);
+    }
     this.sun.applyQuality(quality);
     for (const content of this.contents) content.applyQuality?.(quality);
+  }
+
+  applyCalm(calm: boolean): void {
+    for (const content of this.contents) content.applyCalm?.(calm);
   }
 
   setFog(enabled: boolean): void {
@@ -74,4 +95,11 @@ export class Stage {
     this.environment.dispose();
     this.bundle.release();
   }
+}
+
+/** Só o que se repete pelo chão e pelas paredes: partícula não é vista de lado. */
+function sharpen(texture: Texture, anisotropy: number): void {
+  if (texture.wrapS !== RepeatWrapping || texture.anisotropy === anisotropy) return;
+  texture.anisotropy = anisotropy;
+  texture.needsUpdate = true;
 }

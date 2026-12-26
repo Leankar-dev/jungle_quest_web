@@ -17,12 +17,14 @@ npm run dev
 
 Abra http://localhost:5173.
 
-| Comando                | O que faz                                      |
-| ---------------------- | ---------------------------------------------- |
-| `npm run check`        | Confere tipos, estilo, camadas, fases e testes |
-| `npm run levels:check` | Confere as fases e mede os pulos               |
-| `npm run build`        | Gera a versão de publicação em `dist/`         |
-| `npm run preview`      | Abre a versão gerada em `dist/`                |
+| Comando                  | O que faz                                      |
+| ------------------------ | ---------------------------------------------- |
+| `npm run check`          | Confere tipos, estilo, camadas, fases e testes |
+| `npm run levels:check`   | Confere as fases e mede os pulos               |
+| `npm run build`          | Gera a versão de publicação em `dist/`         |
+| `npm run preview`        | Abre a versão gerada em `dist/`                |
+| `npm run perf`           | Mede o desempenho em um trajeto fixo           |
+| `npm run perf:downloads` | Mede o que cada pessoa baixa                   |
 
 ## Tecnologias
 

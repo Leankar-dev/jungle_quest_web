@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { StartLevel } from '@application/use-cases/StartLevel';
 import { PlayerProgress } from '@domain/progress/PlayerProgress';
 import { entityId } from '@domain/shared/ids';
 import { vec3 } from '@domain/shared/Vec3';
@@ -20,6 +21,15 @@ describe('Iniciar fase', () => {
       lives: { count: 3 },
     });
     expect(game.log.at(-1)).toEqual({ type: 'LevelStarted', levelId: 'forest-1' });
+  });
+
+  it('a assistência escolhida vale para a tentativa que começa', async () => {
+    const game = createTestGame();
+    const assistance = { extraHearts: true, noTimeLimit: false, slowGame: false };
+    game.state.moveTo('menu');
+    game.state.moveTo('map');
+    await new StartLevel(game, () => assistance).execute('forest-1');
+    expect(game.session.attempt?.vitals.hearts).toMatchObject({ current: 5, max: 5 });
   });
 
   it('recusa fase bloqueada sem sair do mapa', async () => {

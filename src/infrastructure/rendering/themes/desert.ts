@@ -22,6 +22,8 @@ export const desertTheme: WorldTheme = {
   terrain: { ground: 'textures/desert/ground', rock: 'textures/desert/rock', tileMeters: 4 },
   wind: 0.03,
   weather: [dust],
+  heat: 0.7,
+  water: 0x1f4a4a,
   snow: 0,
   energy: [3, 1.7, 0.4],
   // O brilho do deserto já é âmbar: o aviso é vermelho.
@@ -29,6 +31,7 @@ export const desertTheme: WorldTheme = {
   storm: {
     backgroundIntensity: 0.6,
     hidesSky: true,
+    heat: 0,
     sun: { color: 0xffb070, intensity: 2.6, azimuth: 160, minElevation: 42 },
     fog: { color: 0xb08458, density: 0.034 },
     weather: [

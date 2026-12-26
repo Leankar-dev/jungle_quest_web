@@ -15,6 +15,8 @@ export interface GameLoopOptions {
 }
 
 export class GameLoop {
+  /** Abaixo de 1, o jogo anda mais devagar. Os passos continuam do mesmo tamanho. */
+  speed = 1;
   private status: 'stopped' | 'running' | 'paused' = 'stopped';
   private lastTimeMs: number | null = null;
   private accumulator = 0;
@@ -63,7 +65,7 @@ export class GameLoop {
   private frame(timeMs: number): void {
     const elapsed = this.lastTimeMs === null ? 0 : (timeMs - this.lastTimeMs) / 1000;
     this.lastTimeMs = timeMs;
-    this.accumulator += Math.min(Math.max(0, elapsed), MAX_FRAME_SECONDS);
+    this.accumulator += Math.min(Math.max(0, elapsed), MAX_FRAME_SECONDS) * this.speed;
 
     while (this.isRunning() && this.accumulator >= FIXED_STEP_SECONDS - ROUNDING_SLACK) {
       this.accumulator = Math.max(0, this.accumulator - FIXED_STEP_SECONDS);

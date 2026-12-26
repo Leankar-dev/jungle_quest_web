@@ -19,6 +19,7 @@ export interface AssetLoaderOptions<A> {
 /** Os arquivos de uma cena. Quem recebeu precisa chamar `release()` ao sair dela. */
 export interface AssetBundle<A> {
   get(path: string): A;
+  readonly all: readonly A[];
   release(): void;
 }
 
@@ -72,6 +73,7 @@ export class AssetLoader<A> {
   private createBundle(assets: ReadonlyMap<string, A>): AssetBundle<A> {
     let released = false;
     return {
+      all: [...assets.values()],
       get: (path) => {
         const asset = assets.get(path);
         if (asset === undefined) throw new Error(`${path} não está na lista de recursos da cena`);

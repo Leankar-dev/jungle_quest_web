@@ -96,6 +96,11 @@ export class BossBrain {
     return events;
   }
 
+  /** Perdeu-se a abertura: no próximo passo, ele volta a andar. */
+  breakFree(): void {
+    this.boss = this.boss.breakFree();
+  }
+
   hit(): readonly BossEvent[] {
     const { boss, events } = this.boss.hit();
     this.boss = boss;

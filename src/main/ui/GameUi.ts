@@ -1,6 +1,7 @@
 import { ResetProgress } from '@application/use-cases/ResetProgress';
 import { achievementStatuses } from '@domain/achievements/achievements';
 import { GamepadMenu } from '@infrastructure/input/GamepadMenu';
+import { findVibration } from '@infrastructure/input/Vibration';
 import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
 import { type GameServices } from '@main/game/GameServices';
@@ -15,6 +16,8 @@ import { applySettings } from '@presentation/styles/applySettings';
 import { achievementsWindow } from '@presentation/windows/achievementsWindow';
 import { creditsWindow } from '@presentation/windows/creditsWindow';
 import { eraseWindow, optionsWindow } from '@presentation/windows/optionsWindow';
+
+import { canGoFullscreen, isFullscreen, toggleFullscreen } from './fullscreen';
 
 /** As peças de interface que existem antes, durante e depois de uma fase. */
 export class GameUi {
@@ -69,6 +72,10 @@ export class GameUi {
       optionsWindow({
         settings: () => settings.current,
         reducedMotion: this.reducedMotion,
+        canVibrate: findVibration() !== null && navigator.maxTouchPoints > 0,
+        fullscreen: canGoFullscreen()
+          ? { isOn: isFullscreen, toggle: () => void toggleFullscreen() }
+          : null,
         onChange: (change) => {
           settings.change(change);
         },

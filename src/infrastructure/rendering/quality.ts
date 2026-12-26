@@ -2,39 +2,69 @@ export type QualityLevel = 'low' | 'medium' | 'high';
 
 export interface QualitySettings {
   readonly maxPixelRatio: number;
+  /** Nitidez do chão visto de lado. A 1080p, 8 custa 5 ms a mais que 2 em vídeo integrado. */
+  readonly anisotropy: number;
   readonly shadowMapSize: number;
   /** Lado do quadrado com sombra ao redor do jogador, em metros. */
   readonly shadowArea: number;
-  readonly ambientOcclusion: 'off' | 'half' | 'full';
+  /** Sombra de contato. Custa 10 ms a 1080p em vídeo integrado, com muitas ou poucas amostras. */
+  readonly ambientOcclusion: boolean;
+  /** Luzes da fogueira e da lava. Sem elas, resta o brilho dos materiais. */
+  readonly pointLights: boolean;
   readonly bloom: boolean;
   /** Fração das plantas desenhadas. */
   readonly vegetationDensity: number;
+  /** Fração das partículas: clima, poeira e faíscas. */
+  readonly particles: number;
+  /** Partículas, água e raios de luz se dissolvem perto das superfícies. */
+  readonly softEdges: boolean;
+  /** Fração dos raios de luz. Cada um cobre muitos pixels. */
+  readonly lightShafts: number;
+  readonly heatHaze: boolean;
 }
 
 export const QUALITY: Readonly<Record<QualityLevel, QualitySettings>> = {
   low: {
-    maxPixelRatio: 0.75,
-    shadowMapSize: 1024,
-    shadowArea: 36,
-    ambientOcclusion: 'off',
+    maxPixelRatio: 0.6,
+    anisotropy: 2,
+    shadowMapSize: 512,
+    shadowArea: 26,
+    ambientOcclusion: false,
+    pointLights: false,
     bloom: false,
     vegetationDensity: 0.35,
+    particles: 0.35,
+    softEdges: false,
+    lightShafts: 0,
+    heatHaze: false,
   },
   medium: {
-    maxPixelRatio: 0.85,
-    shadowMapSize: 2048,
-    shadowArea: 44,
-    ambientOcclusion: 'half',
+    maxPixelRatio: 0.75,
+    anisotropy: 2,
+    shadowMapSize: 1024,
+    shadowArea: 40,
+    ambientOcclusion: false,
+    pointLights: true,
     bloom: true,
     vegetationDensity: 0.65,
+    particles: 0.65,
+    softEdges: true,
+    lightShafts: 0.5,
+    heatHaze: false,
   },
   high: {
     maxPixelRatio: 2,
+    anisotropy: 8,
     shadowMapSize: 4096,
     shadowArea: 56,
-    ambientOcclusion: 'full',
+    ambientOcclusion: true,
+    pointLights: true,
     bloom: true,
     vegetationDensity: 1,
+    particles: 1,
+    softEdges: true,
+    lightShafts: 1,
+    heatHaze: true,
   },
 };
 

@@ -4,7 +4,10 @@ import {
   Color,
   LoopRepeat,
   type MeshStandardMaterial,
+  type BufferGeometry,
   type Object3D,
+  type SkinnedMesh,
+  type Vector3,
 } from 'three';
 import { CRAWLER } from '@application/systems/combat/combatConfig';
 import { type CrawlerFrame } from '@application/systems/combat/CrawlerActor';
@@ -12,6 +15,7 @@ import { cloneModel, type ModelAsset } from '../assets/threeAssets';
 import { type StageContent } from '../scene/Stage';
 import { type WorldTheme } from '../themes/WorldTheme';
 import { crawlerPose, type CrawlerClip } from './crawlerPose';
+import { rigParts } from './mergeRigidParts';
 import { ownGlow } from './ownGlow';
 
 const CLIPS: readonly CrawlerClip[] = ['idle', 'walk', 'attack', 'death'];
@@ -21,6 +25,12 @@ const WARNING_INTENSITY = 7;
 const BURIED_DEPTH = 0.9;
 const HURT_COLOR = new Color('#ffffff');
 const HURT_SECONDS = 0.12;
+/** Mais longe que isto do jogador, sem sombra. */
+const SHADOW_DISTANCE = 12;
+/** O material das peças de pedra. */
+export const CRAWLER_BODY = 'rock';
+/** Do centro à pata mais distante, com folga para o bote. Em metros. */
+const BODY_REACH = 1.8;
 
 /** Desenha um rastejante. A simulação manda no instante do clipe: imagem e dano não se separam. */
 export class CrawlerView implements StageContent {
@@ -31,16 +41,27 @@ export class CrawlerView implements StageContent {
   private readonly calmColor: Color;
   private readonly warningColor: Color;
   private readonly calmIntensity: number;
+  private readonly body: SkinnedMesh;
 
   constructor(
     scene: Object3D,
     asset: ModelAsset,
+    /** As peças de pedra já fundidas, divididas por todos os rastejantes da fase. */
+    body: BufferGeometry,
     private readonly frameAt: (alpha: number) => CrawlerFrame,
+    /** O jogador. */
+    private readonly focus: Vector3,
     warning: WorldTheme['warning'],
   ) {
     this.model = cloneModel(asset);
     this.warningColor = new Color(warning.light);
     this.glow = ownGlow(this.model);
+    this.body = rigParts(this.model, CRAWLER_BODY, body, BODY_REACH);
+    this.body.receiveShadow = true;
+    // O miolo aceso e os enfeites ficam dentro da silhueta: a sombra deles não aparece.
+    this.model.traverse((object) => {
+      object.castShadow = false;
+    });
     this.calmColor = this.glow.emissive.clone();
     this.calmIntensity = this.glow.emissiveIntensity;
     this.mixer = new AnimationMixer(this.model);
@@ -64,6 +85,7 @@ export class CrawlerView implements StageContent {
     this.model.position.copy(frame.position);
     this.model.position.y -= (1 - frame.emerged) * BURIED_DEPTH;
     this.model.rotation.y = frame.facing;
+    this.body.castShadow = this.model.position.distanceTo(this.focus) < SHADOW_DISTANCE;
     this.light(frame);
 
     const { clip, time, timeScale } = crawlerPose(frame);
@@ -83,6 +105,7 @@ export class CrawlerView implements StageContent {
     this.mixer.uncacheRoot(this.model);
     this.model.removeFromParent();
     this.glow.dispose();
+    this.body.skeleton.dispose();
   }
 
   private light({ state, secondsInState }: CrawlerFrame): void {

@@ -2,32 +2,38 @@ import { type InputPort, NO_INTENT, type PlayerIntent } from '@application/ports
 import { type KeyBindings } from '@application/settings/KeyBindings';
 import { GamepadReader } from './GamepadReader';
 import { KeyboardMouse } from './KeyboardMouse';
+import { type TouchReader } from './TouchReader';
 
-export type InputDevice = 'keyboard' | 'gamepad';
+export type InputDevice = 'keyboard' | 'gamepad' | 'touch';
 
 /** Usa o último dispositivo que a pessoa tocou, sem precisar escolher em um menu. */
 export class BrowserInput implements InputPort {
   private readonly keyboard: KeyboardMouse;
   private readonly gamepad = new GamepadReader(() => navigator.getGamepads());
   private enabled = false;
-  private active: InputDevice = 'keyboard';
+  private active: InputDevice;
 
   constructor(
     canvas: HTMLCanvasElement,
     keys: () => KeyBindings,
+    private readonly touch: TouchReader,
     private readonly onDeviceChange: (device: InputDevice) => void = () => undefined,
   ) {
+    // Quem só tem o dedo precisa ver os controles antes do primeiro toque.
+    this.active = window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
     this.keyboard = new KeyboardMouse(canvas, keys);
   }
 
   read(deltaSeconds: number): PlayerIntent {
-    // Lê os dois sempre: o que estiver parado não pode guardar um toque antigo para depois.
+    // Lê todos sempre: o que estiver parado não pode guardar um toque antigo para depois.
     const keyboard = this.keyboard.read();
     const gamepad = this.gamepad.read(deltaSeconds);
-    if (gamepad.used) this.switchTo('gamepad');
+    const touch = this.touch.read();
+    if (touch.used) this.switchTo('touch');
+    else if (gamepad.used) this.switchTo('gamepad');
     else if (keyboard.used) this.switchTo('keyboard');
     if (!this.enabled) return NO_INTENT;
-    return this.active === 'gamepad' ? gamepad.intent : keyboard.intent;
+    return { keyboard, gamepad, touch }[this.active].intent;
   }
 
   get device(): InputDevice {
@@ -38,11 +44,12 @@ export class BrowserInput implements InputPort {
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     this.keyboard.setEnabled(enabled);
+    this.touch.setEnabled(enabled);
     if (enabled) this.gamepad.muteHeldButtons();
   }
 
   captureMouse(): void {
-    this.keyboard.capture();
+    if (this.active !== 'touch') this.keyboard.capture();
   }
 
   freeMouse(): void {
@@ -51,6 +58,7 @@ export class BrowserInput implements InputPort {
 
   dispose(): void {
     this.keyboard.dispose();
+    this.touch.dispose();
   }
 
   private switchTo(device: InputDevice): void {

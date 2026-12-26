@@ -1,0 +1,124 @@
+.touch {
+  position: fixed;
+  z-index: var(--layer-hud);
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.touch__button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  /* Em pixels: é o tamanho de um polegar, que não muda com a opção de texto. */
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid var(--color-text);
+  border-radius: 50%;
+  background: var(--color-panel);
+  color: var(--color-text);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch__button .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.touch__button.is-pressed {
+  background: var(--color-gold);
+  color: var(--color-background);
+  scale: 0.94;
+}
+
+/* No arco do polegar direito: o pulo, o mais usado, fica no canto. */
+.touch__button--jump {
+  right: calc(var(--edge) + 8px);
+  bottom: calc(max(var(--space-2), env(safe-area-inset-bottom)) + 8px);
+  width: 80px;
+  height: 80px;
+}
+
+.touch__button--attack {
+  right: calc(var(--edge) + 100px);
+  bottom: calc(max(var(--space-2), env(safe-area-inset-bottom)) + 4px);
+}
+
+.touch__button--pause {
+  top: max(var(--space-1), env(safe-area-inset-top));
+  right: var(--edge);
+  width: 56px;
+  height: 56px;
+}
+
+.touch__stick {
+  position: absolute;
+  top: -56px;
+  left: -56px;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border: 2px solid var(--color-text);
+  border-radius: 50%;
+  background: rgb(15 31 23 / 45%);
+}
+
+.touch__knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+/* Disparando: além da cor, o aro engrossa. */
+.touch__stick.is-sprinting {
+  border-width: 5px;
+  border-color: var(--color-gold);
+}
+
+.touch__stick.is-sprinting .touch__knob {
+  background: var(--color-gold);
+}
+
+.touch__rotate {
+  position: absolute;
+  inset: auto var(--edge) 160px;
+  display: none;
+  gap: var(--space-1);
+  align-items: center;
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-panel-solid);
+}
+
+@media (orientation: portrait) {
+  .touch__rotate {
+    display: flex;
+  }
+}
+
+/* O botão de pausa toma o canto: o HUD abre espaço. */
+:root[data-input='touch'] .hud {
+  top: max(var(--space-1), env(safe-area-inset-top));
+  right: calc(var(--edge) + 56px + var(--space-1));
+}
+
+/* Entre os dois polegares. */
+:root[data-input='touch'] .hint {
+  bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  max-width: min(24rem, 100vw - 2 * var(--edge) - 360px);
+}
+
+@media (orientation: portrait) {
+  :root[data-input='touch'] .hint {
+    bottom: 30%;
+    max-width: none;
+  }
+}

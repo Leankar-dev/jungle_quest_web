@@ -22,6 +22,8 @@ export function testLayout(
       walls: [],
       zones: [],
       ramps: [],
+      water: null,
+      ponds: [],
     },
     platforms: [],
     decoration: { props: [], scatter: [] },

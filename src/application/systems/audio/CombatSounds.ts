@@ -47,10 +47,9 @@ const WORLD_SOUND_OF: Readonly<Record<WorldCue, string>> = {
   chest_open: 'chest',
   portal_open: 'portal',
 };
-const HEAL_SOUND = 'heart';
 
 export const COMBAT_SOUNDS: readonly string[] = [
-  ...new Set([...Object.values(SOUND_OF), ...Object.values(WORLD_SOUND_OF), HEAL_SOUND]),
+  ...new Set([...Object.values(SOUND_OF), ...Object.values(WORLD_SOUND_OF)]),
 ];
 
 /** O combate anuncia; aqui o anúncio vira som. */
@@ -63,8 +62,5 @@ export function connectCombatSounds(
   });
   events.on('WorldCue', ({ cue, position }) => {
     audio.playEffect(WORLD_SOUND_OF[cue], position);
-  });
-  events.on('PlayerHealed', () => {
-    audio.playEffect(HEAL_SOUND);
   });
 }

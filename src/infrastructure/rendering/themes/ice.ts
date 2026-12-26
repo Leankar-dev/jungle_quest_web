@@ -23,6 +23,7 @@ export const iceTheme: WorldTheme = {
   terrain: { ground: 'textures/ice/ground', rock: 'textures/ice/rock', tileMeters: 4 },
   wind: 0.02,
   weather: [snowfall],
+  water: 0x16303f,
   snow: 1,
   energy: [0.5, 1.9, 3],
   warning: { light: '#ff5a14', spark: [3, 1, 0.2] },

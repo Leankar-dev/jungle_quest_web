@@ -5,12 +5,13 @@ import {
   type Object3D,
   type PerspectiveCamera,
   SkinnedMesh,
-  type Vector3,
+  Vector3,
 } from 'three';
 import { type PlayerFrame } from '@application/systems/player/PlayerController';
 import { type AssetRequest } from '../assets/AssetLoader';
 import { cloneModel, modelOf, type ThreeBundle } from '../assets/threeAssets';
 import { type StageContent } from '../scene/Stage';
+import { type Side } from './stepStrikes';
 import { AnimationLayerPlayer } from './AnimationLayerPlayer';
 
 const EXPLORER = 'models/characters/explorer.glb';
@@ -22,6 +23,7 @@ export const EXPLORER_ASSETS: readonly AssetRequest[] = [
 
 /** As coxas saem do osso abaixo deste, então daqui para cima é só tronco. */
 const TORSO_ROOT = 'Bip01_Spine1';
+const FEET = { left: 'Bip01_L_Foot', right: 'Bip01_R_Foot' } as const;
 const HAND = 'Bip01_R_Hand';
 /** O esqueleto está em centímetros, sob um nó de escala 0,01. */
 const BONE_SCALE = 100;
@@ -34,6 +36,16 @@ const HEAD_HEIGHT = 1.5;
 const BLINK_SECONDS = 0.16;
 const BLINK_HIDDEN = 0.35;
 
+/** Abaixo disto, o corpo só se ajeita: não é um passo. */
+const MIN_STEP_SPEED = 0.6;
+
+export interface StepContact {
+  readonly side: Side;
+  readonly position: { readonly x: number; readonly y: number; readonly z: number };
+  readonly facing: number;
+  readonly speed: number;
+}
+
 export interface ExplorerStatus {
   readonly isFrozen: boolean;
   readonly isInvincible: boolean;
@@ -45,6 +57,8 @@ export class ExplorerView implements StageContent {
   private readonly mixer: AnimationMixer;
   private readonly legs: AnimationLayerPlayer;
   private readonly torso: AnimationLayerPlayer;
+  private readonly feet: Readonly<Record<Side, Object3D>>;
+  private readonly foot = new Vector3();
   private blinkSeconds = 0;
 
   constructor(
@@ -55,6 +69,7 @@ export class ExplorerView implements StageContent {
     private readonly focus: Vector3,
     private readonly frameAt: (alpha: number) => PlayerFrame,
     private readonly status: ExplorerStatus = { isFrozen: false, isInvincible: false },
+    private readonly onStep: (step: StepContact) => void = () => undefined,
   ) {
     const asset = modelOf(bundle, EXPLORER);
     this.model = cloneModel(asset);
@@ -64,6 +79,8 @@ export class ExplorerView implements StageContent {
       // A caixa de recorte é a da pose parada: caído, sumiria com parte do corpo ainda na tela.
       if (object instanceof SkinnedMesh) object.frustumCulled = false;
     });
+
+    this.feet = { left: boneOf(this.model, FEET.left), right: boneOf(this.model, FEET.right) };
 
     const torsoBones = new Set<string>();
     boneOf(this.model, TORSO_ROOT).traverse((bone) => torsoBones.add(bone.name));
@@ -93,6 +110,11 @@ export class ExplorerView implements StageContent {
     this.legs.update(deltaSeconds, pose.legs, speed);
     this.torso.update(deltaSeconds, pose.torso, speed, this.legs);
     this.mixer.update(deltaSeconds);
+    for (const side of this.legs.takeStrikes()) {
+      if (speed < MIN_STEP_SPEED) continue;
+      const { x, z } = this.feet[side].getWorldPosition(this.foot);
+      this.onStep({ side, position: { x, y: position.y, z }, facing, speed });
+    }
 
     const { x, y, z } = camera.position;
     this.model.visible =

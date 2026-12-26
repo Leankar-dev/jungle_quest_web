@@ -33,7 +33,12 @@
   justify-self: end;
 }
 
-.hud__group > img {
+.hud__hearts {
+  display: flex;
+  gap: var(--space-half);
+}
+
+.hud__group img {
   width: calc(var(--unit) * 1.5);
   height: calc(var(--unit) * 1.5);
 }

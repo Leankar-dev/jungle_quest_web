@@ -21,10 +21,14 @@ export const LAVA = {
 export const particle = (name: string): string => `textures/particles/${name}.webp`;
 export const SOFT = particle('soft');
 export const NOISE = 'textures/common/noise.webp';
+export const WATER = 'textures/common/water_normal.webp';
 export const kitOf = (world: WorldId): string => `models/${world}/kit.glb`;
 export const crawlerOf = (world: WorldId): string => `models/characters/enemy_crawler_${world}.glb`;
 export const golemOf = (world: WorldId): string => `models/characters/boss_golem_${world}.glb`;
 export const structureOf = (world: WorldId): string => `textures/${world}/structure`;
+
+/** O nome da fogueira no catálogo de decoração. */
+export const FIRE_MODEL = 'brazier';
 
 /** O chefe desta fase muda a arena assim na metade da vida? */
 export const changesArena = ({ boss, world }: LevelLayout, kind: EnrageKind): boolean =>
@@ -52,6 +56,7 @@ export function levelRequests(layout: LevelLayout, theme: WorldTheme): readonly 
     ...[...theme.weather, ...(storm ?? [])].map(({ texture }) => particle(texture)),
     ...(layout.hazards.some(({ kind }) => kind === 'icicle') ? [SOFT] : []),
   ]);
+  const hasWater = layout.terrain.water !== null || layout.terrain.ponds.length > 0;
   const hasLava = layout.lava !== null || surfaces.has('lava');
   const requests: readonly AssetRequest[] = [
     { path: theme.hdri, type: 'hdri' },
@@ -62,6 +67,7 @@ export function levelRequests(layout: LevelLayout, theme: WorldTheme): readonly 
     ...[...models].map((path): AssetRequest => ({ path, type: 'model' })),
     ...EXPLORER_ASSETS,
     ...PARTICLE_ASSETS,
+    ...(hasWater ? [{ path: WATER, type: 'data' } as const] : []),
     ...(needsIce || surfaces.has('ice') ? surfaceRequests(ICE) : []),
     ...(hasLava ? Object.values(LAVA).map((path): AssetRequest => ({ path, type: 'color' })) : []),
     ...[...particles].map((path): AssetRequest => ({ path, type: 'color' })),

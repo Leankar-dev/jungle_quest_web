@@ -111,6 +111,8 @@ describe('Formato da fase', () => {
         ...(base.terrain as Json),
         walls: [{ position: [0, 5, 0], size: [2, 2, 2], rock: true }],
         zones: [{ id: 'ice', surface: 'ice', position: [5, 0, 5], size: [4, 3] }],
+        water: -12.5,
+        ponds: [{ position: [3, 0, 4], size: [6, 5] }],
       },
       platforms: [{ id: 'a', model: 'platform_small', position: [0, 0.8, -12], collapses: true }],
       enemies: [{ id: 'e', kind: 'crawler', position: [2, 0, 2], appearsAt: 12 }],
@@ -123,6 +125,8 @@ describe('Formato da fase', () => {
     const { terrain, platforms, enemies, hazards, wind, lava, storm } = level.value;
     expect(terrain.walls[0]?.isRock).toBe(true);
     expect(terrain.zones[0]).toMatchObject({ surface: 'ice', width: 4, depth: 3 });
+    expect(terrain.water).toBe(-12.5);
+    expect(terrain.ponds).toEqual([{ position: { x: 3, y: 0, z: 4 }, width: 6, depth: 5 }]);
     expect(platforms[0]?.collapses).toBe(true);
     expect(enemies[0]?.appearsAt).toBe(12);
     expect(hazards[0]?.kind).toBe('icicle');
@@ -271,6 +275,7 @@ describe('Formato da fase', () => {
     expect(level.value.boss?.pillars).toHaveLength(1);
     expect(level.value.enemies[0]?.appearsAt).toBe('summoned');
     expect(level.value.terrain.ramps).toEqual([]);
+    expect(level.value.terrain).toMatchObject({ water: null, ponds: [] });
   });
 });
 

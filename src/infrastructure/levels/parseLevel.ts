@@ -83,6 +83,8 @@ function readLevel(root: JsonReader): LevelLayout {
     'walls',
     'zones',
     'ramps',
+    'water',
+    'ponds',
   ]);
   const exit = field('exit');
   const breakables = field('breakables');
@@ -91,6 +93,8 @@ function readLevel(root: JsonReader): LevelLayout {
   const lava = field('lava');
   const storm = field('storm');
   const ramps = terrain('ramps');
+  const water = terrain('water');
+  const ponds = terrain('ponds');
   const boss = field('boss');
 
   return {
@@ -141,6 +145,14 @@ function readLevel(root: JsonReader): LevelLayout {
               bottom: readVec3(ramp('bottom')),
               width: ramp('width').number(2, 30),
             };
+          }),
+      water: water.isMissing ? null : water.number(),
+      ponds: ponds.isMissing
+        ? []
+        : ponds.list((item) => {
+            const pond = item.object(['position', 'size']);
+            const [width = 0, depth = 0] = pond('size').numbers(['largura', 'profundidade'], 1);
+            return { position: readVec3(pond('position')), width, depth };
           }),
     },
     platforms: field('platforms').list(readPlatform),

@@ -17,6 +17,7 @@
   },
   "terrain": {
     "valley": -13,
+    "water": -12.95,
     "hills": 18,
     "seed": 14,
     "grounds": [

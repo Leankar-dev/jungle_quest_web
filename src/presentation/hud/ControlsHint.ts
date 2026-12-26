@@ -11,9 +11,9 @@ export class ControlsHint {
     root.append(this.element);
   }
 
-  show(device: 'keyboard' | 'gamepad', keys: KeyBindings): void {
+  show(device: 'keyboard' | 'gamepad' | 'touch', keys: KeyBindings): void {
     this.element.textContent =
-      device === 'gamepad' ? texts.controls.gamepad : describeKeyboard(keys);
+      device === 'keyboard' ? describeKeyboard(keys) : texts.controls[device];
   }
 
   setVisible(visible: boolean): void {

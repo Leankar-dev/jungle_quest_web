@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@application/events/EventBus';
 import { type GameEventMap } from '@application/events/GameEvent';
-import { COMBAT_SOUNDS, connectCombatSounds, WIND_SOUND } from '@application/systems/CombatSounds';
+import {
+  COMBAT_SOUNDS,
+  connectCombatSounds,
+  WIND_SOUND,
+} from '@application/systems/audio/CombatSounds';
 import { vec3 } from '@domain/shared/Vec3';
 import { hearAt } from '@infrastructure/audio/hearAt';
 
@@ -17,14 +21,13 @@ describe('Sons do combate', () => {
     }
   });
 
-  it('o aviso do bote toca de onde o rastejante está; a cura toca sem lugar', () => {
+  it('o aviso do bote toca de onde o rastejante está', () => {
     const events = new EventBus<GameEventMap>(vi.fn());
     const playEffect = vi.fn();
     connectCombatSounds(events, { playEffect });
     const position = vec3(3, 0, 1);
     events.publish({ type: 'CombatCue', cue: 'crawler_warning', position });
-    events.publish({ type: 'PlayerHealed', heartsLeft: 2 });
-    expect(playEffect.mock.calls).toEqual([['boss_throw', position], ['heart']]);
+    expect(playEffect.mock.calls).toEqual([['boss_throw', position]]);
   });
 
   it('longe soa mais baixo até sumir, e o lado acompanha a câmera', () => {

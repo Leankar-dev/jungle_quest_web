@@ -82,6 +82,8 @@ test('no menu, a seta para baixo passa por todos os campos', async ({ page }) =>
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('radio', { name: '100%' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'Entrar em tela cheia' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(page.getByLabel('Música')).toBeFocused();
 });
 

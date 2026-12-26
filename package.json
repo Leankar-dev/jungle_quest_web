@@ -19,6 +19,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "perf": "node tools/perf/run.mjs",
+    "perf:downloads": "node tools/perf/downloads.mjs",
     "levels:check": "node tools/levels-check.mjs",
     "check": "npm run typecheck && npm run lint && npm run arch && npm run levels:check && npm run test"
   },
