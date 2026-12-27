@@ -75,3 +75,16 @@ test('as licenças abrem pelos créditos, também com o modo sem internet ligado
   await page.goto(`${site.url}/licenses.txt`);
   await expect(page.locator('body')).toContainText('Permission is hereby granted');
 });
+
+test('os buscadores acham o mapa do site, com o mesmo endereço da página', async ({
+  page,
+  request,
+}) => {
+  const robots = await (await request.get(`${site.url}/robots.txt`)).text();
+  const [, sitemapUrl = ''] = /^Sitemap: (.+)$/m.exec(robots) ?? [];
+  const sitemap = await request.get(site.url + new URL(sitemapUrl).pathname);
+  expect(sitemap.ok()).toBe(true);
+  await page.goto(site.url);
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+  expect(await sitemap.text()).toContain(`<loc>${canonical ?? 'sem canonical'}</loc>`);
+});
