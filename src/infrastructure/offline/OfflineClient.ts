@@ -48,7 +48,10 @@ export class OfflineClient {
   }
 
   private announceWaiting(): void {
-    // Sem controlador é a primeira visita: não há versão antiga para trocar.
-    if (this.registration?.waiting && this.container.controller) this.onUpdateReady();
+    const { waiting, active } = this.registration ?? {};
+    // Sem outra ativa, é a primeira visita: não há versão antiga para trocar. O estado também conta:
+    // o Safari ainda mostra como "à espera" a primeira versão, que já está assumindo a página.
+    if (waiting?.state !== 'installed' || !active || !this.container.controller) return;
+    this.onUpdateReady();
   }
 }

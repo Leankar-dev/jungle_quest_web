@@ -29,6 +29,11 @@ export function createButton(options: ButtonOptions): HTMLButtonElement {
     icon ? createIcon(icon) : null,
     iconOnly ? null : label,
   );
-  button.addEventListener('click', onClick);
+  button.addEventListener('click', () => {
+    // O Safari não dá foco ao botão clicado. Sem ele, trocar uma tecla não a ouviria, e fechar uma
+    // janela não saberia para onde devolver o foco.
+    button.focus();
+    onClick();
+  });
   return button;
 }

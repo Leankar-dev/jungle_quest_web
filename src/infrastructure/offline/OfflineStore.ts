@@ -74,7 +74,7 @@ export class OfflineStore {
     if (request.method !== 'GET' || !request.url.startsWith(this.base)) return null;
     const { pathname } = new URL(request.url);
     const path = decodeURIComponent(pathname.slice(new URL(this.base).pathname.length));
-    const file = this.files.get(request.mode === 'navigate' || path === '' ? HOME : path);
+    const file = this.files.get(path === '' ? HOME : path);
     return file ? this.keep(file) : null;
   }
 

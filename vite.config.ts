@@ -1,5 +1,7 @@
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import packageJson from './package.json' with { type: 'json' };
+import { contentSecurityPolicy } from './tools/build/contentSecurityPolicy.ts';
 
 export default defineConfig({
   publicDir: 'assets',
@@ -7,8 +9,16 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   // strictPort: se a porta estiver ocupada, avisa em vez de abrir em outra sem você notar.
   server: { port: 5173, strictPort: true },
-  build: { target: 'es2022' },
+  // Aparece nos detalhes de um erro: diz em qual versão ele aconteceu.
+  define: { 'import.meta.env.VITE_VERSION': JSON.stringify(packageJson.version) },
+  build: {
+    target: 'es2022',
+    // Os avisos de licença das bibliotecas precisam acompanhar o código delas.
+    license: { fileName: 'licenses.txt' },
+    rolldownOptions: { input: ['index.html', '404.html'] },
+  },
   plugins: [
+    contentSecurityPolicy(),
     VitePWA({
       // O service worker é nosso (src/main/sw.ts); o plugin só o monta e lista os arquivos.
       strategies: 'injectManifest',
@@ -16,7 +26,7 @@ export default defineConfig({
       filename: 'sw.ts',
       injectRegister: false,
       injectManifest: {
-        globPatterns: ['**/*.{html,js,css,svg,png,webp,woff2,glb,hdr,ogg,mp3}'],
+        globPatterns: ['**/*.{html,js,css,svg,png,webp,woff2,glb,hdr,ogg,mp3,txt,md}'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
       },
       manifest: {

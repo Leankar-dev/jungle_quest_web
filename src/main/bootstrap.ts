@@ -24,10 +24,10 @@ import type { Game } from '@main/game/Game';
 import { connectOffline } from '@main/connectOffline';
 import { createFreePlay } from '@main/freePlay';
 import { type GameServices } from '@main/game/GameServices';
+import { createErrorScreen } from '@main/ui/createErrorScreen';
 import { GameUi } from '@main/ui/GameUi';
 import { showNotice } from '@presentation/components/Notice';
 import { texts } from '@presentation/i18n/texts';
-import { ErrorScreen } from '@presentation/screens/ErrorScreen';
 import { TitleScreen } from '@presentation/screens/TitleScreen';
 
 function createServices(): GameServices {
@@ -61,34 +61,38 @@ function createServices(): GameServices {
   };
 }
 
-/** Importação sob demanda: a página inicial não baixa Three.js nem Rapier à toa. */
-const DEMOS: ReadonlyMap<string, (root: HTMLElement) => Promise<void>> = new Map([
-  [
-    'forest',
-    async (root) => {
-      const [{ runDemo }, { createForestDemo }] = await Promise.all([
-        import('@main/demo/runDemo'),
-        import('@main/demo/forestDemo'),
-      ]);
-      await runDemo(root, createForestDemo());
-    },
-  ],
-  [
-    'player',
-    async (root) => {
-      const [{ runDemo }, { createPlayerDemo }] = await Promise.all([
-        import('@main/demo/runDemo'),
-        import('@main/demo/playerDemo'),
-      ]);
-      await runDemo(root, await createPlayerDemo());
-    },
-  ],
-]);
+/** Cenas para quem desenvolve. Na versão publicada, a condição é falsa e elas nem são montadas. */
+const DEMOS: ReadonlyMap<string, (root: HTMLElement) => Promise<void>> = new Map(
+  !import.meta.env.DEV
+    ? []
+    : [
+        [
+          'forest',
+          async (root) => {
+            const [{ runDemo }, { createForestDemo }] = await Promise.all([
+              import('@main/demo/runDemo'),
+              import('@main/demo/forestDemo'),
+            ]);
+            await runDemo(root, createForestDemo());
+          },
+        ],
+        [
+          'player',
+          async (root) => {
+            const [{ runDemo }, { createPlayerDemo }] = await Promise.all([
+              import('@main/demo/runDemo'),
+              import('@main/demo/playerDemo'),
+            ]);
+            await runDemo(root, await createPlayerDemo());
+          },
+        ],
+      ],
+);
 
 function reportStartupError(root: HTMLElement, error: unknown): void {
   console.error('Falha ao iniciar o Jungle Quest:', error);
   root.replaceChildren();
-  new ErrorScreen('startupError', () => {
+  createErrorScreen('startupError', error, () => {
     window.location.reload();
   }).mount(root);
 }

@@ -190,6 +190,19 @@
   cursor: pointer;
 }
 
+/* O Firefox escolheria um trilho branco, que parece volume no máximo. */
+.slider::-moz-range-track {
+  height: 0.375rem;
+  border-radius: var(--radius-small);
+  background: var(--color-raised-hover);
+}
+
+.slider::-moz-range-progress {
+  height: 0.375rem;
+  border-radius: var(--radius-small);
+  background: var(--color-gold);
+}
+
 .switch__input {
   position: relative;
   flex: none;
@@ -483,7 +496,27 @@
 .medal__progress progress {
   flex: 1;
   min-width: 0;
-  accent-color: var(--color-gold);
+  height: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  /* Sem isto, o Firefox desenha o trilho branco, e zero estrelas parecem todas. */
+  background: var(--color-raised-hover);
+  appearance: none;
+}
+
+.medal__progress progress::-webkit-progress-bar {
+  border-radius: inherit;
+  background: transparent;
+}
+
+.medal__progress progress::-webkit-progress-value {
+  border-radius: var(--radius-small);
+  background: var(--color-gold);
+}
+
+.medal__progress progress::-moz-progress-bar {
+  border-radius: inherit;
+  background: var(--color-gold);
 }
 
 @media (width < 30rem) {

@@ -4,10 +4,10 @@ import { createAssetLoader } from '@infrastructure/rendering/assets/threeAssets'
 import { ThreeRenderer } from '@infrastructure/rendering/ThreeRenderer';
 import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
+import { createErrorScreen } from '@main/ui/createErrorScreen';
 import { type Stage, type StageContext } from '@infrastructure/rendering/scene/Stage';
 import { DevPanel } from '@presentation/dev/DevPanel';
 import { LoadingScreen } from '@presentation/screens/LoadingScreen';
-import { ErrorScreen } from '@presentation/screens/ErrorScreen';
 import { ScreenHost } from '@presentation/screens/Screen';
 
 const DEMO_LEVEL: LevelId = 'forest-1';
@@ -75,7 +75,7 @@ export async function runDemo(root: HTMLElement, demo: Demo): Promise<void> {
 
   function showFailure(error: unknown): void {
     console.error('Falha ao carregar a cena:', error);
-    screens.show(new ErrorScreen('loadError', () => void load()));
+    screens.show(createErrorScreen('loadError', error, () => void load()));
   }
 
   demo.connect?.(root, renderer.canvas);

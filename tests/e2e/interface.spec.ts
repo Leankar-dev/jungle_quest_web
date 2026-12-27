@@ -1,13 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import { waitForLevel, watchProblems } from './game';
 
-const problems: string[] = [];
+let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems.length = 0;
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-  });
+  problems = watchProblems(page);
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Jogar' })).toBeFocused();
 });
@@ -27,9 +24,7 @@ async function arrowTo(page: Page, name: string, key = 'ArrowDown') {
 
 async function startLevel(page: Page) {
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('region', { name: 'Situação da partida' })).toBeVisible({
-    timeout: 40_000,
-  });
+  await waitForLevel(page);
 }
 
 test('só com o teclado: joga, pausa, recomeça, vai ao mapa e volta', async ({ page }) => {

@@ -19,8 +19,8 @@ import { BrowserInput } from '@infrastructure/input/BrowserInput';
 import { TouchReader } from '@infrastructure/input/TouchReader';
 import { connectVibration, findVibration } from '@infrastructure/input/Vibration';
 import { JsonLevelRepository } from '@infrastructure/levels/JsonLevelRepository';
-import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
+import { createErrorScreen } from '@main/ui/createErrorScreen';
 import { type GameUi } from '@main/ui/GameUi';
 import { h } from '@presentation/components/dom';
 import { describeJourney, describeObjective, describeStarResults } from '@presentation/describe';
@@ -32,7 +32,7 @@ import { HudPresenter } from '@presentation/hud/HudPresenter';
 import { TouchControls } from '@presentation/hud/TouchControls';
 import { texts } from '@presentation/i18n/texts';
 import { EndingScreen } from '@presentation/screens/EndingScreen';
-import { ErrorScreen } from '@presentation/screens/ErrorScreen';
+import { type ErrorKind } from '@presentation/screens/ErrorScreen';
 import { GameOverScreen } from '@presentation/screens/GameOverScreen';
 import { LoadingScreen } from '@presentation/screens/LoadingScreen';
 import { MapScreen } from '@presentation/screens/MapScreen';
@@ -43,6 +43,7 @@ import { createWorld } from './createWorld';
 import { createDevPanel, listenForDebugKey } from './devTools';
 import { type GameServices } from './GameServices';
 import { type LevelWorld } from './LevelWorld';
+import { createFrames } from './testMode';
 
 /** O fim da campanha. */
 const LAST_LEVEL: LevelId = 'volcano-boss';
@@ -87,13 +88,7 @@ export class Game {
       container,
       onProgress: (fraction) => this.loading?.setProgress(fraction),
       onError: (error) => {
-        console.error('Falha ao remontar a cena:', error);
-        this.loop.stop();
-        this.ui.screens.show(
-          new ErrorScreen('loadError', () => {
-            window.location.reload();
-          }),
-        );
+        this.showCrash('loadError', error);
       },
     });
     const { events, session, settings } = services;
@@ -126,15 +121,21 @@ export class Game {
       () => settings.current.assistance,
     );
     this.abandonLevel = new AbandonLevel(deps);
+    const frames = createFrames(services, this.world);
     this.loop = new GameLoop({
-      scheduler: new BrowserFrameScheduler(),
+      scheduler: frames.scheduler,
       update: (deltaSeconds) => {
-        this.update(deltaSeconds);
+        this.attempt(() => {
+          this.update(deltaSeconds);
+        });
       },
       render: (alpha) => {
-        // Pausado, os dois instantes são o mesmo: sem isto, a imagem tremeria.
-        this.world.renderer.render(services.state.current === 'paused' ? 1 : alpha);
-        this.devPanel?.frame(this.world.renderer.stats);
+        if (!frames.isDrawn()) return;
+        this.attempt(() => {
+          // Pausado, os dois instantes são o mesmo: sem isto, a imagem tremeria.
+          this.world.renderer.render(services.state.current === 'paused' ? 1 : alpha);
+          this.devPanel?.frame(this.world.renderer.stats);
+        });
       },
     });
     connectLevelFlow({
@@ -192,8 +193,30 @@ export class Game {
     } catch (error) {
       console.error('Falha ao carregar a fase:', error);
       this.ticket++;
-      this.ui.screens.show(new ErrorScreen('loadError', () => void this.play(id)));
+      this.ui.screens.show(createErrorScreen('loadError', error, () => void this.play(id)));
     }
+  }
+
+  /** Um erro no meio da partida congelaria a imagem sem explicação. */
+  private attempt(work: () => void): void {
+    try {
+      work();
+    } catch (error) {
+      this.showCrash('gameError', error);
+    }
+  }
+
+  private showCrash(kind: ErrorKind, error: unknown): void {
+    console.error('O jogo parou:', error);
+    this.loop.stop();
+    this.leaveControls();
+    this.hud.setVisible(false);
+    this.ui.modals.closeAll();
+    this.ui.screens.show(
+      createErrorScreen(kind, error, () => {
+        window.location.reload();
+      }),
+    );
   }
 
   private update(deltaSeconds: number): void {

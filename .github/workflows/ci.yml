@@ -4,7 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Botão "Run workflow", na aba Actions.
+  workflow_dispatch:
 
+# Ninguém ganha mais que isto sem pedir: só o job de publicação pode publicar.
 permissions:
   contents: read
 
@@ -13,11 +16,62 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      # O que vai ao ar é exatamente o que foi conferido aqui, sem montar de novo.
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+
+  e2e:
+    name: e2e (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # A mesma imagem do `npm run test:e2e:ci`. A versão acompanha a do @playwright/test.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      # Um navegador com defeito não esconde o resultado dos outros.
+      fail-fast: false
+      matrix:
+        # chromium-only: som, toque e memória de vídeo, que só o Chrome deixa medir.
+        project: [chromium, chromium-only, firefox, webkit]
+    env:
+      # O Firefox recusa a pasta que o GitHub define aqui.
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      # xvfb: sem uma tela, mesmo de mentira, o Firefox daqui não tem WebGL.
+      - run: xvfb-run -a npx playwright test --project=${{ matrix.project }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: playwright-report
+          retention-days: 7
+
+  deploy:
+    needs: [quality, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Uma publicação por vez. A que está no ar termina; a próxima espera.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

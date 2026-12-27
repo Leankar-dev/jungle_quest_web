@@ -9,6 +9,6 @@ Todos os assets permitem uso comercial gratuito.
 | Fontes Cinzel e Barlow | Projetos Cinzel e Barlow, via Fontsource | SIL OFL 1.1 | **Manter** `fonts/OFL-*.txt` |
 | Chefes, inimigos, kits, colecionáveis | Gerados para este projeto, com texturas do Poly Haven | Do projeto | — |
 | Clipes de pulo, dano, morte e ataque | Criados para este projeto | Do projeto | — |
-| Lava, gelo, água, partículas, interface, logo e áudio | Gerados por código para este projeto | Do projeto | — |
+| Lava, gelo, água, partículas, interface, logo, áudio e imagem de compartilhamento (`ui/share.jpg`) | Gerados por código ou capturados do próprio jogo | Do projeto | — |
 
 Inclua uma tela de créditos no jogo citando Poly Haven, Microsoft Rocketbox, Cinzel e Barlow.

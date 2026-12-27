@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { waitFrames, watchProblems } from './game';
 
 const panel = '.dev-panel[data-busy="false"]';
 
@@ -16,13 +17,10 @@ async function readMemory(page: Page) {
 }
 
 test('entrar e sair de uma fase 6 vezes não aumenta a memória de vídeo', async ({ page }) => {
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-  });
+  test.setTimeout(480_000);
+  const problems = watchProblems(page);
 
-  await page.goto('/?dev');
+  await page.goto('/?dev&teste');
   await page.getByRole('button', { name: 'Jogar' }).click();
   let first: Awaited<ReturnType<typeof readMemory>> | null = null;
   for (let visit = 0; visit < 6; visit++) {
@@ -32,7 +30,7 @@ test('entrar e sair de uma fase 6 vezes não aumenta a memória de vídeo', asyn
       timeout: 40_000,
     });
     // O painel atualiza a cada meio segundo: espera os números desta visita.
-    await page.waitForTimeout(1500);
+    await waitFrames(page, 45);
     const memory = await readMemory(page);
     first ??= memory;
     expect(memory).toEqual(first);

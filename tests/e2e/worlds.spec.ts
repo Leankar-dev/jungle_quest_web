@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitFrames, watchProblems } from './game';
 
 const WORLDS = [
   ['forest', 'Primeiros Passos'],
@@ -9,14 +10,10 @@ const WORLDS = [
 const STATS = ['geometries', 'textures', 'programs'] as const;
 
 test('alternar entre os quatro mundos não aumenta a memória de vídeo', async ({ page }) => {
-  test.setTimeout(240_000);
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
-  });
+  test.setTimeout(480_000);
+  const problems = watchProblems(page);
 
-  await page.goto('/?dev&livre');
+  await page.goto('/?dev&livre&teste');
   await page.getByRole('button', { name: /^(Jogar|Continuar)$/ }).click();
   // O Three.js guarda alguns shaders de sombra para reaproveitar, então a primeira volta ainda enche
   // esse cache. Vazamento é o que continua crescendo depois dela.
@@ -30,7 +27,7 @@ test('alternar entre os quatro mundos não aumenta a memória de vídeo', async 
         timeout: 60_000,
       });
       // O painel atualiza a cada meio segundo: espera os números desta visita.
-      await page.waitForTimeout(1500);
+      await waitFrames(page, 45);
       const memory: string[] = [];
       for (const stat of STATS) {
         memory.push(await page.locator(`.dev-panel [data-stat="${stat}"]`).innerText());

@@ -30,6 +30,7 @@ export function creditsWindow(assetUrl: AssetUrl): ModalOptions {
           ),
         ),
       ),
+      h('p', {}, link(assetUrl('licenses.txt'), credits.libraries)),
       h('p', {}, credits.own),
       h('p', {}, credits.copyright),
     ],

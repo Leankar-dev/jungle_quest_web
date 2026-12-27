@@ -1,0 +1,11 @@
+/* A página 404 não carrega código: só o visual das telas do jogo. */
+@import './fonts.css';
+@import './tokens.css';
+@import './base.css';
+@import './components.css';
+@import './screens.css';
+
+.screen img {
+  max-width: 100%;
+  height: auto;
+}

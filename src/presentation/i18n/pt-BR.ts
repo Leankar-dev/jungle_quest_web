@@ -347,6 +347,7 @@ export const ptBR = {
         licenseFile: 'fonts/OFL-Barlow.txt',
       },
     ],
+    libraries: 'Three.js, Rapier, Howler e outras bibliotecas: ver as licenças',
     licenseOf: (name: string, license: string) => `Licença de ${name}: ${license}`,
     own: 'Chefes, inimigos, cenários do kit, colecionáveis, interface, logo e áudio foram criados para este jogo.',
     copyright: '© 2026 Leankar.dev',
@@ -357,6 +358,23 @@ export const ptBR = {
     title: 'Não foi possível abrir o jogo',
     message: 'Verifique sua conexão e tente de novo. Se continuar, atualize o navegador.',
     retry: 'Tentar de novo',
+  },
+  noWebgl: {
+    title: 'Este navegador não mostra o jogo',
+    message:
+      'O jogo precisa do WebGL 2. Atualize o navegador, ligue a aceleração por hardware nas configurações dele ou tente outro.',
+    retry: 'Tentar de novo',
+  },
+  gameError: {
+    title: 'O jogo encontrou um problema',
+    message: 'Suas estrelas estão salvas. Recarregue para continuar.',
+    retry: 'Recarregar',
+  },
+  errorDetails: {
+    title: 'Detalhes técnicos',
+    copy: 'Copiar detalhes',
+    copied: 'Copiado. Nada foi enviado: cole onde quiser pedir ajuda.',
+    selected: 'O navegador não deixou copiar. O texto está marcado: aperte Ctrl+C.',
   },
   loadError: {
     title: 'Não foi possível carregar a fase',

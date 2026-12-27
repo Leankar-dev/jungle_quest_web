@@ -29,8 +29,16 @@ export async function publish() {
       return files.filter(({ info }) => info.isFile()).map(({ path, info }) => ({ path, bytes: info.size }));
     },
     async publishNewVersion() {
+      // Uma mudança de verdade: outra página, e o sw.js com a marca nova dela, como faz o build.
+      const page = await readFile(join(dist, 'index.html'), 'utf8');
+      await writeFile(join(newer, 'index.html'), page.replace('<html ', '<html data-release="nova" '));
       const worker = await readFile(join(dist, 'sw.js'), 'utf8');
-      await writeFile(join(newer, 'sw.js'), `${worker}\n// Outra versão.`);
+      const marked = worker.replace(
+        /\{[^{}]*url[^{}]*index\.html[^{}]*\}/,
+        `{url:"index.html",revision:"nova"}`,
+      );
+      if (marked === worker) throw new Error('index.html não está na lista do sw.js');
+      await writeFile(join(newer, 'sw.js'), marked);
     },
     /** Tira do ar, como se a internet caísse. */
     disconnect: site.close,

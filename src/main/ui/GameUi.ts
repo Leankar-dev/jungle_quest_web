@@ -1,6 +1,7 @@
 import { ResetProgress } from '@application/use-cases/ResetProgress';
 import { achievementStatuses } from '@domain/achievements/achievements';
 import { GamepadMenu } from '@infrastructure/input/GamepadMenu';
+import { readGamepads } from '@infrastructure/input/readGamepads';
 import { findVibration } from '@infrastructure/input/Vibration';
 import { BrowserFrameScheduler } from '@infrastructure/system/BrowserFrameScheduler';
 import { assetUrl } from '@main/config';
@@ -107,7 +108,7 @@ export class GameUi {
 
   private connectNavigation(): void {
     const navigator = new MenuNavigator(() => this.menuInFront());
-    const gamepad = new GamepadMenu(() => window.navigator.getGamepads());
+    const gamepad = new GamepadMenu(() => readGamepads());
     const scheduler = new BrowserFrameScheduler();
     // Laço próprio: nos menus, o da partida está parado.
     const poll = (timeMs: number) => {

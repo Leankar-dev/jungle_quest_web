@@ -1,6 +1,7 @@
 import { type InputPort, NO_INTENT, type PlayerIntent } from '@application/ports/InputPort';
 import { type KeyBindings } from '@application/settings/KeyBindings';
 import { GamepadReader } from './GamepadReader';
+import { readGamepads } from './readGamepads';
 import { KeyboardMouse } from './KeyboardMouse';
 import { type TouchReader } from './TouchReader';
 
@@ -9,7 +10,7 @@ export type InputDevice = 'keyboard' | 'gamepad' | 'touch';
 /** Usa o último dispositivo que a pessoa tocou, sem precisar escolher em um menu. */
 export class BrowserInput implements InputPort {
   private readonly keyboard: KeyboardMouse;
-  private readonly gamepad = new GamepadReader(() => navigator.getGamepads());
+  private readonly gamepad = new GamepadReader(() => readGamepads());
   private enabled = false;
   private active: InputDevice;
 

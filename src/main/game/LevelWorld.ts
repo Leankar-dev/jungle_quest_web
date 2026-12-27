@@ -92,6 +92,14 @@ export class LevelWorld implements LevelScene {
     return this.current?.play.player.camera.view ?? null;
   }
 
+  /** O que o modo de teste mostra; nulo se não há fase aberta. */
+  get playerForTests() {
+    if (!this.current) return null;
+    const { motor, camera } = this.current.play.player;
+    const { position, grounded } = motor.state;
+    return { ...position, grounded, yaw: camera.yaw };
+  }
+
   /** O que os sons contínuos perguntam a cada passo; nulo se não há fase aberta. */
   get scenery(): EmitterView | null {
     if (!this.current) return null;

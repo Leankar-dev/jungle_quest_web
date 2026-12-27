@@ -1,6 +1,6 @@
 {
   "name": "jungle-quest-web",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Jungle Quest: plataforma 3D em terceira pessoa no navegador",
@@ -19,6 +19,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:ci": "node tools/e2e-container.mjs",
     "perf": "node tools/perf/run.mjs",
     "perf:downloads": "node tools/perf/downloads.mjs",
     "levels:check": "node tools/levels-check.mjs",

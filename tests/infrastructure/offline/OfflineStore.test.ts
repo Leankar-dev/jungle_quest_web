@@ -69,6 +69,7 @@ describe('Arquivos para jogar sem internet', () => {
     expect(store.respond(new Request('https://outro.test/index.html'))).toBeNull();
     expect(store.respond(new Request(`${BASE}desconhecido.png`))).toBeNull();
     expect(store.respond(new Request(`${BASE}index.html`, { method: 'POST' }))).toBeNull();
+    expect(store.respond(new Request(`${BASE}pagina/que/nao-existe`))).toBeNull();
   });
 
   it('guarda o mundo jogado e o que é comum, em um formato de áudio só', async () => {

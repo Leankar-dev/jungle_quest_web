@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { createGzip } from 'node:zlib';
@@ -9,6 +9,8 @@ const TYPES = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
@@ -56,6 +58,13 @@ export async function serve(folders, port = 0) {
         createReadStream(file).pipe(response);
       }
       return;
+    }
+    for (const folder of folders) {
+      const page = await readFile(join(folder, '404.html')).catch(() => null);
+      if (page) {
+        response.writeHead(404, { 'content-type': TYPES['.html'] }).end(page);
+        return;
+      }
     }
     response.writeHead(404).end();
   });
