@@ -144,7 +144,7 @@ export const ptBR = {
       attack: string;
       pause: string;
     }) =>
-      `${keys.move}: andar · ${keys.look} ou mouse (clique na tela): olhar em volta · ${keys.sprint}: disparar · ${keys.jump}: pular · Clique ou ${keys.attack}: atacar · ${keys.pause}: pausar`,
+      `${keys.move}: andar · ${keys.look}, setas ou mouse (clique na tela): olhar · ${keys.sprint}: disparar · ${keys.jump}: pular · Clique ou ${keys.attack}: atacar · ${keys.pause}: pausar`,
     gamepad: 'Analógicos: andar e olhar · RT: disparar · A: pular · X: atacar · Start: pausar',
     touch: 'Dedo esquerdo: andar; até o aro, disparar. Dedo direito: olhar em volta.',
   },
@@ -296,7 +296,8 @@ export const ptBR = {
       sprint: 'Disparar',
       pause: 'Pausar',
     },
-    keysHint: 'Setas, clique do mouse e Esc sempre funcionam, além das teclas abaixo.',
+    keysHint:
+      'Além das teclas abaixo, sempre funcionam: setas (para cima e para baixo andam, dos lados olham), clique do mouse e Esc.',
     changeKey: (action: string, key: string) => `${action}: ${key}. Trocar a tecla`,
     pressKey: 'Aperte a tecla…',
     keyChanged: (action: string, key: string) => `${action} agora é ${key}.`,

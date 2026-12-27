@@ -32,10 +32,11 @@ export const DEFAULT_KEYS: KeyBindings = {
 export const FIXED_KEYS: Readonly<Record<KeyAction, readonly string[]>> = {
   forward: ['ArrowUp'],
   back: ['ArrowDown'],
-  left: ['ArrowLeft'],
-  right: ['ArrowRight'],
-  lookLeft: [],
-  lookRight: [],
+  // Só com as setas dá para ir a qualquer lugar: as dos lados viram, as outras andam.
+  left: [],
+  right: [],
+  lookLeft: ['ArrowLeft'],
+  lookRight: ['ArrowRight'],
   jump: [],
   attack: ['MouseLeft'],
   sprint: ['ShiftRight'],

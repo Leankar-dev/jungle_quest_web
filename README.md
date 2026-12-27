@@ -18,14 +18,14 @@
 
 ## Controles
 
-| Ação     | Teclado e mouse      | Controle           | Toque              |
-| -------- | -------------------- | ------------------ | ------------------ |
-| Mover    | WASD ou setas        | Analógico esquerdo | Joystick na tela   |
-| Câmera   | Mouse, ou Q e E      | Analógico direito  | Arrastar à direita |
-| Pular    | Espaço               | A / ✕              | Botão              |
-| Atacar   | Clique esquerdo ou J | X / □              | Botão              |
-| Disparar | Shift                | RT / R2            | Joystick até o fim |
-| Pausar   | Esc ou P             | Start              | Botão              |
+| Ação     | Teclado e mouse              | Controle           | Toque              |
+| -------- | ---------------------------- | ------------------ | ------------------ |
+| Mover    | WASD, ou setas ↑ e ↓         | Analógico esquerdo | Joystick na tela   |
+| Câmera   | Mouse, Q e E, ou setas ← e → | Analógico direito  | Arrastar à direita |
+| Pular    | Espaço                       | A / ✕              | Botão              |
+| Atacar   | Clique esquerdo ou J         | X / □              | Botão              |
+| Disparar | Shift                        | RT / R2            | Joystick até o fim |
+| Pausar   | Esc ou P                     | Start              | Botão              |
 
 ## Como rodar
 
