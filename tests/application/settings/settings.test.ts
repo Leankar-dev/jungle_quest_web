@@ -78,6 +78,17 @@ describe('Opções salvas', () => {
     expect(load(null)).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('teclas salvas antes de existirem as de olhar continuam valendo', () => {
+    const { lookLeft, lookRight, ...older } = DEFAULT_KEYS;
+    expect(load({ keys: { ...older, attack: 'KeyK' } }).keys).toEqual({
+      ...DEFAULT_KEYS,
+      attack: 'KeyK',
+    });
+    const { keys } = load({ keys: { ...older, attack: lookLeft, sprint: lookRight } });
+    expect([keys.attack, keys.sprint]).toEqual([lookLeft, lookRight]);
+    expect(new Set(Object.values(keys)).size).toBe(Object.keys(DEFAULT_KEYS).length);
+  });
+
   it('armazenamento bloqueado ou ilegível não impede o jogo de abrir', () => {
     const blocked = () => {
       throw new Error('modo privado');

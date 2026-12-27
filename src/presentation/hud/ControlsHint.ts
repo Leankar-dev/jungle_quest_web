@@ -26,6 +26,7 @@ export function describeKeyboard({ forward, left, back, right, ...others }: KeyB
   return texts.controls.keyboard({
     // "WASD" se lê melhor junto; nomes longos precisam de separação.
     move: names.join(names.every((name) => name.length === 1) ? '' : ' '),
+    look: `${describeKey(others.lookLeft)}/${describeKey(others.lookRight)}`,
     jump: describeKey(others.jump),
     attack: describeKey(others.attack),
     sprint: describeKey(others.sprint),

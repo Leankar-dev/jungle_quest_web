@@ -148,7 +148,7 @@ export class Game {
     });
     this.audio = createAudio(events, this.world);
     this.emitters = new Emitters(events, this.audio);
-    settings.follow(({ quality, volumes, sensitivity, invertY, cameraShake, assistance }) => {
+    settings.follow(({ quality, volumes, sensitivity, invertY, assistance, ...camera }) => {
       for (const channel of VOLUME_CHANNELS) this.audio.setVolume(channel, volumes[channel]);
       const { renderer } = this.world;
       renderer.setCalm(this.ui.reducedMotion);
@@ -161,7 +161,8 @@ export class Game {
       this.world.setCamera({
         sensitivity,
         invertY,
-        shakeEnabled: cameraShake && !this.ui.reducedMotion,
+        followsTurns: camera.cameraFollowsTurns,
+        shakeEnabled: camera.cameraShake && !this.ui.reducedMotion,
       });
       this.updateHint();
       if (services.state.current === 'menu') this.moveTitle();

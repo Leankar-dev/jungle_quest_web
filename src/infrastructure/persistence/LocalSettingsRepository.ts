@@ -1,5 +1,6 @@
 import { type SettingsRepository } from '@application/ports/SettingsRepository';
 import {
+  completeKeys,
   DEFAULT_KEYS,
   isBindable,
   KEY_ACTIONS,
@@ -58,6 +59,7 @@ export function parseSettings(raw: unknown): Settings {
     sensitivity:
       within(sensitivity, SENSITIVITY.min, SENSITIVITY.max) ?? DEFAULT_SETTINGS.sensitivity,
     invertY: flag(saved.invertY, DEFAULT_SETTINGS.invertY),
+    cameraFollowsTurns: flag(saved.cameraFollowsTurns, DEFAULT_SETTINGS.cameraFollowsTurns),
     cameraShake: flag(saved.cameraShake, DEFAULT_SETTINGS.cameraShake),
     reducedMotion: typeof reducedMotion === 'boolean' ? reducedMotion : null,
     textScale: oneOf(TEXT_SCALES, saved.textScale, DEFAULT_SETTINGS.textScale),
@@ -74,10 +76,11 @@ export function parseSettings(raw: unknown): Settings {
 /** Teclas são um conjunto: duas ações na mesma tecla tornariam uma delas impossível. */
 function parseKeys(raw: unknown): KeyBindings {
   const saved = fieldsOf(raw);
-  const codes = KEY_ACTIONS.map((action) => saved[action]);
+  const actions = KEY_ACTIONS.filter((action) => action in saved);
+  const codes = actions.map((action) => saved[action]);
   const valid = codes.every((code) => typeof code === 'string' && isBindable(code));
   if (!valid || new Set(codes).size !== codes.length) return DEFAULT_KEYS;
-  return Object.fromEntries(KEY_ACTIONS.map((action, i) => [action, codes[i]])) as KeyBindings;
+  return completeKeys(Object.fromEntries(actions.map((action, i) => [action, codes[i]])));
 }
 
 function fieldsOf(value: unknown): Readonly<Record<string, unknown>> {

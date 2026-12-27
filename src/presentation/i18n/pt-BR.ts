@@ -138,12 +138,13 @@ export const ptBR = {
   controls: {
     keyboard: (keys: {
       move: string;
+      look: string;
       sprint: string;
       jump: string;
       attack: string;
       pause: string;
     }) =>
-      `Clique para usar o mouse na câmera. ${keys.move}: andar · ${keys.sprint}: disparar · ${keys.jump}: pular · Clique ou ${keys.attack}: atacar · ${keys.pause}: pausar`,
+      `${keys.move}: andar · ${keys.look} ou mouse (clique na tela): olhar em volta · ${keys.sprint}: disparar · ${keys.jump}: pular · Clique ou ${keys.attack}: atacar · ${keys.pause}: pausar`,
     gamepad: 'Analógicos: andar e olhar · RT: disparar · A: pular · X: atacar · Start: pausar',
     touch: 'Dedo esquerdo: andar; até o aro, disparar. Dedo direito: olhar em volta.',
   },
@@ -268,6 +269,7 @@ export const ptBR = {
     percent: (value: number) => `${String(value)}%`,
     sensitivity: 'Sensibilidade',
     invertY: 'Inverter eixo vertical',
+    cameraFollowsTurns: 'Câmera acompanha as curvas',
     cameraShake: 'Tremor de câmera',
     reducedMotion: 'Menos movimento',
     vibration: 'Vibração',
@@ -287,6 +289,8 @@ export const ptBR = {
       back: 'Andar para trás',
       left: 'Andar para a esquerda',
       right: 'Andar para a direita',
+      lookLeft: 'Olhar para a esquerda',
+      lookRight: 'Olhar para a direita',
       jump: 'Pular',
       attack: 'Atacar',
       sprint: 'Disparar',

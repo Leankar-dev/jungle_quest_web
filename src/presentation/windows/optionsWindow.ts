@@ -40,8 +40,8 @@ const percent = (value: number) => texts.options.percent(Math.round(value * 100)
 export function optionsWindow(options: OptionsWindowOptions): ModalOptions {
   const { settings, reducedMotion, fullscreen, canVibrate, onChange, onErase } = options;
   const words = texts.options;
-  const { quality, textScale, volumes, sensitivity, invertY, cameraShake, keys } = settings();
-  const { vibration } = settings();
+  const { quality, textScale, volumes, sensitivity, invertY, keys } = settings();
+  const { cameraFollowsTurns, cameraShake, vibration } = settings();
 
   return {
     title: words.title,
@@ -96,6 +96,9 @@ export function optionsWindow(options: OptionsWindowOptions): ModalOptions {
         }),
         createSwitch(words.invertY, invertY, (value) => {
           onChange({ invertY: value });
+        }),
+        createSwitch(words.cameraFollowsTurns, cameraFollowsTurns, (value) => {
+          onChange({ cameraFollowsTurns: value });
         }),
         createSwitch(words.cameraShake, cameraShake, (value) => {
           onChange({ cameraShake: value });

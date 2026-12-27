@@ -121,6 +121,44 @@ describe('Câmera', () => {
     expect(rig.view.position.y).toBeGreaterThan(before);
   });
 
+  describe('acompanhando as curvas', () => {
+    const side = { ...NO_INTENT, move: { x: 1, y: 0 } };
+
+    it('andando para a direita, vira para a direita aos poucos; para a frente, não vira', () => {
+      const { player: explorer, play } = createPlayer();
+      play(1);
+      expect(explorer.camera.yaw).toBe(0);
+      play(1, side);
+      expect(explorer.camera.yaw).toBeLessThan(-0.4);
+      expect(explorer.camera.yaw).toBeGreaterThan(-0.9);
+      // O rumo segue a câmera: segurar a mesma tecla faz uma curva, e não uma reta.
+      expect(play(1, side).position.z).toBeGreaterThan(-3);
+    });
+
+    it('vira igual a 30 e a 144 passos por segundo', () => {
+      const after = (rate: number) => {
+        const { rig } = createRig();
+        for (let i = 0; i < rate; i++) rig.update(1 / rate, player, 1);
+        return rig.yaw;
+      };
+      expect(after(30)).toBeCloseTo(after(144), 1);
+    });
+
+    it('espera quem acabou de mexer nela, e pode ser desligada', () => {
+      const { rig } = createRig();
+      rig.turn({ x: 0.1, y: 0 });
+      for (let i = 0; i < 50; i++) rig.update(STEP, player, 1);
+      expect(rig.yaw).toBeCloseTo(-0.1);
+      for (let i = 0; i < 60; i++) rig.update(STEP, player, 1);
+      expect(rig.yaw).toBeLessThan(-0.3);
+
+      const off = createRig().rig;
+      off.config = { ...DEFAULT_CAMERA, followsTurns: false };
+      for (let i = 0; i < 60; i++) off.update(STEP, player, 1);
+      expect(off.yaw).toBe(0);
+    });
+  });
+
   describe('diante de um chefe', () => {
     const boss = vec3(8, 0, 0);
     const settle = (rig: CameraRig, seconds = 5, look = { x: 0, y: 0 }) => {

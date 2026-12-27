@@ -27,7 +27,7 @@ export class BrowserInput implements InputPort {
 
   read(deltaSeconds: number): PlayerIntent {
     // Lê todos sempre: o que estiver parado não pode guardar um toque antigo para depois.
-    const keyboard = this.keyboard.read();
+    const keyboard = this.keyboard.read(deltaSeconds);
     const gamepad = this.gamepad.read(deltaSeconds);
     const touch = this.touch.read();
     if (touch.used) this.switchTo('touch');

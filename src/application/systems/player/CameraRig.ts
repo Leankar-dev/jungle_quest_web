@@ -15,6 +15,8 @@ export interface CameraConfig {
   readonly invertY: boolean;
   /** O tremor incomoda algumas pessoas: precisa poder ser desligado. */
   readonly shakeEnabled: boolean;
+  /** Virar aos poucos para onde o jogador anda, sem ninguém mexer na câmera. */
+  readonly followsTurns: boolean;
 }
 
 export const DEFAULT_CAMERA: CameraConfig = {
@@ -25,6 +27,7 @@ export const DEFAULT_CAMERA: CameraConfig = {
   sensitivity: 1,
   invertY: false,
   shakeEnabled: true,
+  followsTurns: true,
 };
 
 export interface CameraView {
@@ -51,6 +54,15 @@ const FOCUS = {
   assistRate: 1.8,
 } as const;
 
+const FOLLOW_TURN = {
+  /** Andando só para o lado: uns 50° por segundo. Mais que isso enjoa e atrapalha a mira do pulo. */
+  radiansPerSecond: 0.9,
+  /** Rapidez com que o giro começa e termina. */
+  rate: 5,
+  /** Quem acabou de escolher para onde olhar não quer a câmera saindo dali. */
+  afterSeconds: 1,
+} as const;
+
 /** Menor que o corpo do jogador: partindo de dentro dele, a esfera nunca começa numa parede. */
 const COLLISION_RADIUS = 0.25;
 const HEAD_HEIGHT = 1.4;
@@ -75,6 +87,8 @@ export class CameraRig {
   /** O enquadramento atual, que alcança o de `focus` aos poucos. */
   private framed: CameraFocus | null = null;
   private sinceTurned = Infinity;
+  /** Giro atual por acompanhar o jogador, em radianos por segundo. */
+  private turnSpeed = 0;
 
   constructor(
     private readonly physics: PhysicsPort,
@@ -107,7 +121,9 @@ export class CameraRig {
     if (this.config.shakeEnabled) this.shaking.add(strength);
   }
 
-  update(deltaSeconds: number, player: Vec3): void {
+  /** `sideways` vai de -1 (andando para a esquerda da tela) a 1 (para a direita). */
+  update(deltaSeconds: number, player: Vec3, sideways = 0): void {
+    this.followTurn(deltaSeconds, sideways);
     const { followRate, verticalFollowRate, distance } = this.config;
     const horizontal = smoothingFactor(followRate, deltaSeconds);
     this.followed = vec3(
@@ -129,6 +145,7 @@ export class CameraRig {
     this.followed = player;
     this.yawAngle = yaw;
     this.pitch = INITIAL_PITCH;
+    this.turnSpeed = 0;
     this.distance = this.config.distance;
     this.shaking.stop();
     this.current = this.place(player);
@@ -149,6 +166,15 @@ export class CameraRig {
     const reach = this.physics.castSphere(target, wanted, COLLISION_RADIUS);
     this.distance *= reach;
     return { target, position: between(target, wanted, reach) };
+  }
+
+  private followTurn(deltaSeconds: number, sideways: number): void {
+    // Diante de um chefe, quem manda é o enquadramento dele.
+    const free = !this.focus && this.sinceTurned > FOLLOW_TURN.afterSeconds;
+    const wanted = this.config.followsTurns && free ? sideways * FOLLOW_TURN.radiansPerSecond : 0;
+    const eased = smoothingFactor(FOLLOW_TURN.rate, deltaSeconds);
+    this.turnSpeed = lerp(this.turnSpeed, wanted, eased);
+    this.yawAngle -= this.turnSpeed * deltaSeconds;
   }
 
   /** Vira para o chefe e devolve quanto recuar para os dois caberem. */

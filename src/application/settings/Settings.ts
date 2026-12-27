@@ -20,6 +20,8 @@ export interface Settings {
   readonly volumes: Readonly<Record<VolumeChannel, number>>;
   readonly sensitivity: number;
   readonly invertY: boolean;
+  /** A câmera vira aos poucos para onde o explorador anda. */
+  readonly cameraFollowsTurns: boolean;
   readonly cameraShake: boolean;
   /** Nulo segue o sistema operacional até a pessoa escolher aqui. */
   readonly reducedMotion: boolean | null;
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volumes: { music: 0.7, effects: 0.9, ambience: 0.7, interface: 0.6 },
   sensitivity: 1,
   invertY: false,
+  cameraFollowsTurns: true,
   cameraShake: true,
   reducedMotion: null,
   textScale: 1,

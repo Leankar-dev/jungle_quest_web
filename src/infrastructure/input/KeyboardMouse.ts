@@ -1,8 +1,12 @@
 import { FIXED_KEYS, type KeyAction, type KeyBindings } from '@application/settings/KeyBindings';
+import { approach } from '@application/systems/player/smoothing';
 import { type DeviceReading } from './DeviceReading';
 import { HeldButtons } from './HeldButtons';
 
 const RADIANS_PER_PIXEL = 0.0024;
+/** Pelas teclas: meia volta em um segundo e meio, e um instante para pegar velocidade. */
+const KEY_LOOK_SPEED = 2.2;
+const KEY_LOOK_ACCELERATION = 14;
 /** Ao soltar o mouse com Esc, alguns navegadores avisam duas vezes: pela tecla e pelo mouse. */
 const SAME_ESCAPE_MS = 300;
 /** Alguns navegadores entregam um salto enorme ao capturar o mouse. */
@@ -13,6 +17,8 @@ export class KeyboardMouse {
   private readonly listeners = new AbortController();
   private lookX = 0;
   private lookY = 0;
+  /** Giro atual pelas teclas, em radianos por segundo. */
+  private keyLook = 0;
   private used = false;
   /** Quem soltou o mouse fomos nós, e não a pessoa com Esc. */
   private freeing = false;
@@ -35,19 +41,25 @@ export class KeyboardMouse {
     canvas.addEventListener('mousedown', this.handleMouseDown, { signal });
   }
 
-  read(): DeviceReading {
+  read(deltaSeconds: number): DeviceReading {
     const { buttons } = this;
     const pressed = (action: KeyAction) =>
       this.codesOf(action).some((code) => buttons.isDown(code));
     const x = Number(pressed('right')) - Number(pressed('left'));
     const y = Number(pressed('forward')) - Number(pressed('back'));
+    const turn = Number(pressed('lookRight')) - Number(pressed('lookLeft'));
+    this.keyLook = approach(
+      this.keyLook,
+      turn * KEY_LOOK_SPEED,
+      KEY_LOOK_ACCELERATION * deltaSeconds,
+    );
     // Na diagonal, dois eixos cheios dariam 1,41: andaria mais rápido.
     const length = Math.max(1, Math.hypot(x, y));
     const reading: DeviceReading = {
       used: this.used,
       intent: {
         move: { x: x / length, y: y / length },
-        look: { x: this.lookX, y: this.lookY },
+        look: { x: this.lookX + this.keyLook * deltaSeconds, y: this.lookY },
         jump: pressed('jump'),
         attack: pressed('attack'),
         sprint: pressed('sprint'),
@@ -151,6 +163,6 @@ export class KeyboardMouse {
   /** Fora da janela, o "soltar" da tecla não chega: o explorador andaria sozinho. */
   private readonly release = (): void => {
     this.buttons.clear();
-    this.lookX = this.lookY = 0;
+    this.lookX = this.lookY = this.keyLook = 0;
   };
 }

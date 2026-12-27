@@ -63,9 +63,13 @@ export class PlayerController {
     const { position, velocity, airborne, jumped, stepped } = this.motor.state;
     this.stepOffset -= stepped;
     this.stepOffset *= 1 - smoothingFactor(STEP_SMOOTHING_RATE, deltaSeconds);
-    this.camera.update(deltaSeconds, position);
+    const speed = Math.hypot(velocity.x, velocity.z);
+    // No ar a câmera não vira: o rumo do pulo é o que a pessoa escolheu ao sair do chão.
+    // Contra uma parede também não, porque o jogador não sai do lugar.
+    const sideways = airborne ? 0 : move.x * Math.min(1, speed / this.motor.config.runSpeed);
+    this.camera.update(deltaSeconds, position, sideways);
     this.animation.update(deltaSeconds, {
-      speed: Math.hypot(velocity.x, velocity.z),
+      speed,
       airborne,
       jumped,
       attack,

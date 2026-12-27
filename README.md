@@ -21,7 +21,7 @@
 | Ação     | Teclado e mouse      | Controle           | Toque              |
 | -------- | -------------------- | ------------------ | ------------------ |
 | Mover    | WASD ou setas        | Analógico esquerdo | Joystick na tela   |
-| Câmera   | Mouse                | Analógico direito  | Arrastar à direita |
+| Câmera   | Mouse, ou Q e E      | Analógico direito  | Arrastar à direita |
 | Pular    | Espaço               | A / ✕              | Botão              |
 | Atacar   | Clique esquerdo ou J | X / □              | Botão              |
 | Disparar | Shift                | RT / R2            | Joystick até o fim |
