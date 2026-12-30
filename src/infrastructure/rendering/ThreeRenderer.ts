@@ -3,8 +3,9 @@ import { type RendererPort } from '@application/ports/RendererPort';
 import { type LevelId } from '@domain/shared/ids';
 import { AdaptiveResolution } from './AdaptiveResolution';
 import { type ThreeAssetLoader } from './assets/threeAssets';
+import { GraphicsContext, orAborted } from './GraphicsContext';
 import { PostProcessing } from './post/PostProcessing';
-import { chooseQuality, QUALITY, type QualityLevel } from './quality';
+import { chooseQuality, maxTextureSize, QUALITY, type QualityLevel } from './quality';
 import { readHardware } from './readHardware';
 import { type Stage, type StageContext } from './scene/Stage';
 import { warmUp } from './scene/warmUp';
@@ -36,7 +37,10 @@ export class ThreeRenderer implements RendererPort {
   readonly camera = new PerspectiveCamera(55, 1, 0.1, 400);
   /** Vento, água e animações acompanham a velocidade do jogo. */
   speed = 1;
+  /** Lado máximo das texturas neste aparelho; nulo se ele aguenta as originais. */
+  readonly textureLimit: number | null;
   private readonly renderer: WebGLRenderer;
+  private readonly graphics: GraphicsContext;
   private readonly resizeObserver: ResizeObserver;
   private readonly disabled = new Set<RenderFeature>();
   private readonly suggested: QualityLevel;
@@ -58,11 +62,19 @@ export class ThreeRenderer implements RendererPort {
     this.renderer.shadowMap.type = PCFShadowMap;
     // Um quadro tem vários passos; sem isto, os números seriam só os do último.
     this.renderer.info.autoReset = false;
-    this.suggested = chooseQuality(readHardware(this.renderer.getContext()));
+    const hardware = readHardware(this.renderer.getContext());
+    this.suggested = chooseQuality(hardware);
+    this.textureLimit = maxTextureSize(hardware);
     this.quality = this.suggested;
 
     const { domElement } = this.renderer;
     domElement.className = 'game-canvas';
+    this.graphics = new GraphicsContext({
+      isLost: () => this.renderer.getContext().isContextLost(),
+      isHidden: () => document.hidden,
+      wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    });
+    domElement.addEventListener('webglcontextlost', this.handleContextLost);
     domElement.addEventListener('webglcontextrestored', this.handleContextRestored);
     options.container.append(domElement);
 
@@ -99,6 +111,16 @@ export class ThreeRenderer implements RendererPort {
   async loadLevel(id: LevelId, onProgress: (fraction: number) => void): Promise<void> {
     this.unloadLevel();
     const ticket = this.loadTicket;
+    await this.graphics.run((lost) => this.buildLevel(id, ticket, onProgress, lost));
+  }
+
+  private async buildLevel(
+    id: LevelId,
+    ticket: number,
+    onProgress: (fraction: number) => void,
+    lost: AbortSignal,
+  ): Promise<void> {
+    if (ticket !== this.loadTicket) return;
     const { renderer, camera } = this;
     const { assets, createStage } = this.options;
     const stage = await createStage(id, { renderer, assets, camera, onProgress });
@@ -107,21 +129,26 @@ export class ThreeRenderer implements RendererPort {
       return;
     }
 
-    renderer.toneMappingExposure = stage.theme.exposure;
-    stage.applyQuality(QUALITY[this.quality]);
-    // As listas de plantas e a posição do sol, que decidem o que é preparado.
-    stage.update(0, 1);
-    await warmUp(renderer, stage.scene, camera, () => ticket !== this.loadTicket);
-    if (ticket !== this.loadTicket) {
+    let post: PostProcessing;
+    try {
+      lost.throwIfAborted();
+      renderer.toneMappingExposure = stage.theme.exposure;
+      stage.applyQuality(QUALITY[this.quality]);
+      // As listas de plantas e a posição do sol, que decidem o que é preparado.
+      stage.update(0, 1);
+      const isCancelled = () => lost.aborted || ticket !== this.loadTicket;
+      await orAborted(warmUp(renderer, stage.scene, camera, isCancelled), lost);
+      if (ticket !== this.loadTicket) {
+        stage.dispose();
+        return;
+      }
+      post = new PostProcessing(renderer, stage.scene, camera, stage.theme.heat);
+    } catch (error) {
       stage.dispose();
-      return;
+      throw error;
     }
 
-    this.current = {
-      id,
-      stage,
-      post: new PostProcessing(renderer, stage.scene, camera, stage.theme.heat),
-    };
+    this.current = { id, stage, post };
     stage.applyCalm(this.calm);
     this.current.post.setCalm(this.calm);
     for (const feature of this.disabled) this.applyFeature(feature, false);
@@ -191,6 +218,7 @@ export class ThreeRenderer implements RendererPort {
   dispose(): void {
     this.unloadLevel();
     this.resizeObserver.disconnect();
+    this.canvas.removeEventListener('webglcontextlost', this.handleContextLost);
     this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
     this.renderer.dispose();
     this.canvas.remove();
@@ -225,6 +253,12 @@ export class ThreeRenderer implements RendererPort {
     // Mudar o tamanho apaga a tela; redesenhar já evita um quadro preto.
     this.draw(this.lastAlpha);
   }
+
+  /** Com a cena aberta, só a volta da placa salva a imagem: se ela não vier, é preciso avisar. */
+  private readonly handleContextLost = (): void => {
+    this.graphics.noteLoss();
+    if (this.current) this.graphics.whenReady().catch(this.options.onError);
+  };
 
   /** O sistema pode tomar a placa de vídeo (outro programa, suspensão). O céu precisa ser refeito. */
   private readonly handleContextRestored = (): void => {

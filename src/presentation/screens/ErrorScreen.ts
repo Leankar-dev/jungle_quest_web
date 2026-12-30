@@ -3,7 +3,7 @@ import { h } from '@presentation/components/dom';
 import { texts } from '@presentation/i18n/texts';
 import { Screen } from './Screen';
 
-export type ErrorKind = 'startupError' | 'loadError' | 'gameError' | 'noWebgl';
+export type ErrorKind = 'startupError' | 'loadError' | 'gameError' | 'graphicsLost' | 'noWebgl';
 
 export interface ErrorScreenOptions {
   readonly kind: ErrorKind;

@@ -88,7 +88,9 @@ export class Game {
       container,
       onProgress: (fraction) => this.loading?.setProgress(fraction),
       onError: (error) => {
-        this.showCrash('loadError', error);
+        // Atrás do menu, a floresta é só enfeite: o fundo em CSS assume o lugar dela.
+        if (services.state.current === 'menu') this.dropForest(error);
+        else this.showCrash('loadError', error);
       },
     });
     const { events, session, settings } = services;
@@ -325,9 +327,17 @@ export class Game {
       dataset.backdrop = 'live';
       this.moveTitle();
     } catch (error) {
-      // O fundo em CSS continua: sem a floresta, o menu funciona igual.
-      console.warn('A floresta da abertura não carregou:', error);
+      this.dropForest(error);
     }
+  }
+
+  /** O fundo em CSS continua: sem a floresta, o menu funciona igual. */
+  private dropForest(error: unknown): void {
+    console.warn('A floresta da abertura não carregou:', error);
+    // Se outra tela já abriu, o laço e o fundo são dela.
+    if (this.services.state.current !== 'menu') return;
+    this.loop.stop();
+    delete document.documentElement.dataset.backdrop;
   }
 
   /** Com "menos movimento", a floresta fica como uma fotografia. */

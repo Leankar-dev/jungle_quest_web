@@ -79,6 +79,15 @@ export interface Hardware {
 const SOFTWARE_GPU = /swiftshader|llvmpipe|basic render/i;
 const DEDICATED_GPU = /nvidia|geforce|rtx|gtx|radeon\s*(rx|pro)|arc\S*\s*a\d|apple m\d/i;
 
+/**
+ * O iOS derruba a placa de vídeo da página que passa da cota de memória. Com as texturas
+ * originais, uma fase ocupa quase 500 MB; reduzidas, somem na tela pequena sem que se note.
+ * Depende do aparelho, e não do nível escolhido nas opções: a memória dele não muda.
+ */
+export function maxTextureSize({ touch, memoryGb }: Hardware): number | null {
+  return touch || (memoryGb !== null && memoryGb < 4) ? 512 : null;
+}
+
 /** Só o ponto de partida: na dúvida, prefere o nível mais leve. */
 export function chooseQuality({ cores, memoryGb, touch, gpu }: Hardware): QualityLevel {
   if (touch || cores < 4 || (memoryGb !== null && memoryGb < 4)) return 'low';

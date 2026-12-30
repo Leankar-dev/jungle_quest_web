@@ -375,6 +375,12 @@ export const ptBR = {
     message: 'Suas estrelas estão salvas. Recarregue para continuar.',
     retry: 'Recarregar',
   },
+  graphicsLost: {
+    title: 'Faltou memória para a imagem',
+    message:
+      'O aparelho interrompeu o vídeo do jogo. Seu progresso está salvo: feche outras abas e aplicativos e recarregue.',
+    retry: 'Recarregar',
+  },
   errorDetails: {
     title: 'Detalhes técnicos',
     copy: 'Copiar detalhes',

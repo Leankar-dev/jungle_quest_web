@@ -48,7 +48,7 @@ export class LevelWorld implements LevelScene {
   ) {
     this.renderer = new ThreeRenderer({
       container: options.container,
-      assets: createAssetLoader(assetUrl),
+      assets: createAssetLoader(assetUrl, () => this.renderer.textureLimit),
       createStage: (_id, context) => {
         // Sem fase aberta, o cenário é o da abertura.
         if (!this.current) return createTitleStage(context);

@@ -34,13 +34,31 @@ export type ThreeAsset = ModelAsset | HdriAsset | TextureAsset;
 export type ThreeBundle = AssetBundle<ThreeAsset>;
 export type ThreeAssetLoader = AssetLoader<ThreeAsset>;
 
-/** `urlOf` transforma um caminho de assets/ em endereço, respeitando a pasta de publicação. */
-export function createAssetLoader(urlOf: (path: string) => string): ThreeAssetLoader {
+/**
+ * `urlOf` transforma um caminho de assets/ em endereço, respeitando a pasta de publicação.
+ * `textureLimit` é o lado máximo das texturas; nulo mantém o tamanho original.
+ */
+export function createAssetLoader(
+  urlOf: (path: string) => string,
+  textureLimit: () => number | null = () => null,
+): ThreeAssetLoader {
   const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const hdrLoader = new HDRLoader();
+  const inTurn = createQueue();
 
   async function load(request: AssetRequest, onBytes: OnBytes): Promise<ThreeAsset> {
     const bytes = await download(urlOf(request.path), onBytes);
+    const limit = textureLimit();
+    if (limit === null) return decode(request, bytes);
+    // Um arquivo por vez: todos abertos juntos, no tamanho original, já estourariam a memória.
+    return inTurn(async () => {
+      const asset = await decode(request, bytes);
+      await shrinkAsset(asset, limit);
+      return asset;
+    });
+  }
+
+  async function decode(request: AssetRequest, bytes: ArrayBuffer): Promise<ThreeAsset> {
     switch (request.type) {
       case 'model': {
         const { scene, animations } = await gltfLoader.parseAsync(bytes, '');
@@ -130,6 +148,66 @@ async function parseTexture(bytes: ArrayBuffer, type: 'color' | 'data'): Promise
   texture.colorSpace = type === 'color' ? SRGBColorSpace : NoColorSpace;
   texture.needsUpdate = true;
   return texture;
+}
+
+/** Executa um trabalho de cada vez. A falha de um não impede os próximos. */
+function createQueue(): <T>(work: () => Promise<T>) => Promise<T> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (work) => {
+    const next = last.then(work);
+    last = next.catch(() => undefined);
+    return next;
+  };
+}
+
+async function shrinkAsset(asset: ThreeAsset, limit: number): Promise<void> {
+  if (asset.kind === 'hdri') return;
+  if (asset.kind === 'texture') {
+    await shrinkTexture(asset.texture, limit);
+    return;
+  }
+  const textures = new Set<Texture>();
+  asset.scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    for (const material of materialsOf(object as Mesh)) {
+      for (const value of Object.values(material) as unknown[]) {
+        if (value instanceof Texture) textures.add(value as Texture);
+      }
+    }
+  });
+  for (const texture of textures) await shrinkTexture(texture, limit);
+}
+
+/** Troca a imagem na fonte, que várias texturas podem dividir: a segunda já a encontra pequena. */
+async function shrinkTexture(texture: Texture, limit: number): Promise<void> {
+  const { source } = texture;
+  const original: unknown = source.data;
+  if (!(original instanceof ImageBitmap)) return;
+  const size = fitWithin(original, limit);
+  if (!size) return;
+  source.data = await createImageBitmap(original, {
+    resizeWidth: size.width,
+    resizeHeight: size.height,
+    resizeQuality: 'high',
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none',
+  });
+  // Sem isto, a memória do original só voltaria quando o coletor de lixo passasse.
+  original.close();
+  texture.needsUpdate = true;
+}
+
+/** O maior tamanho de mesma proporção que cabe em `limit`; nulo se a imagem já cabe. */
+export function fitWithin(
+  { width, height }: { readonly width: number; readonly height: number },
+  limit: number,
+): { readonly width: number; readonly height: number } | null {
+  const scale = limit / Math.max(width, height);
+  if (scale >= 1) return null;
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
 }
 
 function disposeAsset(asset: ThreeAsset): void {

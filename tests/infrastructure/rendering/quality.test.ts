@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chooseQuality, QUALITY } from '@infrastructure/rendering/quality';
+import { fitWithin } from '@infrastructure/rendering/assets/threeAssets';
+import { chooseQuality, maxTextureSize, QUALITY } from '@infrastructure/rendering/quality';
 
 const desktop = { cores: 16, memoryGb: 8, touch: false, gpu: 'NVIDIA GeForce RTX 3060' };
 
@@ -34,5 +35,21 @@ describe('Escolha do nível de qualidade', () => {
       expect(low[key]).toBeLessThan(medium[key]);
       expect(medium[key]).toBeLessThan(high[key]);
     }
+  });
+});
+
+describe('Tamanho das texturas', () => {
+  it('só o aparelho com pouca memória recebe as reduzidas', () => {
+    expect(maxTextureSize(desktop)).toBeNull();
+    expect(maxTextureSize({ ...desktop, memoryGb: null })).toBeNull();
+    // O iPhone não informa a memória: o toque é a única pista.
+    expect(maxTextureSize({ ...desktop, memoryGb: null, touch: true })).toBe(512);
+    expect(maxTextureSize({ ...desktop, memoryGb: 2 })).toBe(512);
+  });
+
+  it('reduzir mantém a proporção e nunca aumenta', () => {
+    expect(fitWithin({ width: 2048, height: 1024 }, 512)).toEqual({ width: 512, height: 256 });
+    expect(fitWithin({ width: 512, height: 512 }, 512)).toBeNull();
+    expect(fitWithin({ width: 256, height: 64 }, 512)).toBeNull();
   });
 });

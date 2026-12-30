@@ -29,9 +29,9 @@ export async function runDemo(root: HTMLElement, demo: Demo): Promise<void> {
   root.append(overlay);
   const screens = new ScreenHost(overlay);
 
-  const renderer = new ThreeRenderer({
+  const renderer: ThreeRenderer = new ThreeRenderer({
     container,
-    assets: createAssetLoader(assetUrl),
+    assets: createAssetLoader(assetUrl, () => renderer.textureLimit),
     createStage: (_id, context) => demo.createStage(context),
     onError: showFailure,
   });

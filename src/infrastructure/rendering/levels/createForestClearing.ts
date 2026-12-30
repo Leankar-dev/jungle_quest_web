@@ -68,21 +68,26 @@ export async function createForestClearing(context: StageContext): Promise<Stage
   const bundle = await assets.loadAll(REQUESTS, onProgress);
   const stage = new Stage(renderer, new Scene(), forestTheme, bundle);
 
-  const { ground, rock, tileMeters } = forestTheme.terrain;
-  stage.add(
-    new Terrain(stage.scene, {
-      size: 130,
-      segments: 180,
-      heightAt: clearingHeight,
-      tileMeters,
-      ground: surfaceOf(bundle, ground),
-      rock: surfaceOf(bundle, rock),
-      noise: textureOf(bundle, NOISE),
-    }),
-  );
-  addVegetation(stage, bundle, context);
-  addPieces(stage, bundle);
-
+  try {
+    const { ground, rock, tileMeters } = forestTheme.terrain;
+    stage.add(
+      new Terrain(stage.scene, {
+        size: 130,
+        segments: 180,
+        heightAt: clearingHeight,
+        tileMeters,
+        ground: surfaceOf(bundle, ground),
+        rock: surfaceOf(bundle, rock),
+        noise: textureOf(bundle, NOISE),
+      }),
+    );
+    addVegetation(stage, bundle, context);
+    addPieces(stage, bundle);
+  } catch (error) {
+    // Sem isto, os recursos de uma montagem que falhou ficariam presos na memória.
+    stage.dispose();
+    throw error;
+  }
   return stage;
 }
 

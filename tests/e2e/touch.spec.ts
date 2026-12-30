@@ -86,3 +86,23 @@ test('a assistência vale na tentativa seguinte', async ({ page }) => {
   await expect(page.locator('.hud__hearts img')).toHaveCount(5);
   await page.screenshot({ path: 'test-results/touch.png' });
 });
+
+test('no celular, as texturas cabem na memória de vídeo que o iOS permite', async ({ page }) => {
+  await page.addInitScript(() => {
+    const prototype = WebGL2RenderingContext.prototype;
+    // O original é sempre chamado com o contexto certo, logo abaixo.
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    const store = prototype.texStorage2D;
+    prototype.texStorage2D = function (target, levels, format, width, height) {
+      store.call(this, target, levels, format, width, height);
+      const { dataset } = document.documentElement;
+      // Só as imagens dos arquivos: o céu e os alvos de desenho têm outros formatos ou proporções.
+      const isImage = format === this.RGBA8 || format === this.SRGB8_ALPHA8;
+      if (!isImage || levels === 1 || width !== height) return;
+      dataset.largest = String(Math.max(width, Number(dataset.largest ?? 0)));
+    };
+  });
+  await page.goto('/');
+  await startLevel(page);
+  await expect(page.locator('html')).toHaveAttribute('data-largest', '512');
+});
